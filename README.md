@@ -5,15 +5,35 @@ Démo de 5 minutes, jouable au doigt ou au clavier.
 
 ## Lancer
 
-Ouvrir `index.html` dans un navigateur. Aucune dépendance, aucun build :
-tout le jeu (HTML, CSS, JavaScript, rendu Canvas 2D) tient dans ce fichier.
+Ouvrir `index.html` dans un navigateur, en conservant les fichiers du dépôt ensemble.
+Aucune dépendance à installer et aucun build pour jouer.
+
+La direction artistique **Nightfall** conserve le pont nocturne et les cirés jaunes :
+panorama original, personnages texturés, chaussée humide, reflets, pluie,
+éclairage volumétrique et portes holographiques. Les réglages de mouvement réduit
+du navigateur sont respectés. Les sons existants restent inchangés.
+
+- `visual.css` : menus, tableau de bord et adaptations mobile/paysage.
+- `visual.js` : pont, matériaux, éclairage, météo et scène d'accueil.
+- `assets/` : panorama et atlas de quatre personnages, générés avec l'outil intégré
+  de génération d'images. Prompts : [ART-DIRECTION.md](assets/ART-DIRECTION.md).
+
+Les sprites vectoriels intégrés et un ciel procédural assurent le rendu de secours
+pendant le chargement ou si une image manque.
+
+## Vérification graphique
+
+`npm install --no-save --package-lock=false playwright`, puis `node verify.cjs`.
+Le script utilise Chrome installé sur Windows (chemin configurable au début du fichier),
+capture les écrans dans `artifacts/` et vérifie le clavier, le pointeur, la pause,
+les boss et armes, l'écran de fin, le redémarrage et le menu mobile.
 
 ## Repères dans le code
 
 - `TUNE`, `BOSSES` : réglages de difficulté (points de vie, rythme d'apparition, boss).
 - `step(dt)` : toute la simulation (déplacement, tirs, armes, zombies, portes, caisses).
 - `paintZombie`, `paintSoldier`, `paintCrate` : les personnages et caisses, dessinés une fois en sprites.
-- `drawScene`, `drawGate`, `drawWeapons`, `draw` : le décor et le rendu de chaque image.
+- `drawScene` (dans `visual.js`), `drawGate`, `drawWeapons`, `draw` : le décor et le rendu de chaque image.
   C'est là que se travaillent les graphismes.
 - `window.__game` : accès à l'état et à `step` pour tester sans jouer.
 
