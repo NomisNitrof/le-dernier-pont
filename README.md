@@ -31,3 +31,16 @@ l'escouade (0 à 140). `sc(d)`, `px`, `py` projettent en pixels.
   Les bonus de précision le réduisent.
 - La troupe avance et recule (`S.y`, de 0 à `YMAX`) et saute (`jump()`, durée `JUMP`).
 - Obstacles (`spawnObstacle`) : bûches à sauter, petit train à éviter en changeant de profondeur.
+
+## Le jeu complet : `aventure.html`
+
+« La Nuit des sapins, l'aventure » reprend le rendu et les règles de `noel.html` et y ajoute une progression de jeu de rôle.
+
+- **Carte** : quatre routes ouvertes dès le départ (Bois, Village, Lac, Col), chacune avec sa ressource (bûches, rubans, cristaux, étoiles).
+- **Verrous** à 40 % et 75 % de chaque route : ils demandent une clé fabriquée avec les ressources de deux autres routes (`KEYS`).
+- **Progression** : expérience → niveaux → points de talent placés par le joueur (`TALENTS`) ; maîtrises qui montent seules à l'usage (`MAST`) ; équipement, armes de départ et clés achetés à l'atelier (`GEAR`, `ARMS`).
+- **Partie** : la difficulté dépend de la distance (`hpAt`, `TUNE`), pas du temps. On tombe avant la fin, mais tout ce qui est gagné est gardé (`settle`).
+- **Objets** : ressources posées sur la route (`S.r`), objets en marge à toucher avant la fin de leur anneau (`spawnMargin`, de plus en plus brefs), gadgets gardés en sacoche (`useGadget`).
+- **Sauvegarde** : `localStorage`, clé `nuit-sapins-aventure-v1` (`freshSave` en donne la forme).
+
+Réglages utiles : `TUNE` (points de vie, apparitions, morsure), `ROUTE_LEN`, `QREF`, `LOCKS`, `costOf`, `levelNeed`.
