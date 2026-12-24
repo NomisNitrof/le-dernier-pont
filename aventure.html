@@ -238,8 +238,8 @@ const squadR = () => Math.min(0.36, 0.06 + 0.036 * Math.sqrt(S.n));
 /* ---------- terrain « glace » (route du Lac gelé) ---------- */
 // Réglages de la glisse et des trous d'eau. Tout ce bloc ne sert que si S.route.terrain === 'glace'.
 const GLACE = {
-  rappel: 90,     // force qui ramène la troupe vers le doigt : plus bas = départ plus lent, plus « savonnette »
-  frein: 10,      // frottement de la glace : plus bas = glisse plus longue et dépassement plus marqué (sous 4 : difficile à tenir)
+  rappel: 50,     // force qui ramène la troupe vers le doigt : plus bas = départ plus lent, plus « savonnette »
+  frein: 5,       // frottement de la glace : plus bas = glisse plus longue et dépassement plus marqué (sous 4 : difficile à tenir)
   vmax: 2.2,      // vitesse latérale maximale (largeurs de demi-route par seconde)
   trouP: .55,     // part des obstacles qui sont des trous d'eau (le reste : bûches et petit train, comme ailleurs)
   trouW: [.2, .3],// demi-largeur d'un trou (la route va de -1 à 1)
