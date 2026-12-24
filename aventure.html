@@ -126,6 +126,10 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
 .endbtns{display:flex;flex-direction:column;gap:12px;align-items:center}
 .big.alt{background:rgba(244,239,226,.14);color:var(--paper);box-shadow:0 5px 0 rgba(0,0,0,.4);font-size:19px}
 </style>
+<link rel="stylesheet" href="visual.css">
+<link rel="stylesheet" href="winter.css">
+<link rel="stylesheet" href="animations.css">
+<link rel="stylesheet" href="adventure.css">
 </head>
 <body>
 <div id="app">
@@ -159,6 +163,7 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
   </defs></svg>
 
   <div class="panel meta" id="menu">
+    <div class="adventure-masthead"><div><div class="eyebrow">La Nuit des sapins</div><h1>L’Aventure de Noël</h1><p>Quatre chemins. Une troupe. Toute la magie de Noël.</p></div><a class="edition-link" href="noel.html">Partie rapide ↗</a></div>
     <header class="top">
       <div class="lvl"><b id="mLvl"></b><div class="xpbar"><div id="mXp"></div></div><small id="mXpT"></small></div>
       <div class="reslist" id="mRes"></div>
@@ -190,6 +195,9 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
   </div>
 </div>
 
+<script src="animations.js"></script>
+<script src="winter.js"></script>
+<script src="adventure.js"></script>
 <script>
 'use strict';
 /* ---------- constantes de jeu ---------- */
@@ -390,7 +398,7 @@ function explode(x, d, rx, rd, dmg, snd) {
   sfx(snd);
 }
 function applyBonus(kind, x, d, p) {
-  if (WEAPON[kind]) { S.w[kind]++; S.wt[kind] = .3; floater(WEAPON[kind] + ' niv. ' + S.w[kind], x, d, '#9fe8ff'); sfx('up'); }
+  if (WEAPON[kind]) { S.w[kind] = Math.min(3,S.w[kind]+1); S.wt[kind] = .3; floater(WEAPON[kind] + ' niv. ' + S.w[kind], x, d, '#9fe8ff'); sfx('up'); }
   if (kind === 'rate') { S.rate = Math.min(6, S.rate * 1.08); floater('Cadence +8 %', x, d, COL.gate); sfx('up'); }
   if (kind === 'dmg') { S.dmg += .2; floater('Force +0,2', x, d, COL.gate); sfx('up'); }
   if (kind === 'sol') addSoldiers(Math.round(3 + 3 * p), x, d);
@@ -866,107 +874,6 @@ function drawTrou(o) {
     ctx.strokeText('!', X, Yw); ctx.fillStyle = COL.slicker; ctx.fillText('!', X, Yw); ctx.globalAlpha = 1;
   }
 }
-function drawScene() {
-  const sFar = sc(FAR), yFar = py(sFar), sBot = (H - hor) / (base - hor), now = performance.now() / 1000;
-  const scroll = S ? S.scroll : 0;
-  // ciel et aurore
-  let g = ctx.createLinearGradient(0, 0, 0, yFar);
-  g.addColorStop(0, '#050a1c'); g.addColorStop(.6, '#11284f'); g.addColorStop(1, '#3b6f95');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, yFar + 2);
-  for (let i = 0; i < 3; i++) {
-    const ax = W * (.2 + i * .3) + Math.sin(now * .25 + i * 2) * W * .06, aw = W * .5;
-    g = ctx.createRadialGradient(ax, yFar * .55, 4, ax, yFar * .55, aw * .5);
-    g.addColorStop(0, i === 1 ? 'rgba(160,120,255,.16)' : 'rgba(90,255,170,.2)'); g.addColorStop(1, 'rgba(90,255,170,0)');
-    ctx.fillStyle = g; ctx.fillRect(ax - aw / 2, 0, aw, yFar);
-  }
-  ctx.fillStyle = '#eaf2ff';
-  for (const st of STARS) { ctx.globalAlpha = st[2] * (.55 + .3 * Math.sin(now * 2 + st[0] * 40)); ctx.fillRect(st[0] * W, st[1] * yFar, 1.6, 1.6); }
-  ctx.globalAlpha = 1;
-  const mx = W * .78, my = yFar * .56, mr = Math.max(13, W * .042);
-  ctx.drawImage(GLOW_MOON, mx - mr * 4, my - mr * 4, mr * 8, mr * 8);
-  ctx.fillStyle = '#f6f4e6'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
-  // collines et village
-  ctx.fillStyle = '#5f86b3'; ctx.beginPath(); ctx.moveTo(0, yFar + 2);
-  for (let x = 0; x <= W; x += 8) ctx.lineTo(x, yFar - yFar * (.1 + .05 * Math.sin(x * .018) + .03 * Math.sin(x * .05 + 2)));
-  ctx.lineTo(W, yFar + 2); ctx.fill();
-  for (const b of SKY) {
-    if (b.back) continue;
-    const bh = (.5 + b.h * .5) * yFar * .075, bx = b.x * W - 8, bw = b.w * W * .7 + 8, by = yFar - 1;
-    ctx.fillStyle = '#1c2c4a'; ctx.fillRect(bx, by - bh, bw, bh);
-    ctx.fillStyle = '#eef5ff'; ctx.beginPath(); ctx.moveTo(bx - 2, by - bh); ctx.lineTo(bx + bw / 2, by - bh - bw * .4); ctx.lineTo(bx + bw + 2, by - bh); ctx.fill();
-    ctx.fillStyle = 'rgba(255,205,120,.95)'; ctx.fillRect(bx + bw * .3, by - bh * .7, 2.5, 3);
-  }
-  // champs de neige
-  g = ctx.createLinearGradient(0, yFar, 0, H);
-  g.addColorStop(0, '#5f86b3'); g.addColorStop(.5, '#7f9fc6'); g.addColorStop(1, '#a9c0dc');
-  ctx.fillStyle = g; ctx.fillRect(0, yFar, W, H - yFar);
-  // chemin de neige tassée
-  g = ctx.createLinearGradient(0, yFar, 0, H); g.addColorStop(0, '#93b0d2'); g.addColorStop(1, '#e4edf8');
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.moveTo(px(-1.1, sFar), yFar); ctx.lineTo(px(1.1, sFar), yFar); ctx.lineTo(px(1.1, sBot), H); ctx.lineTo(px(-1.1, sBot), H); ctx.fill();
-  ctx.fillStyle = 'rgba(70,105,160,.16)';
-  for (const st of STAINS) {
-    const d = ((st.d - scroll) % 168 + 168) % 168 - 22, s = sc(d), rx = st.r * half * s;
-    ctx.beginPath(); ctx.ellipse(px(st.x, s), py(s), rx, rx * .3, 0, 0, 7); ctx.fill();
-  }
-  if (S && S.route.terrain === 'glace') drawGlace(sFar, yFar, sBot, scroll, now);
-  if (S && S.route.terrain === 'montagne') drawMontRoad(scroll, sFar, yFar, sBot);
-  // traces de traîneau et de pas
-  ctx.fillStyle = 'rgba(70,105,160,.22)';
-  quad(-.36, -.33, FAR, -14); quad(.33, .36, FAR, -14);
-  const off = scroll % 10;
-  for (let d = FAR - off; d > -14; d -= 10) { quad(-.07, -.03, d, d - 1.6); quad(.03, .07, d - 5, d - 6.6); }
-  // sapins du bord, non éclairés
-  const to = scroll % 14;
-  for (let d = FAR - to, i = Math.floor(scroll / 14); d > -12; d -= 14, i++) {
-    const s = sc(d), u = half * .42 * s, k = u / 100;
-    for (const e of [-1, 1]) { const x = e * (1.5 + ((i * 7 + (e > 0 ? 3 : 0)) % 5) * .14); ctx.drawImage(DECO, px(x, s) - 60 * k, py(s) - 142 * k, 120 * k, 150 * k); }
-  }
-  // barrières en sucre d'orge
-  for (const e of [-1, 1]) {
-    ctx.fillStyle = '#f4f7fb';
-    ctx.beginPath(); ctx.moveTo(px(e * 1.02, sFar), yFar); ctx.lineTo(px(e * 1.02, sBot), H); ctx.lineTo(px(e * 1.02, sBot), H - 24 * sBot); ctx.lineTo(px(e * 1.02, sFar), yFar - 24 * sFar); ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.moveTo(px(e * 1.02, sFar), yFar - 24 * sFar); ctx.lineTo(px(e * 1.02, sBot), H - 24 * sBot); ctx.lineTo(px(e * 1.1, sBot), H - 24 * sBot); ctx.lineTo(px(e * 1.1, sFar), yFar - 24 * sFar); ctx.fill();
-  }
-  ctx.fillStyle = '#e04848';
-  const so = scroll % 5;
-  for (let d = FAR - so; d > -14; d -= 5) {
-    const s0 = sc(d), s1 = sc(d - 2.2);
-    for (const e of [-1, 1]) {
-      const x0 = px(e * 1.02, s0), x1 = px(e * 1.02, s1);
-      ctx.beginPath(); ctx.moveTo(x0, py(s0)); ctx.lineTo(x1, py(s1)); ctx.lineTo(x1, py(s1) - 24 * s1); ctx.lineTo(x0, py(s0) - 24 * s0); ctx.fill();
-    }
-  }
-  // lampadaires
-  const lo = scroll % 35;
-  for (let d = FAR - lo; d > -14; d -= 35) {
-    const s = sc(d), hgt = 150 * s * (half / 176);
-    for (const e of [-1, 1]) {
-      const X = px(e * 1.08, s), Y = py(s) - 24 * s, hx = X - e * 26 * s;
-      ctx.strokeStyle = '#243350'; ctx.lineWidth = Math.max(1, 4 * s);
-      ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X, Y - hgt); ctx.lineTo(hx, Y - hgt - 5 * s); ctx.stroke();
-      ctx.drawImage(GLOW_WARM, hx - 44 * s, Y - hgt - 44 * s, 88 * s, 88 * s);
-      ctx.fillStyle = 'rgba(255,200,120,.13)';
-      ctx.beginPath(); ctx.ellipse(px(e * .72, s), py(s), half * .42 * s, half * .15 * s, 0, 0, 7); ctx.fill();
-    }
-  }
-  // brume de neige au fond
-  g = ctx.createLinearGradient(0, yFar - 20, 0, yFar + (base - yFar) * .42);
-  g.addColorStop(0, 'rgba(95,134,179,0)'); g.addColorStop(.12, 'rgba(120,160,205,.92)'); g.addColorStop(1, 'rgba(120,160,205,0)');
-  ctx.fillStyle = g; ctx.fillRect(0, yFar - 20, W, (base - yFar) * .42 + 20);
-}
-function drawSnow() {
-  const now = performance.now() / 1000;
-  ctx.fillStyle = '#ffffff';
-  for (const f of FLAKES) {
-    const y = ((f.y + now * f.v) % 1) * H, x = ((f.x + Math.sin(now * .6 + f.p) * .03 + 1) % 1) * W;
-    ctx.globalAlpha = .35 + f.r * .2; ctx.beginPath(); ctx.arc(x, y, f.r, 0, 7); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  if (S && S.storm && S.storm.i > .005) drawStormSnow(now);
-}
-
 /* --- terrain « tempête » (routes avec terrain: 'tempete') : rafales qui réduisent la visibilité --- */
 const STORM = {
   first: 14,              // s avant la première rafale
@@ -1031,12 +938,19 @@ function drawZombie(z, dead) {
   // les guirlandes pâlissent à mesure que le sapin perd ses points de vie
   const s = sc(z.d), X = px(z.x, s), Y = py(s), u = half * CH * s * z.size * 1.1, k = u / 100;
   const fr = zset(z)[dead ? 1 : Math.floor(z.wob / 1.57) & 3];
+  const fade = dead ? 1 - ctx.globalAlpha : 0;
   ctx.drawImage(SHADOW, X - u * .46, Y - u * .12, u * .92, u * .26);
+  ctx.save(); ctx.translate(X, Y);
+  ctx.rotate(dead && !reduced ? fade * .65 : reduced ? 0 : Math.sin(z.wob) * .035);
+  ctx.scale(dead && !reduced ? 1 - fade * .4 : 1, dead && !reduced ? 1 - fade * .65 : 1);
+  ctx.translate(-X, -Y);
   ctx.drawImage(fr.off, X - 60 * k, Y - 142 * k, 120 * k, 150 * k);
-  if (dead) return;
-  ctx.globalAlpha = clamp(z.hp / z.max, 0, 1); ctx.drawImage(fr.lit, X - 60 * k, Y - 142 * k, 120 * k, 150 * k);
+  if (dead) { ctx.restore(); return; }
+  ctx.globalAlpha = clamp(z.hp / z.max, 0, 1) * (reduced ? 1 : .88 + .12 * Math.sin(MotionFX.time * 2.4 + z.tint * 6)); ctx.drawImage(fr.lit, X - 60 * k, Y - 142 * k, 120 * k, 150 * k);
   if (z.flash > 0) { ctx.globalAlpha = .5; ctx.drawImage(whiten(fr.off), X - 60 * k, Y - 142 * k, 120 * k, 150 * k); }
   ctx.globalAlpha = 1;
+  ctx.restore();
+  MotionFX.spark(X, Y - u * 1.31, u * .1, z.tint * 6);
   if (z.type === 'brute' && z.hp < z.max) {
     ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(X - u * .3, Y - u * 1.3, u * .6, 5);
     ctx.fillStyle = COL.danger; ctx.fillRect(X - u * .3 + 1, Y - u * 1.3 + 1, (u * .6 - 2) * Math.max(0, z.hp / z.max), 3);
@@ -1054,7 +968,9 @@ function drawSquad() {
   for (const q of pts) {
     const ss = sc(q.d), X = px(q.x, ss), Y = py(ss), uu = u * ss, k = uu / 100, lift = hop * uu * 1.15;
     ctx.drawImage(SHADOW, X - uu * .42 * (1 - hop * .3), Y - uu * .11, uu * .84 * (1 - hop * .3), uu * .24);
-    ctx.drawImage(SPR.soldier[hop ? 0 : Math.floor(S.t * 9 + q.i * 1.7) & 3], X - 60 * k, Y - 142 * k - lift, 120 * k, 150 * k);
+    const recoil = reduced ? 0 : Math.max(0, 1 - (1 / S.rate - S.shot) / .16);
+    MotionFX.pose(SPR.soldier[hop ? 0 : Math.floor(S.t * 9 + q.i * 1.7) & 3], X, Y, uu, S.t * 11 + q.i * 1.7, recoil, lift);
+    if (hop > 0 && !reduced) { ctx.strokeStyle = `rgba(245,255,255,${(1-hop)*.6})`;ctx.lineWidth=1.3;ctx.beginPath();ctx.ellipse(X,Y,uu*(.25+hop*.3),uu*(.06+hop*.07),0,0,7);ctx.stroke(); }
   }
   const sB = sc(S.y - R * 9), X = px(S.x, sc(S.y)), Y = py(sB) + 30 * sB, t = String(S.n);
   ctx.font = `21px ${FD}`; ctx.textAlign = 'center';
@@ -1072,24 +988,6 @@ const RES_SPR = {};
   const P = {cristal: ['M12 2 20 9 12 22 4 9Z', '#6fd3ff'], ruban: ['M12 12 3 6V18ZM12 12 21 6V18Z', '#ff6b8a'], etoile: ['M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8-6.1-3.4-6.1 3.4 1.4-6.8-5.1-4.7 6.9-.8z', '#ffd23f']};
   RES_SPR.bois = mk(24, 24, 3, g => { blob(g, 2, 7.5, 20, 9.5, 4.7, '#a06a36', 1.5); g.fillStyle = '#e2b47a'; g.beginPath(); g.ellipse(18.6, 12.2, 2, 3.2, 0, 0, 7); g.fill(); });
   for (const k in P) RES_SPR[k] = mk(24, 24, 3, g => { const path = new Path2D(P[k][0]); g.fillStyle = P[k][1]; g.fill(path); g.lineWidth = 1.5; g.strokeStyle = OUT; g.stroke(path); if (k === 'ruban') disc(g, 12, 12, 3.2, '#d93a5e', 1.5); });
-}
-function drawPickup(it) {
-  const s = sc(it.d), X = px(it.x, s), u = half * .17 * s, Y = py(s) - u * (.7 + .18 * Math.sin(S.t * 5 + it.ph));
-  ctx.drawImage(SHADOW, X - u * .5, py(s) - u * .12, u, u * .28);
-  ctx.globalAlpha = .75; ctx.drawImage(GLOW_SNOW, X - u * 1.1, Y - u * 1.1, u * 2.2, u * 2.2); ctx.globalAlpha = 1;
-  ctx.drawImage(RES_SPR[S.route.res], X - u / 2, Y - u / 2, u, u);
-}
-function drawWall(w) {
-  const s = sc(w.d), x0 = px(-1.06, s), x1 = px(1.06, s), Y = py(s), h = half * .8 * s, ok = SAVE.keys[S.route.key] >= w.lvl;
-  const q = ctx.createLinearGradient(0, Y - h, 0, Y);
-  q.addColorStop(0, ok ? 'rgba(170,235,255,.92)' : 'rgba(255,150,140,.95)'); q.addColorStop(1, ok ? 'rgba(70,140,220,.92)' : 'rgba(170,40,40,.95)');
-  ctx.fillStyle = q; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.5, 4 * s); ctx.lineJoin = 'round';
-  ctx.beginPath(); ctx.moveTo(x0, Y);
-  const n = 9; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n; ctx.lineTo(x, Y - h * (i % 2 ? 1.12 : .86)); }
-  ctx.lineTo(x1, Y); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.lineWidth = Math.max(2, h * .05);
-  ctx.font = `${Math.max(9, h * .26)}px ${FD}`; ctx.strokeText('VERROU ' + w.lvl, cx + (x0 + x1 - 2 * cx) / 2, Y - h * .46); ctx.fillText('VERROU ' + w.lvl, (x0 + x1) / 2, Y - h * .46);
-  if (h > 40) { const t = (ok ? 'Ouvert par : ' : 'Il te faut : ') + KEYS[S.route.key].n + ' niv. ' + w.lvl; ctx.font = `700 ${h * .13}px ${FB}`; ctx.strokeText(t, (x0 + x1) / 2, Y - h * .2); ctx.fillText(t, (x0 + x1) / 2, Y - h * .2); }
 }
 function drawWarn(o) {
   // la voie du petit train : clignote avant son passage
@@ -1203,6 +1101,7 @@ function drawGate(g) {
     const q = ctx.createLinearGradient(0, Y - h, 0, Y);
     q.addColorStop(0, `rgba(${rgb},${.82 + pulse * .18})`); q.addColorStop(.55, `rgba(${rgb},.5)`); q.addColorStop(1, `rgba(${rgb},.22)`);
     ctx.fillStyle = q; ctx.fillRect(x0, Y - h, w, h);
+    MotionFX.scan(x0 + pw, Y - h, w - pw * 2, h, `rgba(${rgb},.28)`);
     ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(x0, Y - h, w, Math.max(1, h * .07));
     ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.beginPath(); ctx.moveTo(x0 + w * .12, Y - h); ctx.lineTo(x0 + w * .3, Y - h); ctx.lineTo(x0 + w * .12, Y); ctx.lineTo(x0 - w * .06 + w * .0, Y); ctx.closePath(); ctx.fill();
     const [big, small] = gateLabel(side), fs = Math.max(8, h * (.5 + pulse * .1));
@@ -1226,6 +1125,8 @@ function drawCrate(c) {
   const s = sc(c.d), X = px(c.x, s), Y = py(s), u = half * .3 * s, arm = !!WEAPON[c.kind];
   ctx.drawImage(SHADOW, X - u * .75, Y - u * .16, u * 1.5, u * .34);
   const img = arm ? CRATE_SPR.arm : CRATE_SPR.wood;
+  const bob = reduced ? 0 : Math.sin(MotionFX.time * 3 + c.x * 5) * u * .04;
+  ctx.save(); ctx.translate(X, Y + bob); ctx.rotate(reduced ? 0 : Math.sin(MotionFX.time * 2 + c.x * 3) * .035); ctx.translate(-X, -Y);
   ctx.drawImage(c.flash > 0 ? whiten(img) : img, X - u / 2, Y - u, u, u);
   if (u > 15) {
     ctx.fillStyle = arm ? '#9fe8ff' : COL.slicker; ctx.textAlign = 'center'; ctx.font = `${u * .23}px ${FD}`;
@@ -1233,6 +1134,8 @@ function drawCrate(c) {
     ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(X - u / 2, Y - u - 8, u, 5);
     ctx.fillStyle = COL.slicker; ctx.fillRect(X - u / 2 + 1, Y - u - 7, (u - 2) * Math.max(0, c.hp / c.max), 3);
   }
+  ctx.restore();
+  MotionFX.spark(X + u * .35, Y - u * .9 + bob, u * .12, c.x * 4);
 }
 function drawBullets() {
   if (S.laserOn > 0) {
@@ -1253,6 +1156,7 @@ function drawBullets() {
 }
 function drawWeapons() {
   for (const m of S.m) {   // flocon guidé
+    MotionFX.trail(m.x,m.d,half*CH*.85,'#a5efff');
     const s = sc(m.d), X = px(m.x, s), Y = py(s) - half * CH * .85 * s, r = Math.max(4, 11 * s);
     ctx.drawImage(GLOW_CYAN, X - r * 1.8, Y - r * 1.8, r * 3.6, r * 3.6);
     ctx.save(); ctx.translate(X, Y); ctx.rotate(S.t * 9);
@@ -1279,10 +1183,17 @@ function drawWeapons() {
 }
 
 function draw() {
+  MotionFX.update();
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.save();
-  if (S && S.shake > 0 && !reduced) ctx.translate(rnd(-4, 4) * S.shake * 3, rnd(-4, 4) * S.shake * 3);
+  if (S && mode === 'play' && S.shake > 0 && !reduced) ctx.translate(rnd(-4, 4) * S.shake * 3, rnd(-4, 4) * S.shake * 3);
   drawScene();
+  drawAdventureRegion();
+  if (S && S.route.terrain) {   // chaussée propre au terrain, par-dessus le décor commun
+    const sFar = sc(FAR), yFar = py(sFar), sBot = (H - hor) / (base - hor);
+    if (S.route.terrain === 'glace') drawGlace(sFar, yFar, sBot, S.scroll, MotionFX.time);
+    if (S.route.terrain === 'montagne') drawMontRoad(S.scroll, sFar, yFar, sBot);
+  }
   if (S) {
     const items = [];
     for (const o of S.o) { if (o.k === 'train') drawWarn(o); items.push([o.k === 'log' ? o.d : o.d0, 4, o]); }
@@ -1318,6 +1229,8 @@ function draw() {
     if (S.banner) {
       ctx.globalAlpha = Math.min(1, S.banner.t * 2.5);
       ctx.font = `${Math.min(42, W * .09)}px ${FD}`; ctx.lineWidth = 7; ctx.strokeStyle = OUT;
+      const bannerWidth=ctx.measureText(S.banner.text).width;
+      if(bannerWidth>W*.88)ctx.font=`${Math.min(42,W*.09)*W*.88/bannerWidth}px ${FD}`;
       ctx.strokeText(S.banner.text, cx, H * .4); ctx.fillStyle = COL.danger; ctx.fillText(S.banner.text, cx, H * .4);
       if (S.banner.sub) { ctx.font = `700 21px ${FB}`; ctx.lineWidth = 4; ctx.fillStyle = COL.paper; ctx.strokeText(S.banner.sub, cx, H * .4 + 28); ctx.fillText(S.banner.sub, cx, H * .4 + 28); }
       ctx.globalAlpha = 1;
@@ -1327,6 +1240,7 @@ function draw() {
   ctx.restore();
   if (S && S.freeze > 0) { ctx.fillStyle = 'rgba(120,200,255,.14)'; ctx.fillRect(0, 0, W, H); }
   drawSnow();
+  if (S && S.storm && S.storm.i > .005) drawStormSnow(MotionFX.time);
   // vignette
   const v = ctx.createRadialGradient(cx, H * .55, H * .32, cx, H * .55, H * .78);
   v.addColorStop(0, 'rgba(4,7,14,0)'); v.addColorStop(1, 'rgba(4,7,14,.6)');
@@ -1351,7 +1265,7 @@ function hud() {
 function start(routeId) {
   const route = ROUTES.find(r => r.id === routeId) || ROUTES[0];
   document.querySelectorAll('.mg').forEach(e => e.remove());
-  newGame(route); mode = 'play'; last = 0;
+  newGame(route); mode = 'play'; last = 0; document.body.dataset.mode = mode; document.body.dataset.route = route.id;
   $('menu').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = false; $('bJump').hidden = false; $('slots').hidden = false;
   // repères de la barre : record, verrous, boss
   $('bar').querySelectorAll('.mk').forEach(e => e.remove());
@@ -1362,7 +1276,7 @@ function start(routeId) {
 }
 function setPause(on) {
   if (mode !== 'play' && mode !== 'pause') return;
-  mode = on ? 'pause' : 'play'; last = 0; $('pause').hidden = !on;
+  mode = on ? 'pause' : 'play'; last = 0; $('pause').hidden = !on; document.body.dataset.mode = mode;
 }
 $('bAgain').onclick = () => start(S.route.id);
 $('bMap').onclick = () => showMeta();
@@ -1523,7 +1437,7 @@ function settle(why) {
   return {xp, res, ups, rec, pct, mast};
 }
 function showEnd() {
-  mode = 'end';
+  mode = 'end'; document.body.dataset.mode = mode;
   const o = S.over, r = o.r, rt = S.route, key = KEYS[rt.key];
   $('endTitle').textContent = o.why === 'win' ? 'Route terminée' : o.why === 'lock' ? 'Passage barré' : 'La troupe est dispersée';
   $('endTitle').style.color = o.why === 'win' ? COL.slicker : o.why === 'lock' ? COL.gate : COL.danger;
@@ -1582,83 +1496,26 @@ const ico = k => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use hr
 const pips = (l, max) => '<span class="pips">' + '\u25cf'.repeat(l) + '\u25cb'.repeat(Math.max(0, max - l)) + '</span>';
 const MAPP = {hub: [200, 296], bois: [[62, 206], [80, 300]], village: [[120, 70], [100, 210]], lac: [[280, 70], [300, 210]], mont: [[338, 206], [320, 300]]};
 let selRoute = 'bois', tab = 'carte';
-function renderMap() {
-  let h = '<svg id="mapSvg" viewBox="0 0 400 340" role="img" aria-label="Carte des quatre routes">'
-    + '<defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b6f95"/><stop offset="1" stop-color="#a9c0dc"/></linearGradient></defs>'
-    + '<rect width="400" height="340" fill="url(#mg)"/>'
-    + '<ellipse cx="290" cy="52" rx="62" ry="20" fill="#bfe6ff" stroke="#6fa8d8" stroke-width="2"/>'
-    + '<path d="M300 240 338 150 362 200 380 170 400 240Z" fill="#7d93b3" stroke="#0a0e16" stroke-width="2" stroke-linejoin="round"/><path d="M329 172 338 150 347 170 340 166 336 172Z" fill="#fff"/>'
-    + [[22, 232], [40, 244], [18, 256], [100, 236]].map(p => '<path d="M' + p[0] + ' ' + p[1] + 'l10-26 10 26z" fill="#1f6b3a" stroke="#0a0e16" stroke-width="1.5" stroke-linejoin="round"/>').join('')
-    + [[70, 34], [92, 26], [150, 30]].map(p => '<path d="M' + p[0] + ' ' + (p[1] + 12) + 'v-12l9-9 9 9v12z" fill="#1c2c4a" stroke="#0a0e16" stroke-width="1.5"/><path d="M' + (p[0] - 2) + ' ' + p[1] + 'l11-11 11 11z" fill="#fff"/>').join('');
-  for (const r of ROUTES) {
-    const [p, c] = MAPP[r.id], d = 'M' + MAPP.hub[0] + ' ' + MAPP.hub[1] + ' Q' + c[0] + ' ' + c[1] + ' ' + p[0] + ' ' + p[1], best = Math.round((SAVE.best[r.id] || 0) * 100);
-    h += '<path d="' + d + '" fill="none" stroke="rgba(12,18,32,.45)" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 11"/>'
-      + '<path class="prog" data-r="' + r.id + '" d="' + d + '" pathLength="100" fill="none" stroke="' + RES[r.res].c + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + best + ' 100"/>';
-  }
-  h += '<g id="lockMarks"></g><path d="M178 306v-22l22-18 22 18v22z" fill="#c22a2a" stroke="#0a0e16" stroke-width="2.5" stroke-linejoin="round"/><path d="M172 286l28-23 28 23z" fill="#fff" stroke="#0a0e16" stroke-width="2.5" stroke-linejoin="round"/>'
-    + '<text x="200" y="328" text-anchor="middle" font-family="Bowlby One,Arial Black,sans-serif" font-size="14" fill="#0c1220">Atelier</text>';
-  for (const r of ROUTES) {
-    const p = MAPP[r.id][0], on = r.id === selRoute, best = Math.round((SAVE.best[r.id] || 0) * 100);
-    h += '<g class="dest" data-route="' + r.id + '" tabindex="0" role="button" aria-label="' + r.name + ', record ' + best + ' %">'
-      + '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (on ? 27 : 23) + '" fill="#0c1220" stroke="' + (on ? '#ffc21a' : '#f4efe2') + '" stroke-width="' + (on ? 5 : 2.5) + '"/>'
-      + '<use href="#i-' + r.res + '" x="' + (p[0] - 14) + '" y="' + (p[1] - 14) + '" width="28" height="28"/>'
-      + '<text x="' + p[0] + '" y="' + (p[1] + 44) + '" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="16" fill="#0c1220" stroke="#eaf2ff" stroke-width="3" paint-order="stroke">' + r.name + '</text>'
-      + '<text x="' + p[0] + '" y="' + (p[1] + 60) + '" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="14" fill="#0c1220" stroke="#eaf2ff" stroke-width="3" paint-order="stroke">' + (SAVE.done[r.id] ? 'Terminée' : best + ' %') + '</text></g>';
-  }
-  $('mapBox').innerHTML = h + '</svg>';
-  let marks = '';
-  document.querySelectorAll('#mapSvg .prog').forEach(pa => {
-    const r = ROUTES.find(x => x.id === pa.dataset.r), len = pa.getTotalLength();
-    LOCKS.forEach((f, i) => { const pt = pa.getPointAtLength(len * f), ok = SAVE.keys[r.key] > i; marks += '<rect x="' + (pt.x - 5) + '" y="' + (pt.y - 5) + '" width="10" height="10" rx="2" fill="' + (ok ? '#3fae5a' : '#ff5247') + '" stroke="#0a0e16" stroke-width="1.5"/>'; });
-  });
-  $('lockMarks').innerHTML = marks;
-  const r = ROUTES.find(x => x.id === selRoute), key = KEYS[r.key], kl = SAVE.keys[r.key], best = Math.round((SAVE.best[r.id] || 0) * 100);
-  $('routeCard').innerHTML = '<h3>' + r.name + '</h3><p>' + r.txt + '</p>'
-    + '<p class="res">' + ico(r.res) + ' On y ramasse des ' + RES[r.res].n.toLowerCase() + '. Record : ' + best + ' %.</p>'
-    + '<p class="dim">Verrous à 40 % et 75 % : ' + key.n + ' niv. 1 puis 2. ' + (kl >= 2 ? 'Tu as les deux.' : kl === 1 ? 'Tu as le premier.' : 'Tu n\u2019en as aucun.') + '</p>'
-    + (SAVE.runs === 0 ? '<p class="dim">Tu n\u2019iras pas au bout du premier coup, c\u2019est prévu. Chaque essai rapporte de l\u2019expérience et des ressources.</p>' : '')
-    + '<button class="big" type="button" id="bGo">Partir</button>';
-}
 function buyBtn(kind, id) {
-  const c = costOf(kind, id);
-  if (!c) return '<button class="buy" type="button" disabled>Maximum</button>';
-  return '<button class="buy" type="button" data-buy="' + kind + ':' + id + '"' + (canPay(c) ? '' : ' disabled') + '>' + c.n + ico(c.res[0]) + c.n + ico(c.res[1]) + '</button>';
-}
-function renderChef() {
-  const st = stats();
-  let h = '<div class="card"><h3>Lutin-chef, niveau ' + SAVE.lvl + '</h3><p>Force ×' + st.dmg.toFixed(2) + ' · Cadence ' + st.rate.toFixed(1) + '/s · Ratés ' + Math.round(st.miss * 100) + ' % · Troupe ' + st.n + ' · Sacoche ' + st.slots + '</p>'
-    + '<p class="dim">Chaque niveau donne +5 % de force et un point de talent.</p></div>'
-    + '<p class="sec">Talents : ' + SAVE.pts + ' point' + (SAVE.pts > 1 ? 's' : '') + ' à placer</p><div class="card">';
-  for (const k in TALENTS) { const t = TALENTS[k], l = SAVE.talents[k]; h += '<div class="rowi"><div class="tx"><b>' + t.n + '</b>' + pips(l, t.max) + '<span>' + t.fx + '</span></div><button class="buy" type="button" data-talent="' + k + '"' + (SAVE.pts > 0 && l < t.max ? '' : ' disabled') + '>' + (l >= t.max ? 'Maximum' : '+1 rang') + '</button></div>'; }
-  h += '</div><p class="sec">Maîtrises : elles montent en jouant</p><div class="card">';
-  for (const k in MAST) {
-    const m = MAST[k], l = mastLevel(k), a = mastNeed(k, l), b = mastNeed(k, l + 1), f = l >= 10 ? 1 : (SAVE.use[k] - a) / (b - a);
-    h += '<div class="rowi"><div class="tx"><b>' + m.n + '</b> niv. ' + l + '<span>' + m.fx + '</span><div class="mbar"><div style="width:' + Math.round(clamp(f, 0, 1) * 100) + '%"></div></div></div></div>';
-  }
-  h += '</div><button class="link" type="button" id="bReset">Recommencer à zéro</button>';
-  $('tab-chef').innerHTML = h;
-}
-function renderAtelier() {
-  let h = '<p class="sec">Équipement</p><div class="card">';
-  for (const k in GEAR) h += '<div class="rowi"><div class="tx"><b>' + GEAR[k].n + '</b> niv. ' + SAVE.gear[k] + '<span>' + GEAR[k].fx + ' par niveau</span></div>' + buyBtn('gear', k) + '</div>';
-  h += '</div><p class="sec">Armes : niveau au départ de chaque partie</p><div class="card">';
-  for (const k in ARMS) h += '<div class="rowi"><div class="tx"><b>' + WEAPON[k] + '</b>' + pips(SAVE.weapons[k], 3) + '<span>' + (SAVE.weapons[k] ? 'Active dès le départ' : 'Pour l\u2019instant, seulement dans les cadeaux bleus') + '</span></div>' + buyBtn('weapons', k) + '</div>';
-  h += '</div><p class="sec">Clés : elles ouvrent les verrous des routes</p><div class="card">';
-  for (const k in KEYS) h += '<div class="rowi"><div class="tx"><b>' + KEYS[k].n + '</b>' + pips(SAVE.keys[k], 2) + '<span>Ouvre : ' + ROUTES.find(r => r.id === KEYS[k].route).name + '</span></div>' + buyBtn('keys', k) + '</div>';
-  $('tab-atelier').innerHTML = h + '</div>';
+  const c=costOf(kind,id);
+  if(!c)return '<button class="buy" type="button" disabled>Maximum</button>';
+  const name=kind==='gear'?GEAR[id].n:kind==='keys'?KEYS[id].n:WEAPON[id];
+  const label='Acheter '+name+' : '+c.n+' '+RES[c.res[0]].n+' et '+c.n+' '+RES[c.res[1]].n;
+  return '<button class="buy" type="button" data-buy="'+kind+':'+id+'" aria-label="'+label+'" title="'+label+'"'+(canPay(c)?'':' disabled')+'>'+c.n+ico(c.res[0])+c.n+ico(c.res[1])+'</button>';
 }
 function renderMeta() {
   $('mLvl').textContent = 'Niveau ' + SAVE.lvl;
   const need = levelNeed(SAVE.lvl);
   $('mXp').style.width = Math.min(100, SAVE.xp / need * 100) + '%';
   $('mXpT').textContent = SAVE.xp + ' / ' + need + ' XP' + (SAVE.pts ? '  ·  ' + SAVE.pts + ' point' + (SAVE.pts > 1 ? 's' : '') + ' de talent à placer' : '');
-  $('mRes').innerHTML = Object.keys(RES).map(k => '<span class="res" title="' + RES[k].n + '">' + ico(k) + SAVE.res[k] + '</span>').join('');
-  for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === tab);
+  $('mRes').innerHTML = Object.keys(RES).map(k => '<span class="res resource-chip" title="' + RES[k].n + '">' + ico(k) + '<span><small>' + RES[k].n + '</small><b>' + SAVE.res[k] + '</b></span></span>').join('');
+  for (const b of $('tabs').children) { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-selected',String(b.dataset.tab===tab)); }
+  document.body.dataset.tab = tab;
   for (const t of ['carte', 'chef', 'atelier']) $('tab-' + t).hidden = t !== tab;
   if (tab === 'carte') renderMap(); else if (tab === 'chef') renderChef(); else renderAtelier();
 }
 function showMeta() {
-  mode = 'menu'; S = null;
+  mode = 'menu'; S = null; document.body.dataset.mode = mode;
   document.querySelectorAll('.mg').forEach(e => e.remove());
   $('end').hidden = true; $('hud').hidden = true; $('bJump').hidden = true; $('slots').hidden = true; $('pause').hidden = true; $('menu').hidden = false;
   renderMeta();
@@ -1666,7 +1523,7 @@ function showMeta() {
 let resetArmed = false;
 $('menu').addEventListener('click', e => {
   const t = e.target.closest('[data-tab],[data-route],[data-buy],[data-talent],#bGo,#bReset'); if (!t) return;
-  if (t.dataset.tab) tab = t.dataset.tab;
+  if (t.dataset.tab) { tab = t.dataset.tab; $('menu').scrollTop = 0; }
   else if (t.dataset.route) selRoute = t.dataset.route;
   else if (t.id === 'bGo') { start(selRoute); return; }
   else if (t.dataset.buy) { const [kind, id] = t.dataset.buy.split(':'), c = costOf(kind, id); if (!canPay(c)) return; for (const r of c.res) SAVE.res[r] -= c.n; SAVE[kind][id]++; persist(); sfx('up'); }
@@ -1692,6 +1549,7 @@ function boot(saved) {
   SAVE = mergeSave(local);
   if (saved && saved.v === 1 && (saved.txp || 0) > SAVE.txp) SAVE = mergeSave(saved);
   resize(); addEventListener('resize', resize);
+  new ResizeObserver(resize).observe($('app'));
   window.claude?.hot?.snapshot(() => SAVE);
   showMeta(); cloudInit();
   requestAnimationFrame(frame);

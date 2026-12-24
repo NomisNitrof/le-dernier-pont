@@ -5,15 +5,39 @@ Démo de 5 minutes, jouable au doigt ou au clavier.
 
 ## Lancer
 
-Ouvrir `index.html` dans un navigateur. Aucune dépendance, aucun build :
-tout le jeu (HTML, CSS, JavaScript, rendu Canvas 2D) tient dans ce fichier.
+Ouvrir `index.html` dans un navigateur, en conservant les fichiers du dépôt ensemble.
+Aucune dépendance à installer et aucun build pour jouer.
+
+La direction artistique **Nightfall** conserve le pont nocturne et les cirés jaunes :
+panorama original, personnages texturés, chaussée humide, reflets, pluie,
+éclairage volumétrique et portes holographiques. Les réglages de mouvement réduit
+du navigateur sont respectés. Les sons existants restent inchangés.
+
+Les menus permettent de passer entre les deux éditions. Les personnages, portes et
+projectiles disposent d'animations supplémentaires (`animations.js` et `animations.css`).
+La pause fige également la météo et les effets décoratifs.
+
+- `visual.css` : menus, tableau de bord et adaptations mobile/paysage.
+- `visual.js` : pont, matériaux, éclairage, météo et scène d'accueil.
+- `assets/` : panorama et atlas de quatre personnages, générés avec l'outil intégré
+  de génération d'images. Prompts : [ART-DIRECTION.md](assets/ART-DIRECTION.md).
+
+Les sprites vectoriels intégrés et un ciel procédural assurent le rendu de secours
+pendant le chargement ou si une image manque.
+
+## Vérification graphique
+
+`npm install --no-save --package-lock=false playwright`, puis `node verify.cjs`.
+Le script utilise Chrome installé sur Windows (chemin configurable au début du fichier),
+capture les écrans dans `artifacts/` et vérifie le clavier, le pointeur, la pause,
+les boss et armes, l'écran de fin, le redémarrage et le menu mobile.
 
 ## Repères dans le code
 
 - `TUNE`, `BOSSES` : réglages de difficulté (points de vie, rythme d'apparition, boss).
 - `step(dt)` : toute la simulation (déplacement, tirs, armes, zombies, portes, caisses).
 - `paintZombie`, `paintSoldier`, `paintCrate` : les personnages et caisses, dessinés une fois en sprites.
-- `drawScene`, `drawGate`, `drawWeapons`, `draw` : le décor et le rendu de chaque image.
+- `drawScene` (dans `visual.js`), `drawGate`, `drawWeapons`, `draw` : le décor et le rendu de chaque image.
   C'est là que se travaillent les graphismes.
 - `window.__game` : accès à l'état et à `step` pour tester sans jouer.
 
@@ -26,6 +50,16 @@ l'escouade (0 à 140). `sc(d)`, `px`, `py` projettent en pixels.
 
 *La Nuit des sapins* : même moteur, autre habillage et quelques règles en plus.
 
+La refonte de Noël ajoute un village sous l'aurore boréale, des lutins et sapins
+texturés, un chemin de poudreuse et des guirlandes. Les sapins se balancent et
+s'éteignent, les cadeaux oscillent, les sauts soulèvent des cercles de neige et
+le train émet de la vapeur. `winter.js` et `winter.css` contiennent cet habillage.
+Les ressources originales et leurs prompts sont documentés dans
+[assets/CHRISTMAS-ART.md](assets/CHRISTMAS-ART.md).
+
+Validation spécifique : `node verify-winter.cjs` (Playwright et Chrome, comme ci-dessus).
+Le test capture aussi `artifacts/noel-animation.webm`, un aperçu silencieux du jeu.
+
 - Des lutins lancent des boules de neige sur des sapins illuminés pour les éteindre.
 - Taux d'échec : une part des boules rate (`MISS0`, 25 % au départ, 5 % au mieux `MISS_MIN`).
   Les bonus de précision le réduisent.
@@ -35,6 +69,24 @@ l'escouade (0 à 140). `sc(d)`, `px`, `py` projettent en pixels.
 ## Le jeu complet : `aventure.html`
 
 « La Nuit des sapins, l'aventure » reprend le rendu et les règles de `noel.html` et y ajoute une progression de jeu de rôle.
+
+L'aventure intègre maintenant la direction artistique de Noël : décor et personnages
+texturés, météo et animations, carte illustrée des quatre régions, fiche du lutin-chef,
+atelier, ressources et bilan de route. Les bois, le village, le lac et le col disposent
+d'éléments de décor distincts. Le menu s'adapte à l'ordinateur et au mobile.
+
+- `adventure.js` : carte interactive, talents, atelier et décor des régions.
+- `adventure.css` : interface de l'aventure et adaptations des écrans.
+- `winter.js`, `winter.css`, `animations.js`, `animations.css`, `visual.css` : rendu
+  de Noël et styles communs aux éditions. Conserver ces fichiers et `assets/`
+  à côté d'`aventure.html` pour jouer.
+- `assets/adventure-map.png` : illustration originale ; prompt dans
+  [ADVENTURE-ART.md](assets/ADVENTURE-ART.md).
+
+Validation de l'aventure : `node verify-adventure.cjs` après installation de Playwright
+comme ci-dessus. Le test couvre les quatre routes, la sélection au clavier, les
+talents, les coûts des achats, les sauvegardes, les sauts, les boss et verrous,
+la pause des animations, la sacoche et les récompenses de fin de partie.
 
 - **Carte** : quatre routes ouvertes dès le départ (Bois, Village, Lac, Col), chacune avec sa ressource (bûches, rubans, cristaux, étoiles).
 - **Verrous** à 40 % et 75 % de chaque route : ils demandent une clé fabriquée avec les ressources de deux autres routes (`KEYS`).
