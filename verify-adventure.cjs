@@ -15,6 +15,7 @@ const path=require('node:path');
   await page.goto('http://game.test/aventure.html');
   await page.evaluate(()=>document.fonts.ready);
   await page.waitForFunction(()=>winterAtlas.complete&&winterAtlas.naturalWidth&&winterPanorama.complete&&winterPanorama.naturalWidth);
+  await page.waitForFunction(()=>routePanorama.complete&&routePanorama.naturalWidth&&Object.keys(routeBackdrops).length===3);
   await page.waitForTimeout(900);
   await page.screenshot({path:'artifacts/aventure-nouvelle-carte.png'});
   if(await page.locator('.dest').count()!==4)throw Error('Carte : quatre routes attendues');
@@ -45,14 +46,25 @@ const path=require('node:path');
   if(await page.evaluate(()=>document.getElementById('menu').scrollWidth>document.getElementById('menu').clientWidth+1))throw Error('Débordement horizontal mobile');
   await page.locator('[data-tab="chef"]').click();await page.waitForTimeout(250);await page.screenshot({path:'artifacts/aventure-chef-mobile.png'});
   await page.locator('[data-tab="atelier"]').click();await page.waitForTimeout(250);await page.screenshot({path:'artifacts/aventure-atelier-mobile.png'});
+  for(const w of [320,390]){
+    await page.setViewportSize({width:w,height:844});
+    if(await page.evaluate(()=>document.getElementById('menu').scrollWidth>document.getElementById('menu').clientWidth+1))throw Error('Atelier déborde à '+w+' px');
+  }
   for(const id of ['bois','village','lac','mont']){
     await page.evaluate(id=>{__game.start(id);__game.S.n=30;for(let i=0;i<14*60;i++)__game.step(1/60);},id);
+    if(!await page.evaluate(id=>(id==='village'?getAdventureBackdrop()===null:getAdventureBackdrop()===routeBackdrops[id]),id))throw Error('Panorama régional incorrect');
+    if(!await page.locator('#routeLabel').textContent())throw Error('Nom de route manquant');
     await page.keyboard.press('Space');await page.waitForTimeout(160);
     if(!await page.evaluate(()=>__game.S.jump>0))throw Error('Saut aventure');
     await page.screenshot({path:`artifacts/aventure-route-${id}.png`});
+    await page.evaluate(id=>{
+      if(id==='lac')S.o.push({k:'trou',d:42,d0:42,x:.4,w:.25,seed:2});
+      if(id==='mont')S.o.push({k:'esc',d:42,d0:42,seed:3});
+    },id);
     await page.evaluate(()=>{S.wall={d:70,lvl:1};spawnBoss(S.bosses[0]);});
     await page.waitForTimeout(50);
     await page.getByRole('button',{name:'Pause',exact:true}).click();await page.waitForTimeout(500);
+    await page.screenshot({path:`artifacts/aventure-terrain-${id}.png`});
     const pixels=await page.evaluate(()=>document.querySelector('canvas').toDataURL());await page.waitForTimeout(100);
     if(pixels!==await page.evaluate(()=>document.querySelector('canvas').toDataURL()))throw Error('Météo active en pause');
     await page.getByRole('button',{name:'Reprendre',exact:true}).click();
@@ -71,6 +83,11 @@ const path=require('node:path');
   await page.screenshot({path:'artifacts/aventure-paysage.png'});
   await page.emulateMedia({reducedMotion:'reduce'});await page.reload();await page.waitForTimeout(100);
   if(await page.evaluate(()=>MotionFX.time)!==0)throw Error('Mouvement réduit');
+  await page.route('**/route-panoramas.png',route=>route.abort());
+  await page.reload();
+  await page.waitForFunction(()=>routePanorama.complete);
+  await page.evaluate(()=>{__game.start('bois');draw();});
+  if(await page.evaluate(()=>getAdventureBackdrop())!==null)throw Error('Le panorama de secours doit rester disponible');
   if(errors.length)throw Error(errors.join('\n'));
   console.log(JSON.stringify({passed:true,checks:['carte illustrée et 4 routes','sélection clavier','talents et coûts','équipement/arme/clé','sauvegarde après reload','menus ordinateur/mobile/paysage','sauts','boss et verrous','pause visuelle','gadget','bilan et récompenses','mouvement réduit','aucune erreur JavaScript']},null,2));
   await browser.close();

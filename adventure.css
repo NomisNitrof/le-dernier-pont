@@ -70,3 +70,49 @@ body[data-route="lac"] #sSquad{border-top-color:#9df1ff}body[data-route="mont"] 
 @media(max-width:760px){#menu.meta{padding:20px 16px 28px;gap:16px}#menu #tab-carte{grid-template-columns:1fr}.adventure-masthead h1{font-size:36px}.adventure-masthead p{font-size:12px}.adventure-masthead .edition-link{font-size:9px}.adventure-masthead .eyebrow{font-size:9px;letter-spacing:.2em}#menu .top{flex-direction:column;align-items:stretch;gap:14px;padding:14px}.reslist{gap:5px}.resource-chip{min-width:0;padding:6px;gap:5px}.resource-chip small{font-size:8px;letter-spacing:.03em}.resource-chip b{font-size:18px}.resource-chip .ic{width:20px;height:20px}.tabs button{flex:1;min-width:0;padding:10px 5px;font-size:11px;letter-spacing:.08em}#routeCard{min-height:0;padding:18px}.card{padding:16px}.chef-columns{grid-template-columns:1fr}.workshop-grid{grid-template-columns:1fr}.workshop-grid .rowi{flex-wrap:nowrap}.workshop-grid .tx{flex-basis:auto}.workshop-grid .rowi .buy{margin-left:0}.chef-stats{grid-template-columns:repeat(3,1fr);gap:12px}#tab-chef .chef-hero{grid-template-columns:105px 1fr;gap:10px;padding:14px}.chef-portrait{height:150px}.chef-hero h3{font-size:25px}.chef-stats b{font-size:18px}.chef-stats span{font-size:8px}.workshop-banner{padding:16px;gap:13px}.workshop-seal{width:44px;height:44px;font-size:22px;flex:none}.workshop-banner h3{font-size:24px}.workshop-banner p{font-size:12px}}
 @media(max-width:370px){#menu.meta{padding-inline:12px}.adventure-masthead h1{font-size:30px}.adventure-masthead .edition-link{display:none}.resource-chip small{font-size:7px}.resource-chip .ic{width:17px}.buy{font-size:10px;padding:7px}.item-mark{width:28px;height:28px}}
 @media(prefers-reduced-motion:reduce){.route-thread.selected,.node-halo{animation:none}}
+
+/* Seconde passe : contraste, tailles tactiles et densité de lecture. */
+.map-label{font-size:12.5px;stroke-width:1.7px;letter-spacing:0}
+.map-record{font-size:10.5px;fill:#d0e9e2;stroke-width:1.5px}
+.map-legend{font-size:12px;letter-spacing:0;color:#c1d7d8;flex-wrap:wrap;gap:6px 16px}
+#routeCard{height:auto;min-height:0;gap:16px;align-self:start}
+#routeCard .big{margin-top:4px;min-height:48px}
+.card p.dim{font-size:14px;color:#b1ccd0;line-height:1.5}
+.resource-reward small{font-size:11px;color:#b1ccd0}
+.route-eyebrow,.route-progress{font-size:11px}
+.route-lock{font-size:12px;color:#cfbfb1;line-height:1.4}
+.route-lock b{font-size:14px}
+.rowi .tx>span:not(.pips){font-size:14px;color:#afcbd0;line-height:1.45}
+.rowi .tx em{font-size:12px;color:#b3d0cd}
+.rowi .tx b{font-size:18px}
+.section-heading small{font-size:13px;color:#b4ced1}
+.buy{min-height:44px;font-size:13px;padding:10px 12px}
+.buy:disabled{color:#a8bec3;background:#afcfc312;border-color:#bedbd533}
+.buy .ic{width:16px;height:16px}
+.item-mark>svg{width:22px;height:22px;flex:none}
+.resource-chip small{font-size:10px;color:#bed4d7}
+.resource-chip b{font-size:22px}
+.chef-stats span{font-size:11px;color:#b9d3d4;letter-spacing:.04em}
+.chef-stats b{font-size:23px}
+.route-context{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#f4dfb3;border-bottom:1px solid #b9d8d52b;padding:0 0 8px;margin-bottom:2px}
+.route-context>span{font:700 16px var(--body);letter-spacing:.015em}
+.route-context small{font-size:11px;color:#b5cfd2;text-align:right;line-height:1.3}
+#hud .spacer{display:none}
+#hud .stat small{font-size:10px;color:#bdd5d7;letter-spacing:.09em}
+#hud .ib{min-height:38px;font-size:12px;letter-spacing:.015em;padding-inline:9px}
+#hud #arms{font-size:14px;letter-spacing:.015em;line-height:1.4;color:#d2f3ef}
+@media(max-width:760px){
+  .tabs button{min-height:44px;font-size:13px}
+  .resource-chip small{font-size:9px;letter-spacing:0}.resource-chip b{font-size:20px}
+  .card p.dim{font-size:13px}.route-lock{font-size:11px}.route-lock b{font-size:13px}
+  .rowi .tx>span:not(.pips){font-size:13px}.rowi .tx b{font-size:17px}
+  .buy{font-size:12px;padding:9px;min-width:64px}
+  .workshop-grid .rowi{gap:10px}.workshop-grid .tx b{font-size:17px}
+  .map-legend{font-size:11px;gap:5px 12px}
+  .chef-stats b{font-size:20px}.chef-stats span{font-size:9px}
+  .route-context>span{font-size:14px}.route-context small{font-size:10px}
+  #hud .stat{padding:6px 7px}#hud .stat small{font-size:9px;letter-spacing:.03em}
+  #hud .stat b{font-size:20px}#hud .ib{font-size:11px;padding:8px 6px}
+  #hud #arms{font-size:12px}
+}
+@media(max-width:350px){.resource-chip .ic{width:16px;height:16px}.resource-chip{gap:4px}.resource-chip small{font-size:8px}.item-mark{width:27px;height:30px}.rowi{gap:8px}.buy{font-size:11px;padding:8px;min-width:58px}#hud .stat{padding:5px}.route-context>span{font-size:13px}}
