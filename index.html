@@ -69,6 +69,8 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:13px;min-width:6
 .tally b{font-family:var(--display);font-weight:400;text-align:right;font-variant-numeric:tabular-nums}
 .best{opacity:.75;font-size:16px;margin:0}
 </style>
+<link rel="stylesheet" href="visual.css">
+<link rel="stylesheet" href="animations.css">
 </head>
 <body>
 <div id="app">
@@ -93,8 +95,10 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:13px;min-width:6
   </div>
 
   <div class="panel" id="menu">
-    <h1>Le Dernier Pont</h1>
-    <p class="lede">Cinq minutes à tenir. L'escouade tire toute seule, toi tu la places.</p>
+    <div class="eyebrow">Opération survie / 01</div>
+    <h1>Le Dernier<span>Pont</span></h1>
+    <p class="lede">La ville est tombée.<br>Cette ligne tiendra.</p>
+    <div class="mission"><span><b>05:00</b>pour survivre</span><span><b>03</b>boss à abattre</span><span><b>01</b>dernier rempart</span></div>
     <ul class="how">
       <li><i style="background:var(--gate)">+4</i><span>Passe dans une porte pour prendre son bonus. Tire dessus pour faire monter son chiffre.</span></li>
       <li><i style="background:var(--danger)">−3</i><span>Une porte rouge enlève des soldats, sauf si tu la remontes à coups de fusil.</span></li>
@@ -102,8 +106,9 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:13px;min-width:6
       <li><i style="background:#8fb4d9">Arme</i><span>Caisse bleue : missiles à tête chercheuse, laser ou bombes. Trois niveaux chacun.</span></li>
       <li><i style="background:var(--toxic)">Boss</i><span>Trois boss, le dernier à 4:15. S'il te rejoint, il dévore l'escouade.</span></li>
     </ul>
-    <button class="big" id="bPlay" type="button">Jouer</button>
+    <button class="big" id="bPlay" type="button">Tenir le pont &nbsp; →</button>
     <p class="best">Glisse le doigt, ou flèches ← → au clavier. <span id="bestMenu"></span></p>
+    <a class="edition-link" href="aventure.html">Découvrir l’aventure de Noël →</a>
   </div>
 
   <div class="panel" id="end" hidden>
@@ -123,8 +128,11 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:13px;min-width:6
     <h2>Pause</h2>
     <button class="big" id="bResume" type="button">Reprendre</button>
   </div>
+  <div class="field-caption">Glisser pour déplacer · Tir automatique</div>
 </div>
 
+<script src="visual.js"></script>
+<script src="animations.js"></script>
 <script>
 'use strict';
 /* ---------- constantes de jeu ---------- */
@@ -143,6 +151,8 @@ const COL = {night: css('--night'), fog: css('--fog'), asphalt: css('--asphalt')
 const TUNE = {hpA: 2, hpB: 170, hpE: 1.7, spA: 1.2, spB: 6.2, boss: 1.8};
 const WEAPON = {missile: 'Missiles', laser: 'Laser', bomb: 'Bombes'};
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const panorama = new Image();
+panorama.src = 'assets/nightfall.png';
 
 const $ = id => document.getElementById(id);
 const cv = $('c'), ctx = cv.getContext('2d');
@@ -228,7 +238,7 @@ function explode(x, d, rx, rd, dmg, snd) {
   sfx(snd);
 }
 function applyBonus(kind, x, d, p) {
-  if (WEAPON[kind]) { S.w[kind]++; S.wt[kind] = .3; floater(WEAPON[kind] + ' niv. ' + S.w[kind], x, d, '#9fe8ff'); sfx('up'); }
+  if (WEAPON[kind]) { S.w[kind] = Math.min(3, S.w[kind] + 1); S.wt[kind] = .3; floater(WEAPON[kind] + ' niv. ' + S.w[kind], x, d, '#9fe8ff'); sfx('up'); }
   if (kind === 'rate') { S.rate = Math.min(6, S.rate * 1.08); floater('Cadence +8 %', x, d, COL.gate); sfx('up'); }
   if (kind === 'dmg') { S.dmg += .2; floater('Dégâts +0,2', x, d, COL.gate); sfx('up'); }
   if (kind === 'sol') addSoldiers(Math.round(3 + 3 * p), x, d);
@@ -302,6 +312,7 @@ function step(dt) {
     } else S.wt.missile = .3;
   }
   for (const m of S.m) {
+    MotionFX.trail(m.x, m.d, half * CH * .85, "#ffc876");
     if (!m.tgt || m.tgt.dead) { let n = null; for (const z of S.z) if (!z.dead && z.d > m.d + 2 && (!n || z.d < n.d)) n = z; m.tgt = n; }
     m.d += 75 * dt;
     if (S.p.length < 240) S.p.push({x: m.x, d: m.d - 2, vx: 0, vy: .1, h: 1.1, t: 0, life: .4, color: 'smoke'});
@@ -554,6 +565,25 @@ const ZV = {
 };
 const SPR = {soldier: [0, 1, 2, 3].map(f => mk(120, 150, 1.6, g => paintSoldier(g, f)))};
 for (const k in ZV) SPR[k] = ZV[k].map(v => [0, 1, 2, 3].map(f => mk(120, 150, k === 'boss' ? 3 : 1.6, g => paintZombie(g, v, f))));
+// L'atlas original remplace le dessin vectoriel dès son chargement.
+// Quatre poses légères sont précalculées : aucun filtre coûteux par personnage.
+const characterAtlas = new Image();
+characterAtlas.onload = () => {
+  const cell = characterAtlas.naturalWidth / 4;
+  const frames = (column, variant = 0, boss = -1) => [0, 1, 2, 3].map(f => mk(120, 150, boss >= 0 ? 3 : 2, g => {
+    g.save(); g.translate(60, 142); g.rotate(SWAY[f] * .002);
+    if (variant) g.filter = variant === 1 ? 'hue-rotate(18deg)' : 'hue-rotate(-16deg)';
+    g.drawImage(characterAtlas, column * cell, 0, cell, characterAtlas.naturalHeight, -54, -142 + (f % 2 ? -1 : 1), 108, 144);
+    g.filter = 'none'; g.restore();
+    if (boss === 0) { g.fillStyle = '#ddd3b5aa'; g.beginPath(); g.moveTo(46,56); g.lineTo(74,56); g.lineTo(79,97); g.lineTo(41,97); g.fill(); }
+    if (boss === 2) { g.fillStyle = '#e8b957'; g.strokeStyle = '#392d23'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(49,17); g.lineTo(47,5); g.lineTo(55,10); g.lineTo(60,1); g.lineTo(65,10); g.lineTo(73,5); g.lineTo(71,17); g.closePath(); g.fill(); g.stroke(); }
+  }));
+  SPR.soldier = frames(0);
+  SPR.walker = [frames(1), frames(1, 1), frames(1, 2)];
+  SPR.runner = [frames(2)]; SPR.brute = [frames(3)];
+  SPR.boss = [frames(3, 2, 0), frames(3, 1, 1), frames(3, 0, 2)];
+};
+characterAtlas.src = 'assets/survivors-infected.png';
 const SHADOW = mk(64, 24, 1, g => { const q = g.createRadialGradient(32, 12, 1, 32, 12, 32); q.addColorStop(0, 'rgba(0,0,0,.55)'); q.addColorStop(.38, 'rgba(0,0,0,0)'); g.setTransform(1, 0, 0, 1, 0, 0); g.scale(1, .375); g.fillStyle = q; g.fillRect(0, 0, 64, 64); });
 const GLOW_WARM = glowSprite([[0, 'rgba(255,225,160,.9)'], [.25, 'rgba(255,180,90,.35)'], [1, 'rgba(255,160,60,0)']]);
 const GLOW_FIRE = glowSprite([[0, 'rgba(255,255,230,1)'], [.3, 'rgba(255,200,70,.9)'], [.65, 'rgba(255,100,30,.5)'], [1, 'rgba(255,60,0,0)']]);
@@ -570,6 +600,10 @@ function paintCrate(g, arm) {
 const CRATE_SPR = {wood: mk(100, 100, 1.4, g => paintCrate(g, false)), arm: mk(100, 100, 1.4, g => paintCrate(g, true))};
 
 function spr(img, X, Y, u) {
+  // Reflet écrasé sur le bitume humide, avec le même sprite en cache.
+  ctx.save(); ctx.globalAlpha = .13; ctx.translate(X, Y + 2); ctx.scale(1, -.25);
+  const k0 = u / 100; ctx.drawImage(img, -60 * k0, -142 * k0, 120 * k0, 150 * k0);
+  ctx.restore();
   ctx.drawImage(SHADOW, X - u * .42, Y - u * .11, u * .84, u * .24);
   const k = u / 100; ctx.drawImage(img, X - 60 * k, Y - 142 * k, 120 * k, 150 * k);
 }
@@ -579,112 +613,13 @@ function quad(x0, x1, d0, d1, lift0) {
   ctx.lineTo(px(x1, s1), py(s1) - l * s1); ctx.lineTo(px(x0, s1), py(s1) - l * s1); ctx.fill();
 }
 
-/* --- décor --- */
-const SKY = [], STARS = [], STAINS = [];
-for (let i = 0; i < 30; i++) SKY.push({x: i / 29, w: rnd(.025, .06), h: rnd(.25, 1), back: i % 2, win: [0, 1, 2, 3].map(() => [Math.random(), Math.random()])});
-for (let i = 0; i < 45; i++) STARS.push([Math.random(), Math.random() * .8, rnd(.3, 1)]);
-for (let i = 0; i < 14; i++) STAINS.push({x: rnd(-.85, .85), d: i * 12 + rnd(0, 8), r: rnd(.06, .16)});
-
-function drawScene() {
-  const sFar = sc(FAR), yFar = py(sFar), sBot = (H - hor) / (base - hor), now = performance.now() / 1000;
-  const scroll = S ? S.scroll : 0;
-  // ciel
-  let g = ctx.createLinearGradient(0, 0, 0, yFar);
-  g.addColorStop(0, '#060a17'); g.addColorStop(.6, '#11243b'); g.addColorStop(1, '#2f6152');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, yFar + 2);
-  ctx.fillStyle = '#dfe9ff';
-  for (const st of STARS) { ctx.globalAlpha = st[2] * .7; ctx.fillRect(st[0] * W, st[1] * yFar, 1.5, 1.5); }
-  ctx.globalAlpha = 1;
-  const mx = W * .78, my = yFar * .56, mr = Math.max(13, W * .042);
-  ctx.drawImage(GLOW_MOON, mx - mr * 4, my - mr * 4, mr * 8, mr * 8);
-  ctx.fillStyle = '#f1efd9'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
-  ctx.fillStyle = 'rgba(150,160,150,.35)';
-  ctx.beginPath(); ctx.arc(mx - mr * .3, my - mr * .2, mr * .22, 0, 7); ctx.arc(mx + mr * .35, my + mr * .3, mr * .16, 0, 7); ctx.arc(mx + mr * .1, my - mr * .5, mr * .1, 0, 7); ctx.fill();
-  // ville
-  for (const b of SKY) {
-    const bh = b.h * yFar * (b.back ? .3 : .2), bx = b.x * W - 14, bw = b.w * W + 10;
-    ctx.fillStyle = b.back ? '#14263a' : '#0b1626'; ctx.fillRect(bx, yFar - bh, bw, bh);
-    ctx.fillStyle = b.back ? 'rgba(255,205,120,.35)' : 'rgba(255,205,120,.7)';
-    for (const w of b.win) if (w[0] > .35) ctx.fillRect(bx + 2 + w[0] * (bw - 6), yFar - bh + 3 + w[1] * (bh - 8), 2, 2.5);
-  }
-  // eau
-  g = ctx.createLinearGradient(0, yFar, 0, H);
-  g.addColorStop(0, '#1f4a48'); g.addColorStop(.3, '#0e2230'); g.addColorStop(1, '#050912');
-  ctx.fillStyle = g; ctx.fillRect(0, yFar, W, H - yFar);
-  ctx.fillStyle = 'rgba(200,235,225,.07)';
-  for (let i = 0; i < 9; i++) { const y = yFar + (H - yFar) * (i + .5) / 9, o = Math.sin(now * .8 + i * 1.7) * 12; ctx.fillRect(o + (i % 2 ? W * .02 : W * .7), y, W * .26, 1.5); }
-  // pylônes et haubans
-  const topY = yFar - H * .19;
-  for (const e of [-1, 1]) {
-    const X = px(e * 1.5, sFar);
-    ctx.strokeStyle = 'rgba(170,190,215,.22)'; ctx.lineWidth = 1;
-    for (let j = 1; j <= 9; j++) { const s = sc(FAR - j * 15); ctx.beginPath(); ctx.moveTo(X, topY + 4); ctx.lineTo(px(e * 1.1, s), py(s) - 24 * s); ctx.stroke(); }
-    ctx.fillStyle = '#152234'; ctx.fillRect(X - 5, topY, 10, yFar - topY + 6);
-    ctx.fillStyle = '#1d2e45'; ctx.fillRect(X - 5, topY, 3, yFar - topY + 6);
-    if (Math.sin(now * 3) > 0) ctx.drawImage(GLOW_FIRE, X - 9, topY - 11, 18, 18);
-  }
-  ctx.fillStyle = '#152234'; ctx.fillRect(px(-1.5, sFar), topY + H * .05, px(1.5, sFar) - px(-1.5, sFar), 5);
-  // tablier
-  g = ctx.createLinearGradient(0, yFar, 0, H); g.addColorStop(0, '#2a3742'); g.addColorStop(1, '#3d4353');
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.moveTo(px(-1.1, sFar), yFar); ctx.lineTo(px(1.1, sFar), yFar); ctx.lineTo(px(1.1, sBot), H); ctx.lineTo(px(-1.1, sBot), H); ctx.fill();
-  // taches d'usure
-  ctx.fillStyle = 'rgba(8,12,20,.22)';
-  for (const st of STAINS) {
-    const d = ((st.d - scroll) % 168 + 168) % 168 - 22, s = sc(d), rx = st.r * half * s;
-    ctx.beginPath(); ctx.ellipse(px(st.x, s), py(s), rx, rx * .3, 0, 0, 7); ctx.fill();
-  }
-  // marquage
-  ctx.fillStyle = 'rgba(255,194,26,.6)';
-  quad(-.975, -.95, FAR, -14); quad(.95, .975, FAR, -14);
-  const off = scroll % 10;
-  ctx.fillStyle = 'rgba(244,239,226,.5)';
-  for (let d = FAR - off; d > -14; d -= 10) { quad(-.345, -.32, d, d - 4); quad(.32, .345, d, d - 4); }
-  // flaques de matière laissées par les zombies
-  if (S) for (const q of S.dc) {
-    const s = sc(q.d), rx = q.r * half * s;
-    ctx.fillStyle = 'rgba(70,140,50,.45)'; ctx.beginPath(); ctx.ellipse(px(q.x, s), py(s), rx, rx * .32, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = 'rgba(150,225,100,.35)'; ctx.beginPath(); ctx.ellipse(px(q.x, s) - rx * .2, py(s) - rx * .05, rx * .45, rx * .13, 0, 0, 7); ctx.fill();
-  }
-  // glissières
-  for (const e of [-1, 1]) {
-    ctx.fillStyle = '#6a7890';
-    ctx.beginPath(); ctx.moveTo(px(e * 1.02, sFar), yFar); ctx.lineTo(px(e * 1.02, sBot), H); ctx.lineTo(px(e * 1.02, sBot), H - 24 * sBot); ctx.lineTo(px(e * 1.02, sFar), yFar - 24 * sFar); ctx.fill();
-    ctx.fillStyle = '#93a2ba';
-    ctx.beginPath(); ctx.moveTo(px(e * 1.02, sFar), yFar - 24 * sFar); ctx.lineTo(px(e * 1.02, sBot), H - 24 * sBot); ctx.lineTo(px(e * 1.1, sBot), H - 24 * sBot); ctx.lineTo(px(e * 1.1, sFar), yFar - 24 * sFar); ctx.fill();
-  }
-  for (let d = FAR - off; d > -14; d -= 10) {
-    const s = sc(d);
-    ctx.fillStyle = '#3d485c';
-    for (const e of [-1, 1]) ctx.fillRect(px(e * 1.02, s) - 1.5 * s, py(s) - 24 * s, 3 * s, 24 * s);
-  }
-  // lampadaires
-  const lo = scroll % 35;
-  for (let d = FAR - lo; d > -14; d -= 35) {
-    const s = sc(d), hgt = 150 * s * (half / 176);
-    for (const e of [-1, 1]) {
-      const X = px(e * 1.08, s), Y = py(s) - 24 * s, hx = X - e * 26 * s;
-      ctx.strokeStyle = '#2a3446'; ctx.lineWidth = Math.max(1, 4 * s);
-      ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X, Y - hgt); ctx.lineTo(hx, Y - hgt - 5 * s); ctx.stroke();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.drawImage(GLOW_WARM, hx - 44 * s, Y - hgt - 44 * s, 88 * s, 88 * s);
-      ctx.fillStyle = 'rgba(255,200,120,.055)';
-      ctx.beginPath(); ctx.ellipse(px(e * .72, s), py(s), half * .42 * s, half * .15 * s, 0, 0, 7); ctx.fill();
-      ctx.globalCompositeOperation = 'source-over';
-    }
-  }
-  // brume toxique au fond
-  g = ctx.createLinearGradient(0, yFar - 20, 0, yFar + (base - yFar) * .42);
-  g.addColorStop(0, 'rgba(47,97,82,0)'); g.addColorStop(.12, 'rgba(47,97,82,.9)'); g.addColorStop(1, 'rgba(47,97,82,0)');
-  ctx.fillStyle = g; ctx.fillRect(0, yFar - 20, W, (base - yFar) * .42 + 20);
-}
-
 /* --- acteurs --- */
 function drawZombie(z) {
   const s = sc(z.d), X = px(z.x, s), Y = py(s), u = half * CH * s * z.size;
   const set = z.type === 'boss' ? SPR.boss[BOSSES.indexOf(z.def)] : z.type === 'walker' ? SPR.walker[Math.floor(z.tint * 3) % 3] : SPR[z.type][0];
   const img = set[Math.floor(z.wob / 1.57) & 3];
-  spr(z.flash > 0 ? whiten(img) : img, X, Y, u);
+  ctx.drawImage(SHADOW, X - u * .42, Y - u * .11, u * .84, u * .24);
+  MotionFX.pose(z.flash > 0 ? whiten(img) : img, X, Y, u, z.wob, 0, 0, true);
   if (z.type === 'brute' && z.hp < z.max) {
     ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(X - u * .3, Y - u * 1.3, u * .6, 5);
     ctx.fillStyle = COL.danger; ctx.fillRect(X - u * .3 + 1, Y - u * 1.3 + 1, (u * .6 - 2) * Math.max(0, z.hp / z.max), 3);
@@ -705,7 +640,11 @@ function drawSquad() {
     for (let i = 0; i < nb; i++) { const k = nb === 1 ? 0 : (i / (nb - 1)) * 2 - 1; ctx.drawImage(GLOW_FIRE, px(S.x + k * R * .85, sF) - g / 2, py(sF) - u * 1.25 - g / 2, g, g); }
     ctx.globalCompositeOperation = 'source-over';
   }
-  for (const q of pts) { const ss = sc(q.d); spr(SPR.soldier[Math.floor(S.t * 9 + q.i * 1.7) & 3], px(q.x, ss), py(ss), u * ss); }
+  for (const q of pts) {
+    const ss = sc(q.d), X = px(q.x, ss), Y = py(ss), uu = u * ss;
+    ctx.drawImage(SHADOW, X - uu * .42, Y - uu * .11, uu * .84, uu * .24);
+    MotionFX.pose(SPR.soldier[Math.floor(S.t * 9 + q.i * 1.7) & 3], X, Y, uu, S.t * 11 + q.i * 1.7, fired && !reduced ? 1 : 0, 0, true);
+  }
   const X = px(S.x, 1), Y = py(sc(-R * 9)) + 30, t = String(S.n);
   ctx.font = `21px ${FD}`; ctx.textAlign = 'center';
   const tw = ctx.measureText(t).width + 22;
@@ -727,8 +666,18 @@ function drawGate(g) {
     const pulse = g.pulse[i] > 0 ? g.pulse[i] / .18 : 0;
     ctx.fillStyle = `rgba(${rgb},.16)`; ctx.beginPath(); ctx.ellipse((x0 + x1) / 2, Y, w * .5, w * .1, 0, 0, 7); ctx.fill();
     const q = ctx.createLinearGradient(0, Y - h, 0, Y);
-    q.addColorStop(0, `rgba(${rgb},${.82 + pulse * .18})`); q.addColorStop(.55, `rgba(${rgb},.5)`); q.addColorStop(1, `rgba(${rgb},.22)`);
+    q.addColorStop(0, `rgba(${rgb},${.36 + pulse * .35})`); q.addColorStop(.55, `rgba(${rgb},.16)`); q.addColorStop(1, `rgba(${rgb},.04)`);
     ctx.fillStyle = q; ctx.fillRect(x0, Y - h, w, h);
+    MotionFX.scan(x0 + pw, Y - h, w - pw * 2, h, `rgba(${rgb},.32)`);
+    // Verre holographique : bord émissif, balayage et embase projetée au sol.
+    ctx.strokeStyle = `rgba(${rgb},.85)`; ctx.lineWidth = Math.max(1, 1.8 * s);
+    ctx.strokeRect(x0 + pw, Y - h, w - pw * 2, h);
+    ctx.fillStyle = `rgba(${rgb},.12)`;
+    for (let yy = Y - h + 4 * s; yy < Y; yy += 6 * s) ctx.fillRect(x0 + pw, yy, w - pw * 2, Math.max(.5, s));
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(bad ? GLOW_FIRE : GLOW_CYAN, x0 - h * .24, Y - h * .27, h * .48, h * .48);
+    ctx.drawImage(bad ? GLOW_FIRE : GLOW_CYAN, x1 - h * .24, Y - h * .27, h * .48, h * .48);
+    ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(x0, Y - h, w, Math.max(1, h * .07));
     ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.beginPath(); ctx.moveTo(x0 + w * .12, Y - h); ctx.lineTo(x0 + w * .3, Y - h); ctx.lineTo(x0 + w * .12, Y); ctx.lineTo(x0 - w * .06 + w * .0, Y); ctx.closePath(); ctx.fill();
     const [big, small] = gateLabel(side), fs = Math.max(8, h * (.5 + pulse * .1));
@@ -738,7 +687,7 @@ function drawGate(g) {
     if (h > 26) { ctx.font = `700 ${h * .2}px ${FB}`; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText(small.toUpperCase(), (x0 + x1) / 2, Y - h * .1); }
   }
   // portique
-  const m = ctx.createLinearGradient(0, 0, pw, 0); m.addColorStop(0, '#c3ccda'); m.addColorStop(1, '#4b566b');
+  const m = ctx.createLinearGradient(0, 0, pw, 0); m.addColorStop(0, '#607d89'); m.addColorStop(.35, '#263d4b'); m.addColorStop(1, '#0b1723');
   for (const x of [-1, 0, 1]) {
     const X = px(x, s) - pw / 2;
     ctx.save(); ctx.translate(X, 0); ctx.fillStyle = m; ctx.fillRect(0, Y - h - pw, pw, h + pw); ctx.restore();
@@ -801,10 +750,12 @@ function drawWeapons() {
 }
 
 function draw() {
+  MotionFX.update();
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.save();
-  if (S && S.shake > 0 && !reduced) ctx.translate(rnd(-4, 4) * S.shake * 3, rnd(-4, 4) * S.shake * 3);
+  if (S && mode === 'play' && S.shake > 0 && !reduced) ctx.translate(rnd(-4, 4) * S.shake * 3, rnd(-4, 4) * S.shake * 3);
   drawScene();
+  if (!S && mode === 'menu') drawAttractScene();
   if (S) {
     const items = [];
     for (const g of S.g) items.push([g.d, 0, g]);
@@ -842,6 +793,7 @@ function draw() {
     if (S.flash > 0) { ctx.fillStyle = `rgba(255,82,71,${S.flash * .9})`; ctx.fillRect(-20, -20, W + 40, H + 40); }
   }
   ctx.restore();
+  drawWeather();
   // vignette
   const v = ctx.createRadialGradient(cx, H * .55, H * .32, cx, H * .55, H * .78);
   v.addColorStop(0, 'rgba(4,7,14,0)'); v.addColorStop(1, 'rgba(4,7,14,.6)');
@@ -869,7 +821,7 @@ function showBest() {
   $('bestMenu').textContent = t; $('bestEnd').textContent = t;
 }
 function showEnd() {
-  mode = 'end';
+  mode = 'end'; document.body.dataset.mode = mode;
   const o = S.over;
   $('endTitle').textContent = o.win ? 'Le pont est tenu' : 'La horde est passée';
   $('endTitle').style.color = o.win ? COL.slicker : COL.danger;
@@ -884,12 +836,14 @@ function showEnd() {
 }
 function start() {
   newGame(); mode = 'play'; last = 0;
+  document.body.dataset.mode = mode;
   $('menu').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = false;
   audioInit();
 }
 function setPause(on) {
   if (mode !== 'play' && mode !== 'pause') return;
   mode = on ? 'pause' : 'play'; last = 0; $('pause').hidden = !on;
+  document.body.dataset.mode = mode;
 }
 $('bPlay').onclick = start; $('bAgain').onclick = start;
 $('bPause').onclick = () => setPause(true); $('bResume').onclick = () => setPause(false);
@@ -945,6 +899,7 @@ function frame(ts) {
   requestAnimationFrame(frame);
 }
 function boot(saved) {
+  document.body.dataset.mode = mode;
   try { best = Number(localStorage.getItem('dernier-pont-best')) || 0; } catch (e) {}
   if (saved && saved.best > best) best = saved.best;
   showBest(); resize(); addEventListener('resize', resize);
