@@ -305,12 +305,58 @@ function spawnGates(p) {
   S.g.push({d: FAR, sides: Math.random() < .5 ? [a, b] : [b, a], pulse: [0, 0]});
 }
 function spawnObstacle() {
+  if (S.route.terrain === 'montagne' && escNear()) return;   // pas de bûche ni de train mêlés à un escarpement
   // bûche : barre presque toute la largeur, se saute. Train : traverse à la hauteur de la troupe, s'évite en avançant ou en reculant.
   if (S.route.terrain === 'glace' && Math.random() < GLACE.trouP) { spawnTrou(); return; }
   if (S.t < 35 || Math.random() < S.route.logP) {
     const gap = .6, left = Math.random() < .5;
     S.o.push({k: 'log', d: FAR, x0: left ? -1 : -1 + gap, x1: left ? 1 - gap : 1});
   } else { S.o.push({k: 'train', d0: S.y, t: 0, dir: Math.random() < .5 ? -1 : 1}); sfx('whistle'); }
+}
+/* ---------- terrain « montagne » : les escarpements du Col des étoiles ---------- */
+// Tous les réglages sont ici. Distances en unités de route (la troupe avance de ADV = 8 unités/s), durées en secondes.
+const ESC = {
+  first: 14,      // premier escarpement, en secondes après le départ
+  every0: 17,     // intervalle moyen entre deux escarpements au début de la route (q = 0)
+  every1: 7.5,    // intervalle moyen à la fin de la route (q = 1,5)
+  jitter: .25,    // part d'aléa sur l'intervalle (± 25 %)
+  pairQ: .4,      // avancement q à partir duquel un double (deux sauts enchaînés) peut sortir
+  pairP: .45,     // probabilité d'un double à la fin de la route (croît de 0 à cette valeur)
+  pairGap: 11,    // écart entre les deux ressauts d'un double ; sous 9, le second saut devient injuste avec le saut de base (0,72 s)
+  minGap: 26,     // écart mini entre deux escarpements qui ne forment pas un double
+  clear: 20,      // dégagement exigé autour d'une porte, d'un mur de verrou ou d'une bûche
+  cost: 2,        // lutins perdus quand la troupe bute dessus
+  warn: 4.4,      // distance à laquelle « SAUTE ! » s'affiche ; au-delà de 4,9 un saut immédiat retomberait trop tôt
+};
+// vrai si un escarpement (ou son double) apparaissant maintenant tomberait trop près d'une porte, d'un verrou ou d'une bûche
+function escBlocked() {
+  const c = ESC.clear, c2 = c + ESC.pairGap;
+  if (S.g.some(g => g.d > FAR - c) || S.nextGate - S.t < c2 / ADV) return true;
+  if (S.wall && S.wall.d > FAR - c) return true;
+  if (S.lockI < LOCKS.length && LOCKS[S.lockI] * S.L - FAR - S.scroll < c2) return true;
+  return S.o.some(o => o.k === 'log' && o.d > FAR - c);
+}
+// vrai si une bûche ou un train lancés maintenant se mêleraient à un escarpement
+const escNear = () => S.o.some(o => o.k === 'esc' && !o.done && (o.d > FAR - ESC.clear || o.d - S.y < 40));
+function escTick() {
+  if (S.nextEsc == null) { S.nextEsc = ESC.first; S.escN = 0; }
+  if (S.t < S.nextEsc) return;
+  if (escBlocked()) { S.nextEsc = S.t + .5; return; }
+  const k = clamp(S.q / 1.5, 0, 1), seed = Math.floor(rnd(0, 97));
+  const pair = S.q >= ESC.pairQ && Math.random() < ESC.pairP * (S.q - ESC.pairQ) / (1.5 - ESC.pairQ);
+  S.o.push({k: 'esc', d: FAR, d0: FAR, seed});
+  if (pair) S.o.push({k: 'esc', d: FAR + ESC.pairGap, d0: FAR + ESC.pairGap, seed: seed + 3});
+  const wait = (ESC.every0 + (ESC.every1 - ESC.every0) * k) * rnd(1 - ESC.jitter, 1 + ESC.jitter);
+  S.nextEsc = S.t + Math.max(wait, (ESC.minGap + (pair ? ESC.pairGap : 0)) / ADV);
+}
+function escStep(o, dt) {
+  o.d -= ADV * dt; o.d0 = o.d;   // d0 : la profondeur que lit le tri de draw()
+  if (!o.done && o.d <= S.y) {   // le ressaut arrive sous la troupe : en l'air, ça passe ; sinon elle bute dessus
+    o.done = true;
+    if (airborne()) { S.escN++; floater('Palier ' + S.escN + ' \u25B2', S.x, S.y + 4, '#ffe9a8'); splat(S.x, S.y, '#ffffff', 6); }
+    else { o.hit = true; splat(S.x, o.d, '#ffffff', 10); splat(S.x, o.d, '#8a93a6', 5); obstacleHit(ESC.cost); }
+  }
+  if (o.d < -12) { o.dead = true; if (!o.hit) S.use.esquive++; }
 }
 function spawnCrate(p) {
   let kinds = ['rate', 'dmg', 'sol', 'napalm'];
@@ -563,9 +609,11 @@ function step(dt) {
     }
   }
 
+  if (S.route.terrain === 'montagne') escTick();
   // obstacles
   for (const o of S.o) {
     if (o.k === 'trou') { stepTrou(o, dt, R); continue; }
+    if (o.k === 'esc') { escStep(o, dt); continue; }
     if (o.k === 'log') {
       o.d -= ADV * dt;
       if (!o.hit && o.d <= S.y + .8 && o.d > S.y - .8 && S.x + R > o.x0 && S.x - R < o.x1 && !airborne()) { o.hit = true; splat(S.x, o.d, '#ffffff', 8); obstacleHit(2); }
@@ -862,6 +910,7 @@ function drawScene() {
     ctx.beginPath(); ctx.ellipse(px(st.x, s), py(s), rx, rx * .3, 0, 0, 7); ctx.fill();
   }
   if (S && S.route.terrain === 'glace') drawGlace(sFar, yFar, sBot, scroll, now);
+  if (S && S.route.terrain === 'montagne') drawMontRoad(scroll, sFar, yFar, sBot);
   // traces de traîneau et de pas
   ctx.fillStyle = 'rgba(70,105,160,.22)';
   quad(-.36, -.33, FAR, -14); quad(.33, .36, FAR, -14);
@@ -1055,6 +1104,7 @@ function drawWarn(o) {
 }
 function drawObstacle(o) {
   if (o.k === 'trou') { drawTrou(o); return; }
+  if (o.k === 'esc') return drawEsc(o);
   if (o.k === 'log') {
     const s = sc(o.d), xL = px(o.x0, s), xR = px(o.x1, s), Y = py(s), h = half * .1 * s;
     ctx.globalAlpha = o.hit ? .55 : 1;
@@ -1079,6 +1129,60 @@ function drawObstacle(o) {
       rr(ctx, X + o.dir * w * .22 - u * .09, Y - h - u * .62, u * .18, u * .36, u * .04); ctx.fillStyle = '#1b1f29'; ctx.fill(); ctx.stroke();
       ctx.drawImage(GLOW_WARM, X + o.dir * w * .5 - u * .4, Y - h * .7 - u * .4, u * .8, u * .8);
     }
+  }
+}
+// escarpement : un ressaut de roche coiffé de neige, sur toute la largeur de la route
+function drawEsc(o) {
+  if (o.d > FAR + 1) return;
+  const s = sc(o.d), xL = px(-1.13, s), xR = px(1.13, s), Y = py(s), h = half * .23 * s, near = o.d - S.y, n = 12;
+  const top = i => Y - h * (.84 + .34 * (((i * 37 + o.seed * 11) % 7) / 7));
+  const X = i => xL + (xR - xL) * i / n;
+  ctx.globalAlpha = o.done ? (o.hit ? .5 : .8) : clamp((FAR + 1 - o.d) / 8, 0, 1);
+  ctx.fillStyle = 'rgba(16,26,52,.42)'; quad(-1.13, 1.13, o.d, o.d - 2.4);              // ombre au pied
+  ctx.fillStyle = 'rgba(236,244,255,.5)'; quad(-1.13, 1.13, o.d + 7, o.d, half * .2);   // le palier suivant, vu par-dessus
+  const q = ctx.createLinearGradient(0, Y - h * 1.2, 0, Y); q.addColorStop(0, '#8b95ab'); q.addColorStop(.5, '#4c5670'); q.addColorStop(1, '#1f2538');
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1.5, 3.5 * s); ctx.strokeStyle = OUT; ctx.fillStyle = q;
+  ctx.beginPath(); ctx.moveTo(xL, Y); for (let i = 0; i <= n; i++) ctx.lineTo(X(i), top(i)); ctx.lineTo(xR, Y); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(20,26,44,.5)'; ctx.lineWidth = Math.max(1, 2 * s);                 // fissures
+  ctx.beginPath(); for (let i = 1; i < n; i += 2) { ctx.moveTo(X(i), top(i) + h * .3); ctx.lineTo(X(i) + h * .22 * (i % 4 === 1 ? 1 : -1), Y - h * .12); } ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, 2.5 * s);    // corniche de neige
+  ctx.beginPath(); ctx.moveTo(xL, top(0) + h * .2);
+  for (let i = 0; i <= n; i++) ctx.lineTo(X(i), top(i) - h * .14);
+  for (let i = n; i >= 0; i--) ctx.lineTo(X(i) - (xR - xL) / n * .5 * (i ? 1 : 0), top(i) + h * (i % 2 ? .3 : .12));
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (!o.done) {
+    const go = near < ESC.warn, a = go ? .6 + .4 * Math.sin(S.t * 22) : .65 + .3 * Math.sin(S.t * 6);
+    ctx.globalAlpha *= a; ctx.strokeStyle = go ? COL.slicker : '#ffe9a8'; ctx.lineWidth = Math.max(2.5, (go ? 6 : 4) * s);   // liseré lumineux, visible de loin
+    ctx.beginPath(); for (let i = 0; i <= n; i++) ctx.lineTo(X(i), top(i) - h * .14); ctx.stroke();
+    ctx.globalAlpha = 1;
+    if (near < 16) {   // la zone d'appel du saut, puis « SAUTE ! » quand c'est le moment
+      ctx.fillStyle = `rgba(255,210,60,${go ? .3 + .2 * Math.sin(S.t * 22) : .14})`; quad(-1.02, 1.02, o.d - .8, o.d - 4.9);
+      const t = go ? 'SAUTE !' : '\u25B2', f = (go ? 46 : 30) * s, Yt = Y - h * 1.6;
+      ctx.font = `${f}px ${FD}`; ctx.textAlign = 'center'; ctx.lineWidth = Math.max(2, 6 * s); ctx.strokeStyle = OUT;
+      ctx.strokeText(t, cx, Yt); ctx.fillStyle = go ? COL.slicker : '#ffe9a8'; ctx.fillText(t, cx, Yt);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+// chaussée et bas-côtés du terrain « montagne » : roche, dalles fissurées, plaques de neige tassée
+function drawMontRoad(scroll, sFar, yFar, sBot) {
+  let g = ctx.createLinearGradient(0, yFar, 0, H); g.addColorStop(0, '#59647e'); g.addColorStop(1, '#7d879d');
+  ctx.fillStyle = g;
+  for (const e of [-1, 1]) { ctx.beginPath(); ctx.moveTo(px(e * 1.1, sFar), yFar); ctx.lineTo(px(e * 2.6, sFar), yFar); ctx.lineTo(px(e * 2.6, sBot), H); ctx.lineTo(px(e * 1.1, sBot), H); ctx.fill(); }
+  g = ctx.createLinearGradient(0, yFar, 0, H); g.addColorStop(0, 'rgba(92,104,130,.6)'); g.addColorStop(1, 'rgba(128,140,166,.55)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(px(-1.1, sFar), yFar); ctx.lineTo(px(1.1, sFar), yFar); ctx.lineTo(px(1.1, sBot), H); ctx.lineTo(px(-1.1, sBot), H); ctx.fill();
+  const off = scroll % 9;
+  for (let d = FAR - off, i = Math.floor(scroll / 9); d > -14; d -= 9, i++) {
+    const a = ((i * 53) % 17) / 17, b = ((i * 29 + 5) % 13) / 13, s = sc(d);
+    ctx.fillStyle = 'rgba(30,38,60,.3)';   // joints des dalles de roche
+    quad(-1.1, -1.1 + 1.3 * a + .5, d, d - .35); quad(1.1 - 1.2 * b - .4, 1.1, d - 4, d - 4.35); quad(-.9 + 1.4 * b, -.86 + 1.4 * b, d, d - 4);
+    ctx.fillStyle = 'rgba(244,249,255,.5)';   // neige tassée
+    ctx.beginPath(); ctx.ellipse(px(-.8 + 1.6 * a, s), py(s), half * (.16 + .14 * b) * s, half * .05 * s, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#4a546d';   // blocs des bas-côtés
+    for (const e of [-1, 1]) { const u = half * (.1 + .09 * (e > 0 ? a : b)) * s, bx = px(e * (1.22 + .5 * (e > 0 ? b : a)), s), by = py(s);
+      ctx.beginPath(); ctx.moveTo(bx - u, by); ctx.lineTo(bx - u * .5, by - u * .9); ctx.lineTo(bx + u * .4, by - u * 1.1); ctx.lineTo(bx + u, by); ctx.fill();
+      ctx.fillStyle = '#eef4ff'; ctx.beginPath(); ctx.moveTo(bx - u * .62, by - u * .68); ctx.lineTo(bx - u * .5, by - u * .9); ctx.lineTo(bx + u * .4, by - u * 1.1); ctx.lineTo(bx + u * .6, by - u * .74); ctx.fill(); ctx.fillStyle = '#4a546d'; }
   }
 }
 function gateLabel(s) {
@@ -1334,7 +1438,7 @@ const ROUTES = [
   {id: 'bois', name: 'Bois aux bûches', res: 'bois', key: 'hache', mul: 1, run: .12, bru: .04, logP: .8, txt: 'La plus douce. Beaucoup de bûches en travers du chemin.'},
   {id: 'village', name: 'Rue du village', res: 'ruban', key: 'cle', mul: 1.15, run: .18, bru: .05, logP: .25, terrain: 'tempete', txt: 'Le petit train y passe sans arrêt, et la tempête s\u2019y lève par rafales : on n\u2019y voit plus le bout de la rue.'},
   {id: 'lac', name: 'Lac gelé', res: 'cristal', key: 'patins', mul: 1.3, run: .38, bru: .03, logP: .5, terrain: 'glace', txt: 'La glace glisse : ta troupe dérape. Contourne ou saute les trous d\u2019eau.'},
-  {id: 'mont', name: 'Col des étoiles', res: 'etoile', key: 'piolet', mul: 1.5, run: .1, bru: .16, logP: .6, txt: 'La plus rude. De gros sapins très résistants.'},
+  {id: 'mont', name: 'Col des étoiles', res: 'etoile', key: 'piolet', mul: 1.5, run: .1, bru: .16, logP: .6, terrain: 'montagne', txt: 'La plus rude. De gros sapins très résistants, et des escarpements qui barrent tout le chemin : saute au bon moment.'},
 ];
 const KEYS = {hache: {n: 'Hache', route: 'bois', cost: ['cristal', 'ruban']}, cle: {n: 'Clé du village', route: 'village', cost: ['bois', 'cristal']},
   patins: {n: 'Patins', route: 'lac', cost: ['bois', 'etoile']}, piolet: {n: 'Piolet', route: 'mont', cost: ['ruban', 'etoile']}};
