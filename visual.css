@@ -18,6 +18,7 @@ body{background:radial-gradient(ellipse at 50% 25%,#17313c,#03080d 75%)}
 #bossBar{height:5px;border:0;background:#ff786622;border-radius:0}
 #bossFill{background:linear-gradient(90deg,#b82e42,#ffad88);box-shadow:0 0 15px #ff654d}
 .panel{padding:clamp(20px,5vh,48px) 30px;gap:20px;background:linear-gradient(180deg,#020a1388,#020a1322 35%,#020a13e8 78%,#020a13fa);overflow-y:auto}
+.panel[hidden]{display:none!important}
 #menu{align-items:flex-start;text-align:left;justify-content:flex-start}
 .eyebrow{font:700 11px var(--body);letter-spacing:.3em;color:#91c9cd;display:flex;align-items:center;gap:10px;text-transform:uppercase}
 .eyebrow::before{content:'';width:24px;height:2px;background:#e6b85e;box-shadow:0 0 15px #e6b85e77}

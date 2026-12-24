@@ -70,6 +70,24 @@ Le test capture aussi `artifacts/noel-animation.webm`, un aperçu silencieux du 
 
 « La Nuit des sapins, l'aventure » reprend le rendu et les règles de `noel.html` et y ajoute une progression de jeu de rôle.
 
+L'aventure intègre maintenant la direction artistique de Noël : décor et personnages
+texturés, météo et animations, carte illustrée des quatre régions, fiche du lutin-chef,
+atelier, ressources et bilan de route. Les bois, le village, le lac et le col disposent
+d'éléments de décor distincts. Le menu s'adapte à l'ordinateur et au mobile.
+
+- `adventure.js` : carte interactive, talents, atelier et décor des régions.
+- `adventure.css` : interface de l'aventure et adaptations des écrans.
+- `winter.js`, `winter.css`, `animations.js`, `animations.css`, `visual.css` : rendu
+  de Noël et styles communs aux éditions. Conserver ces fichiers et `assets/`
+  à côté d'`aventure.html` pour jouer.
+- `assets/adventure-map.png` : illustration originale ; prompt dans
+  [ADVENTURE-ART.md](assets/ADVENTURE-ART.md).
+
+Validation de l'aventure : `node verify-adventure.cjs` après installation de Playwright
+comme ci-dessus. Le test couvre les quatre routes, la sélection au clavier, les
+talents, les coûts des achats, les sauvegardes, les sauts, les boss et verrous,
+la pause des animations, la sacoche et les récompenses de fin de partie.
+
 - **Carte** : quatre routes ouvertes dès le départ (Bois, Village, Lac, Col), chacune avec sa ressource (bûches, rubans, cristaux, étoiles).
 - **Verrous** à 40 % et 75 % de chaque route : ils demandent une clé fabriquée avec les ressources de deux autres routes (`KEYS`).
 - **Progression** : expérience → niveaux → points de talent placés par le joueur (`TALENTS`) ; maîtrises qui montent seules à l'usage (`MAST`) ; équipement, armes de départ et clés achetés à l'atelier (`GEAR`, `ARMS`).
