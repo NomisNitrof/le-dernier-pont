@@ -229,6 +229,7 @@ function newGame(route) {
     w: Object.assign({}, SAVE.weapons), wt: {missile: 0, laser: 0, bomb: 0}, laserOn: 0, crateN: 0,
     shot: 0, spawn: 0, nextGate: 5, nextCrate: 9, bossI: 0, boss: null,
     scroll: 0, shake: 0, flash: 0, banner: null, hordeOn: false, over: null};
+  if (route.terrain === 'tempete') S.storm = {i: 0, peak: 0, t: 0, next: STORM.first, dir: 1};   // terrain tempête : voir STORM
 }
 const airborne = () => S.jump > .1 && S.jump < S.jumpT - .1;
 function jump() { if (S && !S.over && S.jump <= 0) { S.jump = S.jumpT; sfx('jump'); } }
@@ -344,6 +345,7 @@ function step(dt) {
   if (S.over) return;
   S.t += dt; S.scroll += ADV * dt;
   const q = S.q = S.scroll / QREF, p = Math.min(1, q);
+  if (S.storm) stepStorm(dt);
 
   // déplacement
   if (keys.l) S.tx -= 1.7 * dt;
@@ -825,6 +827,65 @@ function drawSnow() {
     ctx.globalAlpha = .35 + f.r * .2; ctx.beginPath(); ctx.arc(x, y, f.r, 0, 7); ctx.fill();
   }
   ctx.globalAlpha = 1;
+  if (S && S.storm && S.storm.i > .005) drawStormSnow(now);
+}
+
+/* --- terrain « tempête » (routes avec terrain: 'tempete') : rafales qui réduisent la visibilité --- */
+const STORM = {
+  first: 14,              // s avant la première rafale
+  gap0: 24, gap1: 10,     // accalmie entre deux rafales (s), au départ et en fin de route (S.q = 1,5) ; ±20 % de hasard
+  dur0: 9, dur1: 12,      // durée d'une rafale (s), fondus compris, au départ et en fin de route
+  fade: 2.5,              // durée du fondu de montée et de descente (s)
+  max0: .6, max1: 1,      // intensité de pointe (0..1), au départ et en fin de route
+  veil: .95,              // opacité du voile au fond, à l'intensité 1 (courbe adoucie : déjà dense à mi-intensité)
+  visNear: 12,            // distance devant la troupe où le voile commence (unités monde)
+  visFar: 58,             // distance devant la troupe où le voile est complet
+  color: '216,228,243',   // teinte du voile (r,g,b)
+  flakes: 200,            // flocons de rafale en plus, à l'intensité 1
+  flakeV: 1.1, flakeX: .9,   // vitesse des flocons de rafale, vers le bas et de côté (écrans/s)
+  wind: .13,              // effet de jeu : dérive de la troupe sous le vent (largeurs de route/s, à l'intensité 1)
+};
+const STORM_FLAKES = []; for (let i = 0; i < STORM.flakes; i++) STORM_FLAKES.push({x: Math.random(), y: Math.random(), v: rnd(.7, 1.3), r: rnd(1, 2.4)});
+function stepStorm(dt) {
+  const st = S.storm, k = clamp(S.q / 1.5, 0, 1), mix = (a, b) => a + (b - a) * k;
+  if (st.t > 0) st.t -= dt;
+  else if ((st.next -= dt) <= 0) {
+    st.t = mix(STORM.dur0, STORM.dur1) - STORM.fade; st.peak = mix(STORM.max0, STORM.max1);
+    st.next = mix(STORM.gap0, STORM.gap1) * rnd(.8, 1.2) + STORM.fade;
+    st.dir = Math.random() < .5 ? -1 : 1;
+    S.banner = {text: 'Tempête !', sub: st.dir < 0 ? '\u2190 La tempête se lève, vent à gauche' : 'La tempête se lève, vent à droite \u2192', t: 2.2};
+  }
+  // fondu : l'intensité rejoint sa cible, jamais d'un coup
+  const goal = st.t > 0 ? st.peak : 0, stepI = dt / STORM.fade;
+  st.i += clamp(goal - st.i, -stepI, stepI);
+  // effet de jeu : le vent pousse doucement la troupe (et le point d'appui du doigt, pour que le glisser ne l'annule pas)
+  if (st.i > 0) {
+    const dv = st.dir * STORM.wind * st.i * dt;
+    S.tx = clamp(S.tx + dv, -.88, .88);
+    if (drag) drag.tx = clamp(drag.tx + dv, -.88, .88);
+  }
+}
+function drawStormVeil() {
+  // voile blanc qui s'épaissit avec la distance : net près de la troupe, presque opaque au fond
+  const st = S.storm; if (!st || st.i <= .005) return;
+  const A = STORM.veil * (1 - (1 - st.i) * (1 - st.i)), d0 = S.y + STORM.visNear, d1 = S.y + STORM.visFar;
+  const y0 = py(sc(d0)), g = ctx.createLinearGradient(0, y0, 0, -20);   // un seul dégradé jusqu'en haut de l'écran : pas de couture
+  for (let k = 0; k <= 6; k++) {
+    const d = d0 + (d1 - d0) * k / 6;
+    g.addColorStop(clamp((y0 - py(sc(d))) / (y0 + 20), 0, 1), `rgba(${STORM.color},${(A * Math.pow(k / 6, 1.15)).toFixed(3)})`);
+  }
+  ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, y0 + 20);
+}
+function drawStormSnow(now) {
+  // flocons de rafale : plus nombreux, plus rapides, couchés par le vent
+  const st = S.storm, n = Math.round(STORM.flakes * st.i), vx = STORM.flakeX * st.dir;
+  ctx.fillStyle = '#ffffff'; ctx.globalAlpha = .75;
+  for (let i = 0; i < n && i < STORM_FLAKES.length; i++) {
+    const f = STORM_FLAKES[i];
+    const y = ((f.y + now * f.v * STORM.flakeV) % 1) * H, x = (((f.x + now * f.v * vx) % 1 + 1) % 1) * W;
+    ctx.fillRect(x, y, f.r * 2.4, f.r);
+  }
+  ctx.globalAlpha = 1;
 }
 
 /* --- acteurs --- */
@@ -1051,7 +1112,8 @@ function draw() {
       if (q.color === 'smoke') { ctx.globalAlpha = a * .35; ctx.fillStyle = '#c9d2de'; ctx.beginPath(); ctx.arc(X, Y, (3 + 9 * (1 - a)) * s, 0, 7); ctx.fill(); }
       else { ctx.globalAlpha = a; ctx.fillStyle = q.color; ctx.beginPath(); ctx.arc(X, Y, Math.max(1, 3.4 * s), 0, 7); ctx.fill(); }
     }
-    ctx.globalAlpha = 1; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    ctx.globalAlpha = 1; drawStormVeil();
+    ctx.textAlign = 'center'; ctx.lineJoin = 'round';
     for (const f of S.f) {
       const s = sc(f.d), pop = 1 + Math.max(0, .15 - f.t) * 3;
       ctx.globalAlpha = Math.min(1, (1.1 - f.t) * 3);
@@ -1181,7 +1243,7 @@ const RES = {bois: {n: 'Bûches', c: '#d99a55'}, cristal: {n: 'Cristaux', c: '#6
 const LOCKS = [.4, .75];   // position des deux verrous, en fraction de la route
 const ROUTES = [
   {id: 'bois', name: 'Bois aux bûches', res: 'bois', key: 'hache', mul: 1, run: .12, bru: .04, logP: .8, txt: 'La plus douce. Beaucoup de bûches en travers du chemin.'},
-  {id: 'village', name: 'Rue du village', res: 'ruban', key: 'cle', mul: 1.15, run: .18, bru: .05, logP: .25, txt: 'Le petit train y passe sans arrêt.'},
+  {id: 'village', name: 'Rue du village', res: 'ruban', key: 'cle', mul: 1.15, run: .18, bru: .05, logP: .25, terrain: 'tempete', txt: 'Le petit train y passe sans arrêt, et la tempête s\u2019y lève par rafales : on n\u2019y voit plus le bout de la rue.'},
   {id: 'lac', name: 'Lac gelé', res: 'cristal', key: 'patins', mul: 1.3, run: .38, bru: .03, logP: .5, txt: 'Les sapins y glissent vite : beaucoup de coureurs.'},
   {id: 'mont', name: 'Col des étoiles', res: 'etoile', key: 'piolet', mul: 1.5, run: .1, bru: .16, logP: .6, txt: 'La plus rude. De gros sapins très résistants.'},
 ];
