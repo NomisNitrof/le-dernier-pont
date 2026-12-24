@@ -25,9 +25,12 @@ function drawScene() {
   const sf = sc(FAR), yf = py(sf), sb = (H - hor) / (base - hor), scroll = S ? S.scroll : 0, t = MotionFX.time;
   ctx.fillStyle = '#143650'; ctx.fillRect(0,0,W,H);
   if (winterPanorama.complete && winterPanorama.naturalWidth) {
-    const cut = Math.round(winterPanorama.height * .55);
-    ctx.drawImage(winterPanorama, 0, 0, winterPanorama.width, cut, 0, 0, W, yf);
-    ctx.drawImage(winterPanorama, 0, cut, winterPanorama.width, winterPanorama.height - cut, 0, yf, W, H - yf);
+    const region = typeof getAdventureBackdrop === 'function' ? getAdventureBackdrop() : null;
+    const backdrop = region ? region.image : winterPanorama;
+    const sx = region ? region.x : 0, sw = region ? region.width : backdrop.width;
+    const cut = Math.round(backdrop.height * .55);
+    ctx.drawImage(backdrop, sx, 0, sw, cut, 0, 0, W, yf);
+    ctx.drawImage(backdrop, sx, cut, sw, backdrop.height - cut, 0, yf, W, H - yf);
   } else {
     ctx.fillStyle = vgrad(ctx, 0, H, '#0a2349', '#74a9c0'); ctx.fillRect(0,0,W,H);
   }

@@ -5,6 +5,15 @@ const EXPEDITION = {
   lac:{number:'03',difficulty:'Rapide',color:'#9bdded',verb:'Traverser le lac',symbol:'◇'},
   mont:{number:'04',difficulty:'Exigeante',color:'#ddc7fa',verb:'Gravir le col',symbol:'✧'}
 };
+// Atlas des panoramas : découpage seulement au rendu, sans charger trois fichiers.
+const routePanorama = new Image(), routeBackdrops = {};
+routePanorama.onload = () => {
+  const width = routePanorama.naturalWidth / 3;
+  for (const [id,column] of [['bois',0],['lac',1],['mont',2]])
+    routeBackdrops[id] = {image:routePanorama,x:column*width,width};
+};
+routePanorama.src = 'assets/route-panoramas.png';
+function getAdventureBackdrop(){return S ? routeBackdrops[S.route.id] || null : null;}
 function renderMap(){
   let h='<svg id="mapSvg" viewBox="0 0 400 340" role="group" aria-label="Carte des quatre régions de Noël">'
     +'<defs><linearGradient id="mapShade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#061d2b" stop-opacity=".08"/><stop offset="1" stop-color="#061d2b" stop-opacity=".4"/></linearGradient><radialGradient id="nodeFill"><stop stop-color="#234b54"/><stop offset="1" stop-color="#071c2a"/></radialGradient></defs>'
@@ -17,10 +26,10 @@ function renderMap(){
   h+='<g id="lockMarks"></g><g aria-hidden="true"><circle cx="200" cy="296" r="17" fill="#102d38" stroke="#ffe2a3" stroke-width="1.5"/><path d="M190 300v-9l10-8 10 8v9z" fill="#bb5a55"/><path d="M188 291l12-10 12 10" fill="none" stroke="#fff3ce" stroke-width="2"/><text x="200" y="326" class="map-label" text-anchor="middle">L’atelier de Noël</text></g>';
   for(const r of ROUTES){
     const p=MAPP[r.id][0],on=r.id===selRoute,best=Math.round((SAVE.best[r.id]||0)*100),col=EXPEDITION[r.id].color;
-    h+=`<g class="dest" data-route="${r.id}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${r.name}, record ${best} %">`
+    h+=`<g class="dest" data-route="${r.id}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${r.name}, record ${best} %"><rect x="${p[0]-55}" y="${p[1]-29}" width="110" height="86" rx="5" fill="transparent"/>`
       +(on?`<circle class="node-halo" cx="${p[0]}" cy="${p[1]}" r="27" fill="none" stroke="#ffe5af" stroke-width="1"/>`:'')
       +`<g class="map-node"><circle class="node-disc" cx="${p[0]}" cy="${p[1]}" r="20" fill="url(#nodeFill)" stroke="${on?'#ffe4a6':col}" stroke-width="${on?2.5:1.3}"/><use href="#i-${r.res}" x="${p[0]-11}" y="${p[1]-11}" width="22" height="22"/></g>`
-      +`<text x="${p[0]}" y="${p[1]+37}" class="map-label" text-anchor="middle">${r.name}</text><text x="${p[0]}" y="${p[1]+50}" class="map-record" text-anchor="middle">${SAVE.done[r.id]?'Route terminée':best+' % exploré'}</text></g>`;
+      +`<rect x="${p[0]-55}" y="${p[1]+25}" width="110" height="31" rx="4" fill="#061d2be8" stroke="${on?'#f4d7a077':'#c2dfda33'}" stroke-width=".6"/><text x="${p[0]}" y="${p[1]+38}" class="map-label" text-anchor="middle">${r.name}</text><text x="${p[0]}" y="${p[1]+51}" class="map-record" text-anchor="middle">${SAVE.done[r.id]?'Route terminée':best+' % exploré'}</text></g>`;
   }
   $('mapBox').innerHTML=h+'</svg><div class="map-legend"><span><i></i>Choisis une destination</span><span><i></i>La progression est conservée</span></div>';
   let marks='';
@@ -40,7 +49,24 @@ function renderMap(){
     +`<p class="dim">${SAVE.runs===0?'Chaque essai rapporte de l’expérience et des ressources. Reviens à l’atelier pour aller plus loin.':'Tes ressources et ton expérience sont gardées, même si la troupe est dispersée.'}</p>`
     +`<button class="big" type="button" id="bGo">${e.verb} &nbsp; →</button>`;
 }
-function itemMark(text){return `<span class="item-mark" aria-hidden="true">${text}</span>`;}
+function itemMark(text){
+  const paths={
+    '♡':'M12 20S3 14 3 8a4 4 0 0 1 9-2 4 4 0 0 1 9 2c0 6-9 12-9 12Z',
+    '◉':'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z',
+    '▣':'M5 8h14v13H5ZM9 8V5h6v3M5 13h14M10 12v3h4v-3',
+    '♧':'M12 21V9M12 16C4 16 3 8 3 8s8 0 9 8ZM12 12c0-7 8-9 8-9s1 8-8 9Z',
+    '✧':'M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z',
+    '↟':'M6 20V9m0 0-4 4m4-4 4 4M16 20V3m0 0-4 4m4-4 4 4',
+    '●':'M20 12a8 8 0 1 0-16 0 8 8 0 0 0 16 0ZM7 9l2-2',
+    '❄':'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3',
+    '≈':'M3 8c4-7 6 7 10 0s6 0 8 0M3 16c4-7 6 7 10 0s6 0 8 0',
+    '↝':'M3 16c5 0 3-8 8-8s3 8 10 8M17 12l4 4-4 4',
+    '✦':'M12 3v18M3 12h18M6 6l12 12M6 18 18 6',
+    '♙':'M9 6a3 3 0 1 0 6 0 3 3 0 0 0-6 0ZM5 21v-4a7 7 0 0 1 14 0v4Z'
+  };
+  const icon=paths[text]?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[text]}"/></svg>`:text;
+  return `<span class="item-mark" aria-hidden="true">${icon}</span>`;
+}
 function renderChef(){
   const st=stats();
   let h=`<div class="chef-hero"><div class="chef-portrait" aria-hidden="true"></div><div><div class="route-eyebrow">Gardien de l’atelier</div><h3>Ton lutin-chef</h3><div class="chef-stats">`
@@ -92,9 +118,7 @@ function drawAdventureRegion(){
       ctx.fillStyle=q;ctx.beginPath();ctx.moveTo(X-u*.25,Y);ctx.lineTo(X-u*.12,Y-u*.9);ctx.lineTo(X+u*.18,Y-u*1.15);ctx.lineTo(X+u*.3,Y-u*.2);ctx.lineTo(X+u*.1,Y);ctx.fill();
       winterLine(X-u*.12,Y-u*.9,X+u*.1,Y,'#efffffaa',s);MotionFX.spark(X+u*.16,Y-u*1.1,4*s,i,'#d3ffff');
     }else if(id==='mont'){
-      ctx.fillStyle='#5a7495';ctx.beginPath();ctx.moveTo(X-u*.6,Y);ctx.lineTo(X,Y-u*1.7);ctx.lineTo(X+u*.7,Y);ctx.fill();
-      ctx.fillStyle='#e6f5ff';ctx.beginPath();ctx.moveTo(X-u*.18,Y-u*1.2);ctx.lineTo(X,Y-u*1.7);ctx.lineTo(X+u*.24,Y-u*1.1);ctx.lineTo(X+u*.04,Y-u*1.3);ctx.fill();
-      MotionFX.spark(X,Y-u*1.8,5*s,i,'#ffe3a0');
+      continue; // Les rochers sont dessinés par drawMontRoad, le panorama porte les grands reliefs.
     }else{
       const r=18*s;ctx.drawImage(GLOW_WARM,X-r,Y-u*.6-r,r*2,r*2);
       winterLine(X,Y,X,Y-u*.6,'#365568',3*s);ctx.fillStyle='#ffe8b3';ctx.fillRect(X-3*s,Y-u*.6,6*s,8*s);

@@ -83,6 +83,13 @@ d'éléments de décor distincts. Le menu s'adapte à l'ordinateur et au mobile.
 - `assets/adventure-map.png` : illustration originale ; prompt dans
   [ADVENTURE-ART.md](assets/ADVENTURE-ART.md).
 
+La seconde passe graphique ajoute les panoramas propres aux bois, au lac et au col
+(`assets/route-panoramas.png`, prompts dans [PANORAMAS.md](assets/PANORAMAS.md)).
+Le village conserve son panorama de Noël. Les portes laissent davantage voir les
+ennemis, les sols de glace et de roche sont affinés, et les textes, icônes et zones
+tactiles des menus sont plus lisibles. Le HUD affiche la route et ses dangers.
+Les paramètres de glisse, tempête et escarpements sont conservés.
+
 Validation de l'aventure : `node verify-adventure.cjs` après installation de Playwright
 comme ci-dessus. Le test couvre les quatre routes, la sélection au clavier, les
 talents, les coûts des achats, les sauvegardes, les sauts, les boss et verrous,
