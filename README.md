@@ -44,3 +44,11 @@ l'escouade (0 à 140). `sc(d)`, `px`, `py` projettent en pixels.
 - **Sauvegarde** : `localStorage`, clé `nuit-sapins-aventure-v1` (`freshSave` en donne la forme).
 
 Réglages utiles : `TUNE` (points de vie, apparitions, morsure), `ROUTE_LEN`, `QREF`, `LOCKS`, `costOf`, `levelNeed`.
+
+### Terrains
+
+Une route peut porter un champ `terrain` dans `ROUTES` ; tout le code d'un terrain est sous cette condition.
+
+- `tempete` (Rue du village) : rafales qui cachent le lointain et poussent la troupe. Réglages : `STORM`.
+- `glace` (Lac gelé) : la troupe glisse, trous d'eau à contourner ou sauter. Réglages : `GLACE`.
+- `montagne` (Col des étoiles) : escarpements sur toute la largeur, à sauter. Réglages : `ESC`.
