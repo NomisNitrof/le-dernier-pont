@@ -41,3 +41,13 @@ les boss et armes, l'écran de fin, le redémarrage et le menu mobile.
 
 Le monde est en (x, d) : x de -1 à 1 sur la largeur du pont, d = distance devant
 l'escouade (0 à 140). `sc(d)`, `px`, `py` projettent en pixels.
+
+## Version de Noël : `noel.html`
+
+*La Nuit des sapins* : même moteur, autre habillage et quelques règles en plus.
+
+- Des lutins lancent des boules de neige sur des sapins illuminés pour les éteindre.
+- Taux d'échec : une part des boules rate (`MISS0`, 25 % au départ, 5 % au mieux `MISS_MIN`).
+  Les bonus de précision le réduisent.
+- La troupe avance et recule (`S.y`, de 0 à `YMAX`) et saute (`jump()`, durée `JUMP`).
+- Obstacles (`spawnObstacle`) : bûches à sauter, petit train à éviter en changeant de profondeur.
