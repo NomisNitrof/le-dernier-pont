@@ -13,7 +13,7 @@ function drawScene() {
   const sf = sc(FAR), yf = py(sf), sb = (H - hor) / (base - hor);
   const scroll = S ? S.scroll : 0;
   // Une horloge visuelle déterministe : pause et réduction des animations respectées.
-  weatherTime = reduced ? 0 : mode === 'play' ? S.t : mode === 'menu' ? performance.now() / 1000 : weatherTime;
+  weatherTime = MotionFX.time;
   const now = weatherTime;
   ctx.fillStyle = '#07141d'; ctx.fillRect(0, 0, W, H);
   if (panorama.complete && panorama.naturalWidth) {

@@ -70,6 +70,7 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:13px;min-width:6
 .best{opacity:.75;font-size:16px;margin:0}
 </style>
 <link rel="stylesheet" href="visual.css">
+<link rel="stylesheet" href="animations.css">
 </head>
 <body>
 <div id="app">
@@ -107,6 +108,7 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:13px;min-width:6
     </ul>
     <button class="big" id="bPlay" type="button">Tenir le pont &nbsp; →</button>
     <p class="best">Glisse le doigt, ou flèches ← → au clavier. <span id="bestMenu"></span></p>
+    <a class="edition-link" href="noel.html">Découvrir La Nuit des sapins →</a>
   </div>
 
   <div class="panel" id="end" hidden>
@@ -130,6 +132,7 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:13px;min-width:6
 </div>
 
 <script src="visual.js"></script>
+<script src="animations.js"></script>
 <script>
 'use strict';
 /* ---------- constantes de jeu ---------- */
@@ -309,6 +312,7 @@ function step(dt) {
     } else S.wt.missile = .3;
   }
   for (const m of S.m) {
+    MotionFX.trail(m.x, m.d, half * CH * .85, "#ffc876");
     if (!m.tgt || m.tgt.dead) { let n = null; for (const z of S.z) if (!z.dead && z.d > m.d + 2 && (!n || z.d < n.d)) n = z; m.tgt = n; }
     m.d += 75 * dt;
     if (S.p.length < 240) S.p.push({x: m.x, d: m.d - 2, vx: 0, vy: .1, h: 1.1, t: 0, life: .4, color: 'smoke'});
@@ -614,7 +618,8 @@ function drawZombie(z) {
   const s = sc(z.d), X = px(z.x, s), Y = py(s), u = half * CH * s * z.size;
   const set = z.type === 'boss' ? SPR.boss[BOSSES.indexOf(z.def)] : z.type === 'walker' ? SPR.walker[Math.floor(z.tint * 3) % 3] : SPR[z.type][0];
   const img = set[Math.floor(z.wob / 1.57) & 3];
-  spr(z.flash > 0 ? whiten(img) : img, X, Y, u);
+  ctx.drawImage(SHADOW, X - u * .42, Y - u * .11, u * .84, u * .24);
+  MotionFX.pose(z.flash > 0 ? whiten(img) : img, X, Y, u, z.wob, 0, 0, true);
   if (z.type === 'brute' && z.hp < z.max) {
     ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(X - u * .3, Y - u * 1.3, u * .6, 5);
     ctx.fillStyle = COL.danger; ctx.fillRect(X - u * .3 + 1, Y - u * 1.3 + 1, (u * .6 - 2) * Math.max(0, z.hp / z.max), 3);
@@ -635,7 +640,11 @@ function drawSquad() {
     for (let i = 0; i < nb; i++) { const k = nb === 1 ? 0 : (i / (nb - 1)) * 2 - 1; ctx.drawImage(GLOW_FIRE, px(S.x + k * R * .85, sF) - g / 2, py(sF) - u * 1.25 - g / 2, g, g); }
     ctx.globalCompositeOperation = 'source-over';
   }
-  for (const q of pts) { const ss = sc(q.d); spr(SPR.soldier[Math.floor(S.t * 9 + q.i * 1.7) & 3], px(q.x, ss), py(ss), u * ss); }
+  for (const q of pts) {
+    const ss = sc(q.d), X = px(q.x, ss), Y = py(ss), uu = u * ss;
+    ctx.drawImage(SHADOW, X - uu * .42, Y - uu * .11, uu * .84, uu * .24);
+    MotionFX.pose(SPR.soldier[Math.floor(S.t * 9 + q.i * 1.7) & 3], X, Y, uu, S.t * 11 + q.i * 1.7, fired && !reduced ? 1 : 0, 0, true);
+  }
   const X = px(S.x, 1), Y = py(sc(-R * 9)) + 30, t = String(S.n);
   ctx.font = `21px ${FD}`; ctx.textAlign = 'center';
   const tw = ctx.measureText(t).width + 22;
@@ -659,6 +668,7 @@ function drawGate(g) {
     const q = ctx.createLinearGradient(0, Y - h, 0, Y);
     q.addColorStop(0, `rgba(${rgb},${.36 + pulse * .35})`); q.addColorStop(.55, `rgba(${rgb},.16)`); q.addColorStop(1, `rgba(${rgb},.04)`);
     ctx.fillStyle = q; ctx.fillRect(x0, Y - h, w, h);
+    MotionFX.scan(x0 + pw, Y - h, w - pw * 2, h, `rgba(${rgb},.32)`);
     // Verre holographique : bord émissif, balayage et embase projetée au sol.
     ctx.strokeStyle = `rgba(${rgb},.85)`; ctx.lineWidth = Math.max(1, 1.8 * s);
     ctx.strokeRect(x0 + pw, Y - h, w - pw * 2, h);
@@ -740,9 +750,10 @@ function drawWeapons() {
 }
 
 function draw() {
+  MotionFX.update();
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.save();
-  if (S && S.shake > 0 && !reduced) ctx.translate(rnd(-4, 4) * S.shake * 3, rnd(-4, 4) * S.shake * 3);
+  if (S && mode === 'play' && S.shake > 0 && !reduced) ctx.translate(rnd(-4, 4) * S.shake * 3, rnd(-4, 4) * S.shake * 3);
   drawScene();
   if (!S && mode === 'menu') drawAttractScene();
   if (S) {

@@ -42,6 +42,7 @@ h2{color:#ffda90;text-transform:uppercase;font-size:32px}
 #end,#pause{backdrop-filter:blur(9px);background:#030d17bd}
 #end>* ,#pause>*{max-width:410px}
 .field-caption{position:absolute;bottom:18px;left:0;right:0;text-align:center;pointer-events:none;color:#86a8b5;font:700 10px var(--body);letter-spacing:.24em;text-transform:uppercase;opacity:.8}
+.edition-link{color:#a5d2d7;font-size:12px;text-decoration:none;border-bottom:1px solid #a5d2d744;padding-bottom:3px}
 body[data-mode="menu"] .field-caption,body[data-mode="end"] .field-caption,body[data-mode="pause"] .field-caption{display:none}
 @media(max-width:420px){#hud{padding:12px 10px 25px}.stat{padding:6px}.stat b{font-size:19px}.stat small{font-size:8px}.ib{font-size:10px;padding:9px 5px}.panel{padding:24px 20px;gap:16px}ul.how{font-size:12px;gap:9px}.mission{gap:20px}h1{font-size:64px}}
 @media(max-height:720px){.panel{gap:12px;padding-block:18px}h1{font-size:58px}.lede{font-size:16px}ul.how{font-size:12px;gap:8px}.mission b{font-size:18px}.big{padding:13px}.best{font-size:11px}}

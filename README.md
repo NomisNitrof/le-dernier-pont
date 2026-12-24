@@ -13,6 +13,10 @@ panorama original, personnages texturés, chaussée humide, reflets, pluie,
 éclairage volumétrique et portes holographiques. Les réglages de mouvement réduit
 du navigateur sont respectés. Les sons existants restent inchangés.
 
+Les menus permettent de passer entre les deux éditions. Les personnages, portes et
+projectiles disposent d'animations supplémentaires (`animations.js` et `animations.css`).
+La pause fige également la météo et les effets décoratifs.
+
 - `visual.css` : menus, tableau de bord et adaptations mobile/paysage.
 - `visual.js` : pont, matériaux, éclairage, météo et scène d'accueil.
 - `assets/` : panorama et atlas de quatre personnages, générés avec l'outil intégré
@@ -45,6 +49,16 @@ l'escouade (0 à 140). `sc(d)`, `px`, `py` projettent en pixels.
 ## Version de Noël : `noel.html`
 
 *La Nuit des sapins* : même moteur, autre habillage et quelques règles en plus.
+
+La refonte de Noël ajoute un village sous l'aurore boréale, des lutins et sapins
+texturés, un chemin de poudreuse et des guirlandes. Les sapins se balancent et
+s'éteignent, les cadeaux oscillent, les sauts soulèvent des cercles de neige et
+le train émet de la vapeur. `winter.js` et `winter.css` contiennent cet habillage.
+Les ressources originales et leurs prompts sont documentés dans
+[assets/CHRISTMAS-ART.md](assets/CHRISTMAS-ART.md).
+
+Validation spécifique : `node verify-winter.cjs` (Playwright et Chrome, comme ci-dessus).
+Le test capture aussi `artifacts/noel-animation.webm`, un aperçu silencieux du jeu.
 
 - Des lutins lancent des boules de neige sur des sapins illuminés pour les éteindre.
 - Taux d'échec : une part des boules rate (`MISS0`, 25 % au départ, 5 % au mieux `MISS_MIN`).
