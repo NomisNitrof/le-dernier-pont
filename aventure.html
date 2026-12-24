@@ -235,6 +235,35 @@ const airborne = () => S.jump > .1 && S.jump < S.jumpT - .1;
 function jump() { if (S && !S.over && S.jump <= 0) { S.jump = S.jumpT; sfx('jump'); } }
 const squadR = () => Math.min(0.36, 0.06 + 0.036 * Math.sqrt(S.n));
 
+/* ---------- terrain « glace » (route du Lac gelé) ---------- */
+// Réglages de la glisse et des trous d'eau. Tout ce bloc ne sert que si S.route.terrain === 'glace'.
+const GLACE = {
+  rappel: 90,     // force qui ramène la troupe vers le doigt : plus bas = départ plus lent, plus « savonnette »
+  frein: 10,      // frottement de la glace : plus bas = glisse plus longue et dépassement plus marqué (sous 4 : difficile à tenir)
+  vmax: 2.2,      // vitesse latérale maximale (largeurs de demi-route par seconde)
+  trouP: .55,     // part des obstacles qui sont des trous d'eau (le reste : bûches et petit train, comme ailleurs)
+  trouW: [.2, .3],// demi-largeur d'un trou (la route va de -1 à 1)
+  trouH: 1.5,     // demi-profondeur d'un trou, en distance
+  trouCout: 2,    // lutins perdus en tombant dedans
+};
+function glisse(dt) {
+  // ressort amorti : la troupe accélère vers la cible, la dépasse un peu, puis revient
+  S.vx = clamp((S.vx || 0) + ((S.tx - S.x) * GLACE.rappel - (S.vx || 0) * GLACE.frein) * dt, -GLACE.vmax, GLACE.vmax);
+  S.x += S.vx * dt;
+  if (Math.abs(S.x) > .93) { S.x = clamp(S.x, -.93, .93); S.vx = 0; }   // les barrières arrêtent la glissade
+}
+function spawnTrou() {
+  const w = rnd(GLACE.trouW[0], GLACE.trouW[1]), x = rnd(-.62, .62);
+  S.o.push({k: 'trou', d: FAR, d0: FAR, x, w, seed: Math.random() * 99});
+  // parfois un second trou plus loin, de l'autre côté : un petit slalom
+  if (Math.random() < .4) S.o.push({k: 'trou', d: FAR + 16, d0: FAR + 16, x: clamp(-x + rnd(-.2, .2), -.62, .62), w: rnd(GLACE.trouW[0], GLACE.trouW[1]), seed: Math.random() * 99});
+}
+function stepTrou(o, dt, R) {
+  o.d -= ADV * dt; o.d0 = o.d;   // d0 : profondeur lue par le tri d'affichage
+  if (!o.hit && Math.abs(o.d - S.y) < GLACE.trouH && Math.abs(S.x - o.x) < o.w + R * .5 && !airborne()) { o.hit = true; splat(S.x, o.d, '#9fdcff', 10); obstacleHit(GLACE.trouCout); }
+  if (o.d < -12) { o.dead = true; if (!o.hit) S.use.esquive++; }
+}
+
 /* ---------- apparitions ---------- */
 function spawnZombie(p, cluster) {
   const r = Math.random();
@@ -277,6 +306,7 @@ function spawnGates(p) {
 }
 function spawnObstacle() {
   // bûche : barre presque toute la largeur, se saute. Train : traverse à la hauteur de la troupe, s'évite en avançant ou en reculant.
+  if (S.route.terrain === 'glace' && Math.random() < GLACE.trouP) { spawnTrou(); return; }
   if (S.t < 35 || Math.random() < S.route.logP) {
     const gap = .6, left = Math.random() < .5;
     S.o.push({k: 'log', d: FAR, x0: left ? -1 : -1 + gap, x1: left ? 1 - gap : 1});
@@ -351,6 +381,7 @@ function step(dt) {
   if (keys.l) S.tx -= 1.7 * dt;
   if (keys.r) S.tx += 1.7 * dt;
   S.tx = clamp(S.tx, -.88, .88);
+  if (S.route.terrain === 'glace') glisse(dt); else
   S.x += (S.tx - S.x) * Math.min(1, dt * 20);
   if (keys.u) S.ty += 20 * dt;
   if (keys.d) S.ty -= 20 * dt;
@@ -534,6 +565,7 @@ function step(dt) {
 
   // obstacles
   for (const o of S.o) {
+    if (o.k === 'trou') { stepTrou(o, dt, R); continue; }
     if (o.k === 'log') {
       o.d -= ADV * dt;
       if (!o.hit && o.d <= S.y + .8 && o.d > S.y - .8 && S.x + R > o.x0 && S.x - R < o.x1 && !airborne()) { o.hit = true; splat(S.x, o.d, '#ffffff', 8); obstacleHit(2); }
@@ -731,6 +763,61 @@ for (let i = 0; i < 30; i++) SKY.push({x: i / 29, w: rnd(.025, .06), h: rnd(.25,
 for (let i = 0; i < 45; i++) STARS.push([Math.random(), Math.random() * .8, rnd(.3, 1)]);
 for (let i = 0; i < 14; i++) STAINS.push({x: rnd(-.85, .85), d: i * 12 + rnd(0, 8), r: rnd(.06, .16)});
 
+const FISSURES = [];
+for (let i = 0; i < 12; i++) {
+  // fissure : ligne brisée, avec parfois une branche
+  let x = rnd(-.8, .8), d = 0; const pts = [[x, 0]];
+  for (let j = 0; j < 5; j++) { x = clamp(x + rnd(-.16, .16), -.98, .98); d += rnd(1.2, 3); pts.push([x, d]); }
+  FISSURES.push({d: i * 14 + rnd(0, 6), pts, br: [pts[2][0] + rnd(-.2, .2), pts[2][1] + rnd(1, 3)]});
+}
+function drawGlace(sFar, yFar, sBot, scroll, now) {
+  // glace : chaussée bleutée par-dessus la neige tassée
+  let g = ctx.createLinearGradient(0, yFar, 0, H); g.addColorStop(0, '#6f9fd0'); g.addColorStop(.55, '#9fcdea'); g.addColorStop(1, '#d3eef9');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(px(-1.1, sFar), yFar); ctx.lineTo(px(1.1, sFar), yFar); ctx.lineTo(px(1.1, sBot), H); ctx.lineTo(px(-1.1, sBot), H); ctx.fill();
+  // reflets : la lune (à droite) et deux traînées claires qui suivent la perspective
+  ctx.fillStyle = 'rgba(255,255,255,.2)'; quad(.42, .62, FAR, -14);
+  ctx.fillStyle = 'rgba(255,255,255,.34)'; quad(.5, .55, FAR, -14);
+  ctx.fillStyle = 'rgba(255,255,255,.13)'; quad(-.7, -.52, FAR, -14); quad(-.18, -.12, FAR, -14);
+  // bandes de givre qui défilent : donnent la vitesse
+  const fo = scroll % 28;
+  for (let d = FAR - fo, i = 0; d > -14; d -= 28, i++) { ctx.fillStyle = 'rgba(255,255,255,.16)'; quad(-1.05, 1.05, d, d - 5); ctx.fillStyle = 'rgba(40,90,160,.1)'; quad(-1.05, 1.05, d - 14, d - 16); }
+  // fissures
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const f of FISSURES) {
+    const d0 = ((f.d - scroll) % 168 + 168) % 168 - 22, s0 = sc(d0);
+    if (d0 > FAR - 12) continue;
+    for (const [col, lw] of [['rgba(255,255,255,.7)', 2.6], ['rgba(40,95,165,.6)', 1.1]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = Math.max(.6, lw * s0);
+      ctx.beginPath();
+      f.pts.forEach((q, i) => { const s = sc(d0 + q[1]); if (i) ctx.lineTo(px(q[0], s), py(s)); else ctx.moveTo(px(q[0], s), py(s)); });
+      const sA = sc(d0 + f.pts[2][1]), sB = sc(d0 + f.br[1]); ctx.moveTo(px(f.pts[2][0], sA), py(sA)); ctx.lineTo(px(clamp(f.br[0], -.98, .98), sB), py(sB));
+      ctx.stroke();
+    }
+  }
+  ctx.lineCap = 'butt';
+}
+function drawTrou(o) {
+  // trou d'eau : glace fissurée autour, eau sombre au milieu. Annoncé de loin par un « ! ».
+  const s = sc(o.d), X = px(o.x, s), Y = py(s), rx = o.w * half * s, ry = Math.max(2, Math.abs(py(sc(o.d - GLACE.trouH)) - py(sc(o.d + GLACE.trouH))) / 2);
+  ctx.globalAlpha = o.hit ? .6 : 1;
+  ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(30,80,150,.75)'; ctx.lineWidth = Math.max(1, 2.2 * s);
+  ctx.beginPath();
+  for (let i = 0; i < 7; i++) { const a = o.seed + i * .9, l = 1.35 + .35 * Math.sin(o.seed * 7 + i * 2.3); ctx.moveTo(X + Math.cos(a) * rx * .9, Y + Math.sin(a) * ry * .9); ctx.lineTo(X + Math.cos(a + .18) * rx * l, Y + Math.sin(a + .18) * ry * l); }
+  ctx.stroke(); ctx.lineCap = 'butt';
+  ctx.fillStyle = '#f2fbff'; ctx.beginPath(); ctx.ellipse(X, Y, rx * 1.1, ry * 1.12, 0, 0, 7); ctx.fill();
+  const q = ctx.createLinearGradient(0, Y - ry, 0, Y + ry); q.addColorStop(0, '#0b2347'); q.addColorStop(1, '#1f5c94');
+  ctx.fillStyle = q; ctx.beginPath(); ctx.ellipse(X, Y + ry * .08, rx, ry * .92, 0, 0, 7); ctx.fill();
+  ctx.lineWidth = Math.max(1.5, 3 * s); ctx.strokeStyle = OUT; ctx.stroke();
+  ctx.strokeStyle = 'rgba(190,230,255,.55)'; ctx.lineWidth = Math.max(1, 1.6 * s);
+  ctx.beginPath(); ctx.ellipse(X - rx * .2, Y + ry * .25, rx * .45, ry * .22, 0, 3.4, 6); ctx.stroke();
+  ctx.globalAlpha = 1;
+  if (!o.hit && o.d > S.y + 6) {
+    const k = Math.max(s, .45), a = .65 + .35 * Math.sin(S.t * 9), Yw = Y - ry - 10 * k;
+    ctx.globalAlpha = a; ctx.font = `${30 * k}px ${FD}`; ctx.textAlign = 'center'; ctx.lineWidth = 5 * k; ctx.strokeStyle = OUT; ctx.lineJoin = 'round';
+    ctx.strokeText('!', X, Yw); ctx.fillStyle = COL.slicker; ctx.fillText('!', X, Yw); ctx.globalAlpha = 1;
+  }
+}
 function drawScene() {
   const sFar = sc(FAR), yFar = py(sFar), sBot = (H - hor) / (base - hor), now = performance.now() / 1000;
   const scroll = S ? S.scroll : 0;
@@ -774,6 +861,7 @@ function drawScene() {
     const d = ((st.d - scroll) % 168 + 168) % 168 - 22, s = sc(d), rx = st.r * half * s;
     ctx.beginPath(); ctx.ellipse(px(st.x, s), py(s), rx, rx * .3, 0, 0, 7); ctx.fill();
   }
+  if (S && S.route.terrain === 'glace') drawGlace(sFar, yFar, sBot, scroll, now);
   // traces de traîneau et de pas
   ctx.fillStyle = 'rgba(70,105,160,.22)';
   quad(-.36, -.33, FAR, -14); quad(.33, .36, FAR, -14);
@@ -966,6 +1054,7 @@ function drawWarn(o) {
   }
 }
 function drawObstacle(o) {
+  if (o.k === 'trou') { drawTrou(o); return; }
   if (o.k === 'log') {
     const s = sc(o.d), xL = px(o.x0, s), xR = px(o.x1, s), Y = py(s), h = half * .1 * s;
     ctx.globalAlpha = o.hit ? .55 : 1;
@@ -1244,7 +1333,7 @@ const LOCKS = [.4, .75];   // position des deux verrous, en fraction de la route
 const ROUTES = [
   {id: 'bois', name: 'Bois aux bûches', res: 'bois', key: 'hache', mul: 1, run: .12, bru: .04, logP: .8, txt: 'La plus douce. Beaucoup de bûches en travers du chemin.'},
   {id: 'village', name: 'Rue du village', res: 'ruban', key: 'cle', mul: 1.15, run: .18, bru: .05, logP: .25, terrain: 'tempete', txt: 'Le petit train y passe sans arrêt, et la tempête s\u2019y lève par rafales : on n\u2019y voit plus le bout de la rue.'},
-  {id: 'lac', name: 'Lac gelé', res: 'cristal', key: 'patins', mul: 1.3, run: .38, bru: .03, logP: .5, txt: 'Les sapins y glissent vite : beaucoup de coureurs.'},
+  {id: 'lac', name: 'Lac gelé', res: 'cristal', key: 'patins', mul: 1.3, run: .38, bru: .03, logP: .5, terrain: 'glace', txt: 'La glace glisse : ta troupe dérape. Contourne ou saute les trous d\u2019eau.'},
   {id: 'mont', name: 'Col des étoiles', res: 'etoile', key: 'piolet', mul: 1.5, run: .1, bru: .16, logP: .6, txt: 'La plus rude. De gros sapins très résistants.'},
 ];
 const KEYS = {hache: {n: 'Hache', route: 'bois', cost: ['cristal', 'ruban']}, cle: {n: 'Clé du village', route: 'village', cost: ['bois', 'cristal']},
