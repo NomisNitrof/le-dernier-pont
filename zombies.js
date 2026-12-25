@@ -157,6 +157,7 @@ function applyZombieSkin() {
     bossDown: ' est abattu', bossHint: 'Abats-le avant qu’il arrive', routeDone: 'Le Patient zéro est abattu sur cette route.', blizzard: 'Napalm !', gel: 'Gaz',
     storm: 'Cendres !', stormL: '← Les cendres se lèvent, vent à gauche', stormR: 'Les cendres se lèvent, vent à droite →',
     chefRole: 'Chef d’escouade', chefTitle: 'Ton sergent', workshop: 'L’armurerie', armHint: 'À découvrir dans les caisses bleues',
+    mon: {mini: ['Rats !', 'Un essaim de petits rapides'], explosif: ['Bouffi', 'Abats-le de loin : il explose'], lanceur: ['Cracheur', 'Esquive ses tirs ou vise-le d\u2019abord'], blinde: ['Blindé', 'Les balles ricochent : sors les armes']},
     terrain: {bois: 'Débris à sauter', village: 'Rame et cendres', lac: 'Glisse et trous d’eau', mont: 'Dalles à sauter'}});
   Object.assign(WEAPON, {missile: 'Roquettes guidées', laser: 'Laser', bomb: 'Grenades'});
   Object.assign(CRATE, {sol: '+SUR', napalm: 'NAP', missile: 'ROQ', laser: 'LAS', bomb: 'GRE'});

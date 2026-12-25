@@ -133,3 +133,16 @@ Un seul jeu, deux apparences : Noël (lutins et sapins) et zombies (survivants e
 ## Foule
 
 `TUNE.crowd` (2) multiplie le nombre de petits ennemis et divise d'autant leur résistance, leur expérience et leur morsure. Un tir qui élimine un ennemi garde son reste de force et touche le suivant. Le compteur d'éliminations est dans l'entête.
+
+## Monstres
+
+Quatre monstres s'ajoutent au marcheur, au coureur et au costaud. Chacun arrive à une étape donnée et oblige à jouer autrement (`MON` dans `aventure.html`).
+
+| Monstre | Étape | Ce qu'il fait |
+|---|---|---|
+| Essaim (`mini`) | 2 | paquet de sept petits rapides |
+| Explosif | 3 | explose en mourant : emporte ses voisins, et la troupe s'il est à moins de 9 unités |
+| Lanceur | 4 | s'arrête à distance et tire là où se trouve la troupe ; le tir s'esquive |
+| Blindé | 5 | les tirs ordinaires ne lui font que 20 % ; les armes spéciales, tout |
+
+Les dessins sont provisoires : un sprite existant et un signe distinctif (`ZLOOK`, `drawZombie`). Les noms par habillage sont dans `TXT.mon`.

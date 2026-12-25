@@ -223,6 +223,7 @@ const TXT = {unit: 'lutins', unitShort: 'lutins', killed: 'Sapins éteints', kil
   bossHint: 'Éteins-le avant qu\u2019il arrive', routeDone: 'Le Roi des forêts est éteint sur cette route.', blizzard: 'Blizzard !', gel: 'Gel',
   storm: 'Tempête !', stormL: '\u2190 La tempête se lève, vent à gauche', stormR: 'La tempête se lève, vent à droite \u2192',
   base: 'L\u2019atelier de Noël', chefRole: 'Gardien de l\u2019atelier', chefTitle: 'Ton lutin-chef', workshop: 'L\u2019atelier des merveilles', armHint: 'À découvrir dans les cadeaux bleus',
+  mon: {mini: ['Pommes de pin !', 'Un essaim de petits rapides'], explosif: ['Sapin pétard', 'Éteins-le de loin : il explose'], lanceur: ['Sapin lanceur', 'Esquive ses tirs ou vise-le d\u2019abord'], blinde: ['Sapin givré', 'Les boules glissent dessus : sors les armes']},
   terrain: {bois: 'Bûches à sauter', village: 'Train et tempête', lac: 'Glisse et trous d\u2019eau', mont: 'Escarpements à sauter'}};
 const WEAPON = {missile: 'Flocons guidés', laser: 'Souffle glacé', bomb: 'Boules géantes'};
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -243,7 +244,7 @@ function newGame(route, stage) {
     jumpT: JUMP + .12 * SAVE.talents.ressort, reach: .1 + .015 * mastLevel('collecte'),
     wm: {missile: 1 + .1 * mastLevel('missile'), laser: 1 + .1 * mastLevel('laser'), bomb: 1 + .1 * mastLevel('bomb')},
     bosses: bd ? [Object.assign({dist: .6 * L}, bd)] : [],
-    t: 0, n: st.n, rate: st.rate, dmg: st.dmg, y: 0, ty: 0, jump: 0, o: [], nextObs: stage ? 12 : 30, miss: st.miss, thrown: 0, missed: 0, x: 0, tx: 0, kills: 0, lost: 0,
+    t: 0, n: st.n, rate: st.rate, dmg: st.dmg, y: 0, ty: 0, jump: 0, o: [], ep: [], seen: {}, nextObs: stage ? 12 : 30, miss: st.miss, thrown: 0, missed: 0, x: 0, tx: 0, kills: 0, lost: 0,
     z: [], b: [], g: [], c: [], p: [], f: [], m: [], bm: [], ex: [], dc: [],
     w: Object.assign({}, SAVE.weapons), wt: {missile: 0, laser: 0, bomb: 0}, laserOn: 0, crateN: 0,
     shot: 0, spawn: 0, nextGate: 5, nextCrate: 9, bossI: 0, boss: null,
@@ -284,12 +285,27 @@ function stepTrou(o, dt, R) {
 }
 
 /* ---------- apparitions ---------- */
-function spawnZombie(p, cluster) {
+// Nouveaux monstres : chacun oblige à jouer autrement. from : première étape où il apparaît (0 = étape 1) ; p : part des apparitions.
+const MON = {
+  mini:     {from: 1, p: .022, n: 7},                                    // essaim : un paquet de petits rapides, faits pour les tirs traversants
+  explosif: {from: 2, p: .05, rx: .3, rd: 7, near: 9, cost: 2},           // explose en mourant : emporte ses voisins, et la troupe s'il est trop près
+  lanceur:  {from: 3, p: .04, stop: [50, 68], every: 2.6, speed: 30, hold: 13},   // s'arrête à distance et tire : il faut esquiver ou l'abattre
+  blinde:   {from: 4, p: .035, armor: .2},                                // les tirs ordinaires ne lui font que 20 % ; les armes spéciales, tout
+};
+const HEAVY = {brute: 1, blinde: 1, explosif: 1, lanceur: 1};   // ceux que la foule ne multiplie pas
+function spawnZombie(p, cluster, force) {
   const r = Math.random();
   let type = 'walker';
+  if (!force && cluster == null) {
+    let acc = 0; const r2 = Math.random();
+    for (const k in MON) if (S.stage >= MON[k].from) { acc += MON[k].p; if (r2 < acc) { force = k; break; } }
+    if (force === 'mini') { const cx = rnd(-.7, .7); for (let i = 1; i < MON.mini.n; i++) spawnZombie(p, cx, 'mini'); cluster = cx; }
+    if (force && !S.seen[force]) { S.seen[force] = 1; S.banner = {text: TXT.mon[force][0], sub: TXT.mon[force][1], t: 2.4}; }
+  }
   const rn = S.route.run, br = S.route.bru;
   if ((S.t > 30 || S.stage > 0) && r < rn) type = 'runner';
   else if ((S.t > 60 || S.stage > 1) && r < rn + br + 0.07 * p) type = 'brute';
+  if (force) type = force;
   if (type === 'brute' && Math.random() > 1 / TUNE.crowd) type = 'walker';   // la foule (TUNE.crowd) multiplie les petits, pas les costauds
   const baseHp = hpAt(S.q) / TUNE.crowd;
   const z = {type, x: cluster != null ? clamp(cluster + rnd(-.25, .25), -.92, .92) : rnd(-.92, .92),
@@ -297,9 +313,13 @@ function spawnZombie(p, cluster) {
   if (type === 'walker') { z.hp = baseHp; z.spd = rnd(3.2, 4.6); z.r = .055; z.size = 1; z.bite = 1; }
   if (type === 'runner') { z.hp = baseHp * .5; z.spd = rnd(8, 10); z.r = .045; z.size = .85; z.bite = 1; }
   if (type === 'brute')  { z.hp = baseHp * 6 * TUNE.crowd; z.spd = rnd(2.2, 3); z.r = .11; z.size = 1.7; z.bite = 4; }
+  if (type === 'mini')     { z.hp = baseHp * .4; z.spd = rnd(6, 7.5); z.r = .035; z.size = .55; z.bite = .34; z.d += rnd(0, 6); }
+  if (type === 'explosif') { z.hp = baseHp * 1.2 * TUNE.crowd; z.spd = rnd(5.5, 7); z.r = .05; z.size = .95; z.bite = 2; }
+  if (type === 'lanceur')  { z.hp = baseHp * 1.5 * TUNE.crowd; z.spd = rnd(3.6, 4.4); z.r = .055; z.size = 1.05; z.bite = 1; z.stop = rnd(MON.lanceur.stop[0], MON.lanceur.stop[1]); z.hold = MON.lanceur.hold; z.cd = 1; }
+  if (type === 'blinde')   { z.hp = baseHp * 2.5 * TUNE.crowd; z.spd = rnd(2.6, 3.2); z.r = .09; z.size = 1.35; z.bite = 3; }
   // un ennemi qui passe coûte de plus en plus cher ; dans la foule, chaque petit pèse 1/crowd (tiré au sort : 0 ou 1 de plus)
-  const bt = z.bite * (1 + TUNE.bite * S.q * S.q) / (type === 'brute' ? 1 : TUNE.crowd);
-  z.bite = type === 'brute' ? Math.ceil(bt) : Math.floor(bt) + (Math.random() < bt % 1 ? 1 : 0);
+  const bt = z.bite * (1 + TUNE.bite * S.q * S.q) / (HEAVY[type] ? 1 : TUNE.crowd);
+  z.bite = HEAVY[type] ? Math.ceil(bt) : Math.floor(bt) + (Math.random() < bt % 1 ? 1 : 0);
   z.max = z.hp;
   S.z.push(z);
 }
@@ -422,11 +442,16 @@ function applyBonus(kind, x, d, p) {
     S.flash = .35; S.shake = .4; floater(TXT.blizzard, x, d, '#bfe6ff'); sfx('boom');
   }
 }
-function hurt(z, dmg) {
+function hurt(z, dmg, src) {
+  if (z.type === 'blinde' && src === 'boule') { dmg *= MON.blinde.armor; if (S.p.length < 200) S.p.push({x: z.x, d: z.d, vx: rnd(-.6, .6), vy: 1.2, h: 1.1, t: 0, life: .25, color: '#cfe6ff'}); }
   z.hp -= dmg; z.flash = .08;
   if (z.hp <= 0 && !z.dead) {
     z.dead = true; S.kills++;
-    S.xp += (z.type === 'boss' ? 40 : z.type === 'brute' ? 3 : 1 / TUNE.crowd) * (1 + S.q);
+    S.xp += (z.type === 'boss' ? 40 : HEAVY[z.type] ? 3 : z.type === 'mini' ? .25 : 1 / TUNE.crowd) * (1 + S.q);
+    if (z.type === 'explosif') {   // il emporte ses voisins ; trop près, la troupe aussi
+      const m = MON.explosif; explode(z.x, z.d, m.rx, m.rd, z.max * 3, 'boom');
+      if (z.d - S.y < m.near && Math.abs(z.x - S.x) < squadR() + m.rx) loseSoldiers(m.cost + Math.floor(2 * S.q));
+    }
     if (S.kills % 50 === 0) floater(S.kills + ' !', S.x, S.y + 8, COL.slicker);
     if (S.dc.length < 60) S.dc.push({x: z.x, d: z.d, z, t: 0});
     splat(z.x, z.d, COL.toxic, z.type === 'boss' ? 40 : z.type === 'brute' ? 10 : 4);
@@ -570,7 +595,7 @@ function step(dt) {
       if (hit.kind) {
         hit.hp -= b.dmg; hit.flash = .08;
         if (hit.hp <= 0) { hit.dead = true; splat(hit.x, hit.d, '#c98a3c', 8); applyBonus(hit.kind, hit.x, hit.d, p); }
-      } else { const left = b.dmg - hit.hp; hurt(hit, b.dmg); S.use.boule++;
+      } else { const left = hit.type === 'blinde' ? 0 : b.dmg - hit.hp; hurt(hit, b.dmg, 'boule'); S.use.boule++;
         if (left > .05 && hit.dead) { b.dead = false; b.dmg = left; }   // le reste du coup traverse et touche le suivant
         if (S.p.length < 200) S.p.push({x: hit.x + rnd(-.03, .03), d: hd, vx: rnd(-.4, .4), vy: rnd(.3, 1), h: .9, t: 0, life: .2, color: '#ffffff'}); }
     } else if (b.d > 118) b.dead = true;
@@ -580,7 +605,7 @@ function step(dt) {
   const R = squadR(), fz = S.freeze > 0 ? .3 : 1;
   for (const z of S.z) {
     if (z.dead) continue;
-    z.wob += dt * (z.type === 'runner' ? 14 : 8);
+    z.wob += dt * (z.type === 'runner' || z.type === 'mini' || z.type === 'explosif' ? 14 : 8);
     if (z.flash > 0) z.flash -= dt;
     if (z.type === 'boss') {
       z.d = Math.max(S.y + 1.2, z.d - (z.spd * fz + ADV) * dt);
@@ -591,12 +616,25 @@ function step(dt) {
       }
       continue;
     }
+    if (z.type === 'lanceur' && z.hold > 0 && z.d - S.y <= z.stop) {   // en position : il tire au lieu d'avancer
+      z.hold -= dt; z.cd -= dt * fz;
+      if (z.cd <= 0) { z.cd = MON.lanceur.every; S.ep.push({x: z.x, d: z.d, x0: z.x, d0: z.d, tx: S.x, cost: 1 + Math.floor(2 * S.q)}); }
+      continue;
+    }
     z.d -= (z.spd * fz + ADV) * dt;
     if (z.d < S.y + 50) { const h = (z.type === 'runner' ? .36 : .24) * dt; z.x += clamp(S.x - z.x, -h, h); }
     if (z.d <= S.y + .6 && z.d > S.y - 1.5 && Math.abs(z.x - S.x) < R + z.r) {
       z.dead = true; splat(z.x, z.d, '#ffffff', 4); loseSoldiers(z.bite);
     } else if (z.d < -9) z.dead = true;
   }
+
+  // tirs des lanceurs : ils visent là où était la troupe au moment du tir
+  for (const e of S.ep) {
+    e.d -= (MON.lanceur.speed + ADV) * dt;
+    const k = clamp((e.d0 - e.d) / Math.max(1, e.d0 - S.y), 0, 1); e.x = e.x0 + (e.tx - e.x0) * k;
+    if (e.d <= S.y + .4) { e.dead = true; splat(e.x, S.y, '#ffb36b', 6); if (Math.abs(e.x - S.x) < R + .07 && !airborne()) { S.shake = Math.max(S.shake, .12); loseSoldiers(e.cost); } }
+  }
+  S.ep = S.ep.filter(e => !e.dead);
 
   // portes et caisses
   for (const g of S.g) {
@@ -954,7 +992,9 @@ function drawStormSnow(now) {
 }
 
 /* --- acteurs --- */
-function zset(z) { return z.type === 'boss' ? SPR.boss[z.def.spr] : z.type === 'walker' ? SPR.walker[Math.floor(z.tint * 3) % 3] : SPR[z.type][0]; }
+const ZLOOK = {mini: 'walker', lanceur: 'walker', explosif: 'runner', blinde: 'brute'};   // dessins provisoires : un sprite existant et un signe distinctif
+function zset(z) { const t = ZLOOK[z.type]; if (t) return SPR[t][t === 'walker' ? Math.floor(z.tint * 3) % 3 : 0];
+  return z.type === 'boss' ? SPR.boss[z.def.spr] : z.type === 'walker' ? SPR.walker[Math.floor(z.tint * 3) % 3] : SPR[z.type][0]; }
 function drawZombie(z, dead) {
   // les guirlandes pâlissent à mesure que le sapin perd ses points de vie
   const s = sc(z.d), X = px(z.x, s), Y = py(s), u = half * CH * s * z.size * 1.1, k = u / 100;
@@ -972,7 +1012,14 @@ function drawZombie(z, dead) {
   ctx.globalAlpha = 1;
   ctx.restore();
   MotionFX.spark(X, Y - u * 1.31, u * .1, z.tint * 6);
-  if (z.type === 'brute' && z.hp < z.max) {
+  if (z.type === 'explosif') { const r = u * (.42 + .1 * Math.sin(MotionFX.time * 9 + z.tint * 6)); ctx.drawImage(GLOW_FIRE, X - r, Y - u * .62 - r, r * 2, r * 2); ctx.strokeStyle = '#ff5a3c'; ctx.lineWidth = Math.max(1, 2.5 * s); ctx.beginPath(); ctx.ellipse(X, Y, u * .34, u * .1, 0, 0, 7); ctx.stroke(); }
+  if (z.type === 'lanceur') { const up = z.hold > 0 && z.d - S.y <= z.stop ? 1 - clamp(z.cd / MON.lanceur.every, 0, 1) : 0, r = u * (.09 + .07 * up);
+    ctx.fillStyle = '#ffb36b'; ctx.strokeStyle = '#3a1c08'; ctx.lineWidth = Math.max(1, 1.5 * s); ctx.beginPath(); ctx.arc(X + u * .3, Y - u * (1.05 + .25 * up), r, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#ffb36b'; ctx.lineWidth = Math.max(1, 2.5 * s); ctx.beginPath(); ctx.ellipse(X, Y, u * .34, u * .1, 0, 0, 7); ctx.stroke(); }
+  if (z.type === 'blinde') { const w = u * .62, h = u * .8, g = ctx.createLinearGradient(X - w / 2, 0, X + w / 2, 0); g.addColorStop(0, '#5d7890'); g.addColorStop(.45, '#d6e8f5'); g.addColorStop(1, '#4a6076');
+    ctx.fillStyle = g; ctx.strokeStyle = '#16222e'; ctx.lineWidth = Math.max(1, 2 * s); rr(ctx, X - w / 2, Y - h * 1.05, w, h, 6 * s); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#16222e55'; ctx.fillRect(X - w * .04, Y - h * 1.05, w * .08, h); ctx.fillRect(X - w / 2, Y - h * .68, w, h * .07); }
+  if (HEAVY[z.type] && z.type !== 'explosif' && z.hp < z.max) {
     ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(X - u * .3, Y - u * 1.3, u * .6, 5);
     ctx.fillStyle = COL.danger; ctx.fillRect(X - u * .3 + 1, Y - u * 1.3 + 1, (u * .6 - 2) * Math.max(0, z.hp / z.max), 3);
   }
@@ -1252,7 +1299,13 @@ function draw() {
       if (q.color === 'smoke') { ctx.globalAlpha = a * .35; ctx.fillStyle = '#c9d2de'; ctx.beginPath(); ctx.arc(X, Y, (3 + 9 * (1 - a)) * s, 0, 7); ctx.fill(); }
       else { ctx.globalAlpha = a; ctx.fillStyle = q.color; ctx.beginPath(); ctx.arc(X, Y, Math.max(1, 3.4 * s), 0, 7); ctx.fill(); }
     }
-    ctx.globalAlpha = 1; drawStormVeil();
+    ctx.globalAlpha = 1;
+    for (const e of S.ep) {   // tirs ennemis : la cible au sol, puis le projectile en cloche
+      const k = clamp((e.d0 - e.d) / Math.max(1, e.d0 - S.y), 0, 1), s0 = sc(S.y), s = sc(e.d), X = px(e.x, s), Y = py(s) - Math.sin(k * Math.PI) * half * .3 * s - 6 * s;
+      ctx.strokeStyle = `rgba(255,90,60,${.35 + .5 * k})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(px(e.tx, s0), py(s0), half * .09 * s0, half * .03 * s0, 0, 0, 7); ctx.stroke();
+      const r = Math.max(2.5, 9 * s); ctx.drawImage(GLOW_FIRE, X - r * 2, Y - r * 2, r * 4, r * 4); ctx.fillStyle = '#ffb36b'; ctx.beginPath(); ctx.arc(X, Y, r, 0, 7); ctx.fill();
+    }
+    drawStormVeil();
     ctx.textAlign = 'center'; ctx.lineJoin = 'round';
     for (const f of S.f) {
       const s = sc(f.d), pop = 1 + Math.max(0, .15 - f.t) * 3;
