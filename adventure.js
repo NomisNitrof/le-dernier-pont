@@ -29,7 +29,7 @@ function renderMap(){
     h+=`<g class="dest" data-route="${r.id}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${r.name}, record ${best} %"><rect x="${p[0]-55}" y="${p[1]-29}" width="110" height="86" rx="5" fill="transparent"/>`
       +(on?`<circle class="node-halo" cx="${p[0]}" cy="${p[1]}" r="27" fill="none" stroke="#ffe5af" stroke-width="1"/>`:'')
       +`<g class="map-node"><circle class="node-disc" cx="${p[0]}" cy="${p[1]}" r="20" fill="url(#nodeFill)" stroke="${on?'#ffe4a6':col}" stroke-width="${on?2.5:1.3}"/><use href="#i-${r.res}" x="${p[0]-11}" y="${p[1]-11}" width="22" height="22"/></g>`
-      +`<rect x="${p[0]-55}" y="${p[1]+25}" width="110" height="31" rx="4" fill="#061d2be8" stroke="${on?'#f4d7a077':'#c2dfda33'}" stroke-width=".6"/><text x="${p[0]}" y="${p[1]+38}" class="map-label" text-anchor="middle">${r.name}</text><text x="${p[0]}" y="${p[1]+51}" class="map-record" text-anchor="middle">${SAVE.done[r.id]?'Route terminée':best+' % exploré'}</text></g>`;
+      +`<rect x="${p[0]-55}" y="${p[1]+25}" width="110" height="31" rx="4" fill="#061d2be8" stroke="${on?'#f4d7a077':'#c2dfda33'}" stroke-width=".6"/><text x="${p[0]}" y="${p[1]+38}" class="map-label" text-anchor="middle">${r.name}</text><text x="${p[0]}" y="${p[1]+51}" class="map-record" text-anchor="middle">${SAVE.stage[r.id]>=STAGES?'Route terminée':'Étape '+(SAVE.stage[r.id]+1)+' sur '+STAGES}</text></g>`;
   }
   $('mapBox').innerHTML=h+'</svg><div class="map-legend"><span><i></i>Choisis une destination</span><span><i></i>La progression est conservée</span></div>';
   let marks='';

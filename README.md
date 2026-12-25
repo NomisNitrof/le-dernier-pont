@@ -111,3 +111,13 @@ Une route peut porter un champ `terrain` dans `ROUTES` ; tout le code d'un terra
 - `tempete` (Rue du village) : rafales qui cachent le lointain et poussent la troupe. Réglages : `STORM`.
 - `glace` (Lac gelé) : la troupe glisse, trous d'eau à contourner ou sauter. Réglages : `GLACE`.
 - `montagne` (Col des étoiles) : escarpements sur toute la largeur, à sauter. Réglages : `ESC`.
+
+## Étapes
+
+Chaque route de l'aventure est découpée en 6 étapes d'environ 80 secondes. On repart de l'étape atteinte, avec une troupe neuve.
+
+- Une étape se gagne en passant l'arche d'arrivée. Les étapes 3 et 6 se gagnent en éteignant leur boss.
+- L'étape 1 est faite pour être réussie du premier coup. La résistance des sapins double ensuite à chaque étape (`TUNE.stg`).
+- Les étapes 3-4 demandent la clé de la route au niveau 1, les étapes 5-6 au niveau 2 (`STAGE_LOCK`). Les clés se fabriquent avec les ressources des autres routes.
+- Une étape franchie reste rejouable pour ramasser du butin.
+- Réglages : `STAGES`, `STAGE_LEN`, `STAGE_LOCK`, `STAGE_BOSS` et `TUNE` dans `aventure.html`.
