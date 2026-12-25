@@ -1604,8 +1604,10 @@ function buyBtn(kind, id) {
   const c=costOf(kind,id);
   if(!c)return '<button class="buy" type="button" disabled>Maximum</button>';
   const name=kind==='gear'?GEAR[id].n:kind==='keys'?KEYS[id].n:WEAPON[id];
-  const label='Acheter '+name+' : '+c.n+' '+RES[c.res[0]].n+' et '+c.n+' '+RES[c.res[1]].n;
-  return '<button class="buy" type="button" data-buy="'+kind+':'+id+'" aria-label="'+label+'" title="'+label+'"'+(canPay(c)?'':' disabled')+'>'+c.n+ico(c.res[0])+c.n+ico(c.res[1])+'</button>';
+  // chaque ressource : ce qu'on a sur ce qu'il faut ; celle qui manque est signalée
+  const part=r=>'<span class="need'+(SAVE.res[r]>=c.n?'':' short')+'"><b>'+Math.min(SAVE.res[r],9999)+'</b>/'+c.n+ico(r)+'</span>';
+  const label='Acheter '+name+' : '+c.res.map(r=>c.n+' '+RES[r].n+' (tu en as '+SAVE.res[r]+')').join(' et ');
+  return '<button class="buy" type="button" data-buy="'+kind+':'+id+'" aria-label="'+label+'" title="'+label+'"'+(canPay(c)?'':' disabled')+'>'+c.res.map(part).join('')+'</button>';
 }
 function renderMeta() {
   $('mLvl').textContent = 'Niveau ' + SAVE.lvl;

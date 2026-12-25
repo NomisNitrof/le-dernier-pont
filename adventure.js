@@ -86,13 +86,13 @@ function renderChef(){
   $('tab-chef').innerHTML=h+'</div></div><button class="link" type="button" id="bReset">Recommencer à zéro</button>';
 }
 function renderAtelier(){
-  let h='<div class="workshop-banner"><div class="workshop-seal" aria-hidden="true">✧</div><div><h3>${TXT.workshop}</h3><p>Transforme tes trouvailles en nouvelles possibilités.</p></div></div><div class="workshop-grid"><div class="card"><div class="section-heading"><h2>Équipement</h2></div><p class="dim">Des améliorations pour chaque départ.</p>';
+  let h='<div class="workshop-banner"><div class="workshop-seal" aria-hidden="true">✧</div><div><h3>'+TXT.workshop+'</h3><p>Transforme tes trouvailles en nouvelles possibilités.</p></div></div><div class="workshop-grid"><div class="card"><div class="section-heading"><h2>Équipement</h2></div><p class="dim">Des améliorations pour chaque départ.</p>';
   const glyph={force:'✦',cadence:'↟',precision:'◉',troupe:'♙'};
   for(const k in GEAR)h+=`<div class="rowi">${itemMark(glyph[k])}<div class="tx"><b>${GEAR[k].n}</b><em>niv. ${SAVE.gear[k]}</em><span>${GEAR[k].fx} par niveau</span></div>${buyBtn('gear',k)}</div>`;
   h+='</div><div class="card"><div class="section-heading"><h2>Armes de départ</h2></div><p class="dim">Jusqu’à trois niveaux par arme.</p>';
   const arms={missile:'❄',laser:'≈',bomb:'●'};
   for(const k in ARMS)h+=`<div class="rowi">${itemMark(arms[k])}<div class="tx"><b>${WEAPON[k]}</b>${pips(SAVE.weapons[k],3)}<span>${SAVE.weapons[k]?'Active dès le départ':TXT.armHint}</span></div>${buyBtn('weapons',k)}</div>`;
-  h+='</div><div class="card"><div class="section-heading"><h2>Clés des régions</h2></div><p class="dim">Ouvre les passages à 40 % et 75 %.</p>';
+  h+='</div><div class="card"><div class="section-heading"><h2>Clés des régions</h2></div><p class="dim">Le niveau 1 ouvre les étapes 3 et 4, le niveau 2 les étapes 5 et 6.</p>';
   for(const k in KEYS){const r=ROUTES.find(r=>r.id===KEYS[k].route);
     h+=`<div class="rowi">${itemMark(ico(r.res))}<div class="tx"><b>${KEYS[k].n}</b>${pips(SAVE.keys[k],2)}<span>${r.name}</span></div>${buyBtn('keys',k)}</div>`;
   }

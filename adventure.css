@@ -128,3 +128,8 @@ body[data-route="lac"] #sSquad{border-top-color:#9df1ff}body[data-route="mont"] 
 button.edition-link{background:none;border:0;border-bottom:1px solid currentColor;font:inherit;color:inherit;cursor:pointer;padding:0 0 2px;min-height:24px}
 html[data-skin=zombies] body{--route-color:#c9d36b}
 html[data-skin=zombies] .chef-portrait{background-image:url('assets/survivors-infected.png')}
+.buy{display:inline-flex;align-items:center;gap:10px}
+.buy .need{display:inline-flex;align-items:center;gap:3px;font-weight:500}
+.buy .need b{font-weight:700}
+.buy .need.short b{color:#ff9d8a;text-decoration:underline;text-underline-offset:2px}
+.buy:not(:disabled) .need.short b{color:#a3261a}
