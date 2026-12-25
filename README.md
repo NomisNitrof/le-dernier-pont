@@ -146,3 +146,10 @@ Quatre monstres s'ajoutent au marcheur, au coureur et au costaud. Chacun arrive 
 | Blindé | 5 | les tirs ordinaires ne lui font que 20 % ; les armes spéciales, tout |
 
 Les dessins sont provisoires : un sprite existant et un signe distinctif (`ZLOOK`, `drawZombie`). Les noms par habillage sont dans `TXT.mon`.
+
+## Mesure anonyme
+
+Le site public envoie trois événements à une base Supabase (projet `le-dernier-pont`, région Canada) : visite, départ d'étape, fin d'étape (route, étape, résultat, distance, durée, niveau, nombre de parties). L'identifiant du joueur est tiré au hasard par le navigateur ; aucun nom ni courriel.
+
+- `mesure.js` : l'envoi. Rien n'est envoyé hors du site public, ni si le joueur a choisi « Ne pas compter mes parties » (onglet du chef).
+- `supabase/migrations/` : la table `evenement` et la fonction `noter()`. La page n'a aucun accès direct à la table.

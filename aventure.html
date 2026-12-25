@@ -197,6 +197,7 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
 </div>
 
 <script src="skins.js"></script>
+<script src="mesure.js"></script>
 <script src="animations.js"></script>
 <script src="winter.js"></script>
 <script src="adventure.js"></script>
@@ -715,6 +716,7 @@ function end(why) {   // why : 'dead' (plus de lutins), 'lock' (verrou sans clé
   if (S.over) return;
   for (const m of S.mg) m.el.remove();
   S.over = {why, r: settle(why)};
+  noter('fin', {route: S.route.id, etape: S.stage + 1, resultat: why === 'win' ? 'win' : 'dead', pct: Math.round(Math.min(1, S.scroll / S.L) * 100), duree: Math.round(S.t), niveau: SAVE.lvl, parties: SAVE.runs});
   sfx(why === 'win' ? 'win' : 'lose');
   setTimeout(showEnd, why === 'win' ? 900 : 650);
 }
@@ -1358,7 +1360,8 @@ function start(routeId, stage) {
   if (stage == null) stage = Math.min(SAVE.stage[route.id], STAGES - 1);
   if (!stageOpen(route, stage)) { showMeta(); return; }
   document.querySelectorAll('.mg').forEach(e => e.remove());
-  newGame(route, stage); mode = 'play'; last = 0; document.body.dataset.mode = mode; document.body.dataset.route = route.id;
+  newGame(route, stage); mode = 'play';
+  noter('depart', {route: route.id, etape: stage + 1, niveau: SAVE.lvl, parties: SAVE.runs}); last = 0; document.body.dataset.mode = mode; document.body.dataset.route = route.id;
   $('menu').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = false; $('bJump').hidden = false; $('slots').hidden = false;
   $('routeLabel').textContent = route.name + ' · étape ' + (stage + 1);
   $('terrainLabel').textContent = TXT.terrain[route.id]; $('lK').textContent = TXT.killedShort;
@@ -1634,13 +1637,14 @@ function showMeta() {
 }
 let resetArmed = false;
 $('menu').addEventListener('click', e => {
-  const t = e.target.closest('[data-tab],[data-route],[data-stage],[data-buy],[data-talent],#bGo,#bReset'); if (!t) return;
+  const t = e.target.closest('[data-tab],[data-route],[data-stage],[data-buy],[data-talent],#bGo,#bReset,#bMesure'); if (!t) return;
   if (t.dataset.tab) { tab = t.dataset.tab; $('menu').scrollTop = 0; }
   else if (t.dataset.route) { selRoute = t.dataset.route; selStage = null; }
   else if (t.dataset.stage) { if (t.disabled) return; selStage = Number(t.dataset.stage); }
   else if (t.id === 'bGo') { if (!t.disabled) start(selRoute, selStage); return; }
   else if (t.dataset.buy) { const [kind, id] = t.dataset.buy.split(':'), c = costOf(kind, id); if (!canPay(c)) return; for (const r of c.res) SAVE.res[r] -= c.n; SAVE[kind][id]++; persist(); sfx('up'); }
   else if (t.dataset.talent) { const k = t.dataset.talent; if (SAVE.pts < 1 || SAVE.talents[k] >= TALENTS[k].max) return; SAVE.pts--; SAVE.talents[k]++; persist(); sfx('up'); }
+  else if (t.id === 'bMesure') { try { if (MESURE.off()) localStorage.removeItem('dernier-pont-sans-mesure'); else localStorage.setItem('dernier-pont-sans-mesure', '1'); } catch (e) {} }
   else if (t.id === 'bReset') { if (!resetArmed) { resetArmed = true; t.textContent = 'Tout effacer ? Touche encore pour confirmer'; return; } SAVE = freshSave(); persist(); }
   resetArmed = false; renderMeta();
 });
@@ -1672,6 +1676,7 @@ window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.
 if (SKIN.id === 'zombies') { applyZombieSkin(); showMeta(); }
 document.getElementById('bSkin').textContent = SKIN.id === 'noel' ? 'Version zombies ⇄' : 'Version Noël ⇄';
 document.getElementById('bSkin').onclick = switchSkin;
+noter('visite', {niveau: SAVE.lvl, parties: SAVE.runs});
 </script>
 </body>
 </html>
