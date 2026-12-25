@@ -243,7 +243,7 @@ function newGame(route, stage) {
     r: [], mg: [], slots: [], maxSlots: st.slots, shield: 0, freeze: 0, magnet: 0, nextRes: 30, nextMg: 8, wall: null, lockI: 0,
     jumpT: JUMP + .12 * SAVE.talents.ressort, reach: .1 + .015 * mastLevel('collecte'),
     wm: {missile: 1 + .1 * mastLevel('missile'), laser: 1 + .1 * mastLevel('laser'), bomb: 1 + .1 * mastLevel('bomb')},
-    bosses: bd ? [Object.assign({dist: .6 * L}, bd)] : [],
+    bosses: bd ? [Object.assign({dist: .8 * L}, bd)] : [],
     t: 0, n: st.n, rate: st.rate, dmg: st.dmg, y: 0, ty: 0, jump: 0, o: [], ep: [], seen: {}, nextObs: stage ? 12 : 30, miss: st.miss, thrown: 0, missed: 0, x: 0, tx: 0, kills: 0, lost: 0,
     z: [], b: [], g: [], c: [], p: [], f: [], m: [], bm: [], ex: [], dc: [],
     w: Object.assign({}, SAVE.weapons), wt: {missile: 0, laser: 0, bomb: 0}, laserOn: 0, crateN: 0,
@@ -457,7 +457,8 @@ function hurt(z, dmg, src) {
     splat(z.x, z.d, COL.toxic, z.type === 'boss' ? 40 : z.type === 'brute' ? 10 : 4);
     if (z.type === 'boss') {
       S.boss = null; S.shake = .6; sfx('boom');
-      if (z.def.final) { for (const o of S.z) if (!o.dead) { o.dead = true; S.kills++; splat(o.x, o.d, COL.toxic, 3); } end('win'); }
+      if (z.def.final) { for (const o of S.z) if (!o.dead) { o.dead = true; S.kills++; splat(o.x, o.d, COL.toxic, 3); }
+        S.fin = {d: 46}; S.ep.length = 0; for (const k of ['g', 'o', 'c']) S[k] = S[k].filter(e => (e.d != null ? e.d : e.d0) < 44); /* rien derrière l'arche */ S.banner = {text: z.def.name + TXT.bossDown, sub: 'Passe l\u2019arche !', t: 2.2}; }
       else { addSoldiers(6, z.x, z.d); S.banner = {text: z.def.name + TXT.bossDown, sub: '+6 renforts', t: 2}; }
     }
   }
@@ -486,25 +487,26 @@ function step(dt) {
   // boss au programme
   if (S.bossI < S.bosses.length && S.scroll >= S.bosses[S.bossI].dist) spawnBoss(S.bosses[S.bossI++]);
   // arrivée : une étape sans boss se gagne en passant l'arche ; une étape à boss, en l'éteignant
-  if (!S.bosses.length) {
-    if (!S.fin && S.scroll >= S.L - FAR) S.fin = {d: FAR};
-    if (S.fin) { S.fin.d -= ADV * dt; if (S.fin.d <= S.y) { end('win'); return; } }
-  }
+  if (!S.bosses.length && !S.fin && S.scroll >= S.L - FAR) S.fin = {d: FAR};
+  if (S.fin) { S.fin.d -= ADV * dt; if (S.fin.d <= S.y) { end('win'); return; } }
+  const clear = S.fin && S.bosses.length;   // boss vaincu : plus rien n'arrive, il ne reste qu'à passer l'arche
 
   // horde : une vague plus dense toutes les 30 s
   const inHorde = S.stage > 0 && S.t > 20 && S.t % 30 > 23;
-  if (inHorde && !S.hordeOn && !S.boss) S.banner = {text: TXT.horde, sub: '', t: 1.4};
+  if (inHorde && !S.hordeOn && !S.boss && !clear) S.banner = {text: TXT.horde, sub: '', t: 1.4};
   S.hordeOn = inHorde;
   let rate = (TUNE.spA + TUNE.spB * Math.min(1.25, S.ql + TUNE.spK * S.stage)) * (inHorde ? 2.2 : 1) * TUNE.crowd;
   if (S.boss) rate *= S.boss.def.final ? .55 : .7;
-  S.spawn += rate * dt;
+  if (!clear) S.spawn += rate * dt;
   if (S.spawn >= 1) {
     const cluster = inHorde ? rnd(-.7, .7) : null;
     while (S.spawn >= 1) { S.spawn--; spawnZombie(p, cluster); }
   }
-  if (S.t >= S.nextGate) { spawnGates(p); S.nextGate += 15; }
-  if (S.t >= S.nextObs) { spawnObstacle(); S.nextObs += rnd(9, 13); }
-  if (S.t >= S.nextCrate) { spawnCrate(p); S.nextCrate += rnd(8, 12); }
+  if (!clear) {
+    if (S.t >= S.nextGate) { spawnGates(p); S.nextGate += 15; }
+    if (S.t >= S.nextObs) { spawnObstacle(); S.nextObs += rnd(9, 13); }
+    if (S.t >= S.nextCrate) { spawnCrate(p); S.nextCrate += rnd(8, 12); }
+  }
 
   // tir automatique : une salve répartie sur la largeur de l'escouade
   S.shot -= dt;
@@ -1343,7 +1345,7 @@ function hud() {
   $('vR').textContent = S.rate.toFixed(1);
   $('vD').textContent = S.dmg.toFixed(1);
   $('vK').textContent = S.kills;
-  const pct = Math.min(1, S.scroll / S.L);
+  const pct = S.fin && S.bosses.length ? 1 : Math.min(1, S.scroll / S.L);
   $('fill').style.width = pct * 100 + '%';
   $('time').textContent = 'Étape ' + (S.stage + 1) + ' · ' + Math.floor(pct * 100) + ' %';
   const arms = RES[S.route.res].n + ' ' + S.got + '   Ratés ' + Math.round(S.miss * 100) + ' %   ' + Object.keys(WEAPON).filter(k => S.w[k]).map(k => WEAPON[k].split(' ')[0] + ' ' + '\u25cf'.repeat(S.w[k]) + '\u25cb'.repeat(3 - S.w[k])).join('   ');
@@ -1394,11 +1396,15 @@ addEventListener('keyup', e => {
 let drag = null;
 cv.addEventListener('pointerdown', e => {
   if (mode !== 'play') return;
-  drag = {x: e.clientX, y: e.clientY, tx: S.tx, y0: py(sc(S.ty)), t: performance.now(), moved: false};
+  // un doigt tombé juste à côté d'un objet en marge le ramasse : il ne déplace pas la troupe et ne la fait pas sauter
+  for (const m of S.mg) { if (m.dead) continue; const r = m.el.getBoundingClientRect(), pad = 28;
+    if (e.clientX > r.left - pad && e.clientX < r.right + pad && e.clientY > r.top - pad && e.clientY < r.bottom + pad) { m.dead = true; m.el.remove(); grab(m); return; } }
+  if (drag) return;   // un seul doigt conduit la troupe ; un second toucher ne la déplace pas
+  drag = {id: e.pointerId, x: e.clientX, y: e.clientY, tx: S.tx, y0: py(sc(S.ty)), t: performance.now(), moved: false};
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
 });
 cv.addEventListener('pointermove', e => {
-  if (!drag || mode !== 'play') return;
+  if (!drag || e.pointerId !== drag.id || mode !== 'play') return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (Math.abs(dx) + Math.abs(dy) > 10) drag.moved = true;
   S.tx = clamp(drag.tx + dx / half * 1.25, -.88, .88);
@@ -1406,8 +1412,8 @@ cv.addEventListener('pointermove', e => {
   const sy = clamp((drag.y0 + dy - hor) / (base - hor), .2, 1);
   S.ty = clamp((1 / sy - 1) / K, 0, YMAX);
 });
-cv.addEventListener('pointerup', () => { if (drag && !drag.moved && performance.now() - drag.t < 260) jump(); drag = null; });
-cv.addEventListener('pointercancel', () => { drag = null; });
+cv.addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id) return; if (!drag.moved && performance.now() - drag.t < 260) jump(); drag = null; });
+cv.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) drag = null; });
 $('bJump').addEventListener('pointerdown', e => { e.preventDefault(); if (mode === 'play') jump(); });
 
 /* ---------- son ---------- */
@@ -1566,7 +1572,7 @@ function spawnMargin(q) {
   el.innerHTML = kind === 'res' ? ico(S.route.res) + '<span>+' + val + '</span>' : kind === 'xp' ? '<span>XP</span><span>+' + val + '</span>' : '<span>' + GADGETS[g] + '</span>';
   el.setAttribute('aria-label', kind === 'gad' ? 'Gadget ' + GADGETS[g] : kind === 'xp' ? 'Expérience' : RES[S.route.res].n);
   const m = {el, t: 0, life, kind, g, val, side};
-  el.addEventListener('pointerdown', e => { e.preventDefault(); if (mode !== 'play' || m.dead) return; m.dead = true; el.remove(); grab(m); });
+  el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (mode !== 'play' || m.dead) return; m.dead = true; el.remove(); grab(m); });
   $('app').appendChild(el); S.mg.push(m);
 }
 function grab(m) {
