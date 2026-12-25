@@ -121,3 +121,15 @@ Chaque route de l'aventure est découpée en 6 étapes d'environ 80 secondes. On
 - Les étapes 3-4 demandent la clé de la route au niveau 1, les étapes 5-6 au niveau 2 (`STAGE_LOCK`). Les clés se fabriquent avec les ressources des autres routes.
 - Une étape franchie reste rejouable pour ramasser du butin.
 - Réglages : `STAGES`, `STAGE_LEN`, `STAGE_LOCK`, `STAGE_BOSS` et `TUNE` dans `aventure.html`.
+
+## Habillages
+
+Un seul jeu, deux apparences : Noël (lutins et sapins) et zombies (survivants et infectés). Les règles, les étapes et la sauvegarde sont communes.
+
+- `skins.js` choisit l'habillage (bouton de la carte, ou `?h=zombies` / `?h=noel` dans l'adresse) et dit quelles images charger.
+- `zombies.js` porte le décor du pont et tous les textes de la version zombies (`applyZombieSkin`). Les textes de Noël sont dans `TXT` et les tables de `aventure.html`.
+- Reste aux couleurs de Noël dans la version zombies : icônes de ressources, caisses, bûches, escarpements enneigés, carte.
+
+## Foule
+
+`TUNE.crowd` (2) multiplie le nombre de petits ennemis et divise d'autant leur résistance, leur expérience et leur morsure. Un tir qui élimine un ennemi garde son reste de force et touche le suivant. Le compteur d'éliminations est dans l'entête.

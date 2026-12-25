@@ -141,7 +141,7 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
       <div class="stat" id="sSquad"><small>Lutins</small><b id="vN">8</b></div>
       <div class="stat"><small>Cadence</small><b id="vR">2.5</b></div>
       <div class="stat"><small>Force</small><b id="vD">1.0</b></div>
-      <div class="stat"><small>XP</small><b id="vK">0</b></div>
+      <div class="stat"><small id="lK">Éteints</small><b id="vK">0</b></div>
       <span class="spacer"></span>
       <button class="ib" id="bSound" type="button" aria-pressed="true">Son</button>
       <button class="ib" id="bPause" type="button">Pause</button>
@@ -164,7 +164,7 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
   </defs></svg>
 
   <div class="panel meta" id="menu">
-    <div class="adventure-masthead"><div><div class="eyebrow">La Nuit des sapins</div><h1>L’Aventure de Noël</h1><p>Quatre chemins. Une troupe. Toute la magie de Noël.</p></div><a class="edition-link" href="noel.html">Partie rapide ↗</a></div>
+    <div class="adventure-masthead"><div><div class="eyebrow">La Nuit des sapins</div><h1>L’Aventure de Noël</h1><p>Quatre chemins. Une troupe. Toute la magie de Noël.</p></div><div class="edition-links"><button type="button" class="edition-link" id="bSkin">Version zombies ⇄</button><a class="edition-link" href="noel.html">Partie rapide ↗</a></div></div>
     <header class="top">
       <div class="lvl"><b id="mLvl"></b><div class="xpbar"><div id="mXp"></div></div><small id="mXpT"></small></div>
       <div class="reslist" id="mRes"></div>
@@ -196,9 +196,11 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
   </div>
 </div>
 
+<script src="skins.js"></script>
 <script src="animations.js"></script>
 <script src="winter.js"></script>
 <script src="adventure.js"></script>
+<script src="zombies.js"></script>
 <script>
 'use strict';
 /* ---------- constantes de jeu ---------- */
@@ -208,14 +210,20 @@ const ADV = 8;              // avancée de l'escouade (unités/s)
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = {night: css('--night'), fog: css('--fog'), asphalt: css('--asphalt'), slicker: css('--slicker'),
   toxic: css('--toxic'), danger: css('--danger'), gate: css('--gate'), paper: css('--paper')};
-const TUNE = {hpA: 1, hpB: 4.2, hpE: 5.5, spA: 1, spB: 6.2, boss: 1, bite: 4, stg: 2, spK: .07, s0: .7};   // stg : résistance multipliée à chaque étape ; s0 : première étape adoucie
+const TUNE = {hpA: 1, hpB: 4.2, hpE: 5.5, spA: 1, spB: 6.2, boss: 1, bite: 4, stg: 2, spK: .07, s0: .7, crowd: 2};   // stg : résistance multipliée à chaque étape ; s0 : première étape adoucie
 const STAGES = 6, STAGE_LEN = 640, QREF = 2400;   // étapes par route ; longueur d'une étape (80 s) ; distance de référence de la courbe
 const STAGE_LOCK = [0, 0, 1, 1, 2, 2];             // niveau de clé exigé pour entrer dans chaque étape
 const STAGE_BOSS = {2: {hpMul: 30, time: 30, bite: 3, size: 2.6, name: 'Le Sapin géant', spr: 1, final: true},
-                    5: {hpMul: 28, time: 40, bite: 6, size: 3.8, name: 'Le Roi des forêts', spr: 2, final: true}};
+                    5: {hpMul: 22, time: 40, bite: 6, size: 3.8, name: 'Le Roi des forêts', spr: 2, final: true}};
 const hpAt = () => (TUNE.hpA + TUNE.hpB * (Math.exp(TUNE.hpE * S.ql) - 1)) * S.M;   // S.ql : avancée dans l'étape ; S.M : palier de l'étape et de la route
 const YMAX = 26, JUMP = .72;          // avancée maximale de la troupe, durée d'un saut
 const MISS0 = .25, MISS_MIN = .05;   // part des boules de neige qui ratent, au départ et au mieux
+// textes qui changent avec l'habillage (zombies.js les remplace)
+const TXT = {unit: 'lutins', unitShort: 'lutins', killed: 'Sapins éteints', killedShort: 'Éteints', dead: 'La troupe est dispersée', horde: 'La forêt charge !', bossDown: ' est éteint',
+  bossHint: 'Éteins-le avant qu\u2019il arrive', routeDone: 'Le Roi des forêts est éteint sur cette route.', blizzard: 'Blizzard !', gel: 'Gel',
+  storm: 'Tempête !', stormL: '\u2190 La tempête se lève, vent à gauche', stormR: 'La tempête se lève, vent à droite \u2192',
+  base: 'L\u2019atelier de Noël', chefRole: 'Gardien de l\u2019atelier', chefTitle: 'Ton lutin-chef', workshop: 'L\u2019atelier des merveilles', armHint: 'À découvrir dans les cadeaux bleus',
+  terrain: {bois: 'Bûches à sauter', village: 'Train et tempête', lac: 'Glisse et trous d\u2019eau', mont: 'Escarpements à sauter'}};
 const WEAPON = {missile: 'Flocons guidés', laser: 'Souffle glacé', bomb: 'Boules géantes'};
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -282,13 +290,16 @@ function spawnZombie(p, cluster) {
   const rn = S.route.run, br = S.route.bru;
   if ((S.t > 30 || S.stage > 0) && r < rn) type = 'runner';
   else if ((S.t > 60 || S.stage > 1) && r < rn + br + 0.07 * p) type = 'brute';
-  const baseHp = hpAt(S.q);
+  if (type === 'brute' && Math.random() > 1 / TUNE.crowd) type = 'walker';   // la foule (TUNE.crowd) multiplie les petits, pas les costauds
+  const baseHp = hpAt(S.q) / TUNE.crowd;
   const z = {type, x: cluster != null ? clamp(cluster + rnd(-.25, .25), -.92, .92) : rnd(-.92, .92),
     d: FAR + rnd(0, 8), wob: rnd(0, 6.28), flash: 0, tint: Math.random()};
   if (type === 'walker') { z.hp = baseHp; z.spd = rnd(3.2, 4.6); z.r = .055; z.size = 1; z.bite = 1; }
   if (type === 'runner') { z.hp = baseHp * .5; z.spd = rnd(8, 10); z.r = .045; z.size = .85; z.bite = 1; }
-  if (type === 'brute')  { z.hp = baseHp * 6; z.spd = rnd(2.2, 3); z.r = .11; z.size = 1.7; z.bite = 4; }
-  z.bite = Math.ceil(z.bite * (1 + TUNE.bite * S.q * S.q));   // un sapin qui passe coûte de plus en plus cher
+  if (type === 'brute')  { z.hp = baseHp * 6 * TUNE.crowd; z.spd = rnd(2.2, 3); z.r = .11; z.size = 1.7; z.bite = 4; }
+  // un ennemi qui passe coûte de plus en plus cher ; dans la foule, chaque petit pèse 1/crowd (tiré au sort : 0 ou 1 de plus)
+  const bt = z.bite * (1 + TUNE.bite * S.q * S.q) / (type === 'brute' ? 1 : TUNE.crowd);
+  z.bite = type === 'brute' ? Math.ceil(bt) : Math.floor(bt) + (Math.random() < bt % 1 ? 1 : 0);
   z.max = z.hp;
   S.z.push(z);
 }
@@ -297,7 +308,7 @@ function spawnBoss(def) {
   const z = {type: 'boss', def, x: 0, d: FAR, hp: bh, max: bh, spd: (FAR - 1) / def.time - ADV,
     r: .09 * def.size, size: def.size, bite: def.bite * (1 + .5 * S.q), wob: 0, flash: 0, tint: 0, biteAcc: 0};
   S.z.push(z); S.boss = z;
-  S.banner = {text: def.name, sub: def.final ? 'Éteins-le avant qu\u2019il arrive' : 'Boss', t: 2.6};
+  S.banner = {text: def.name, sub: def.final ? TXT.bossHint : 'Boss', t: 2.6};
   sfx('boss');
 }
 function gateSide(type, p) {
@@ -387,7 +398,7 @@ function addSoldiers(k, x, d) {
   else if (k < 0) loseSoldiers(-k);
 }
 function loseSoldiers(k) {
-  if (S.shield > 0) return;
+  if (S.shield > 0 || k <= 0) return;
   if (Math.random() < .08 * SAVE.talents.endurance) { floater('Tenu bon', S.x, S.y + 2, COL.gate); return; }
   k = Math.min(k, S.n); if (k <= 0) return;
   S.n -= k; S.lost += k; S.shake = .25; S.flash = .2;
@@ -408,20 +419,21 @@ function applyBonus(kind, x, d, p) {
   if (kind === 'x2') addSoldiers(Math.min(S.n, 15), x, d);
   if (kind === 'napalm') {
     for (const z of S.z) { if (z.d < FAR) hurt(z, S.n * S.dmg * S.rate * (z.type === 'boss' ? 3 : 1.5)); }
-    S.flash = .35; S.shake = .4; floater('Blizzard !', x, d, '#bfe6ff'); sfx('boom');
+    S.flash = .35; S.shake = .4; floater(TXT.blizzard, x, d, '#bfe6ff'); sfx('boom');
   }
 }
 function hurt(z, dmg) {
   z.hp -= dmg; z.flash = .08;
   if (z.hp <= 0 && !z.dead) {
     z.dead = true; S.kills++;
-    S.xp += (z.type === 'boss' ? 40 : z.type === 'brute' ? 3 : 1) * (1 + S.q);
+    S.xp += (z.type === 'boss' ? 40 : z.type === 'brute' ? 3 : 1 / TUNE.crowd) * (1 + S.q);
+    if (S.kills % 50 === 0) floater(S.kills + ' !', S.x, S.y + 8, COL.slicker);
     if (S.dc.length < 60) S.dc.push({x: z.x, d: z.d, z, t: 0});
     splat(z.x, z.d, COL.toxic, z.type === 'boss' ? 40 : z.type === 'brute' ? 10 : 4);
     if (z.type === 'boss') {
       S.boss = null; S.shake = .6; sfx('boom');
       if (z.def.final) { for (const o of S.z) if (!o.dead) { o.dead = true; S.kills++; splat(o.x, o.d, COL.toxic, 3); } end('win'); }
-      else { addSoldiers(6, z.x, z.d); S.banner = {text: z.def.name + ' est éteint', sub: '+6 renforts', t: 2}; }
+      else { addSoldiers(6, z.x, z.d); S.banner = {text: z.def.name + TXT.bossDown, sub: '+6 renforts', t: 2}; }
     }
   }
 }
@@ -456,9 +468,9 @@ function step(dt) {
 
   // horde : une vague plus dense toutes les 30 s
   const inHorde = S.stage > 0 && S.t > 20 && S.t % 30 > 23;
-  if (inHorde && !S.hordeOn && !S.boss) S.banner = {text: 'La forêt charge !', sub: '', t: 1.4};
+  if (inHorde && !S.hordeOn && !S.boss) S.banner = {text: TXT.horde, sub: '', t: 1.4};
   S.hordeOn = inHorde;
-  let rate = (TUNE.spA + TUNE.spB * Math.min(1.25, S.ql + TUNE.spK * S.stage)) * (inHorde ? 2.2 : 1);
+  let rate = (TUNE.spA + TUNE.spB * Math.min(1.25, S.ql + TUNE.spK * S.stage)) * (inHorde ? 2.2 : 1) * TUNE.crowd;
   if (S.boss) rate *= S.boss.def.final ? .55 : .7;
   S.spawn += rate * dt;
   if (S.spawn >= 1) {
@@ -558,7 +570,9 @@ function step(dt) {
       if (hit.kind) {
         hit.hp -= b.dmg; hit.flash = .08;
         if (hit.hp <= 0) { hit.dead = true; splat(hit.x, hit.d, '#c98a3c', 8); applyBonus(hit.kind, hit.x, hit.d, p); }
-      } else { hurt(hit, b.dmg); S.use.boule++; if (S.p.length < 200) S.p.push({x: hit.x + rnd(-.03, .03), d: hd, vx: rnd(-.4, .4), vy: rnd(.3, 1), h: .9, t: 0, life: .2, color: '#ffffff'}); }
+      } else { const left = b.dmg - hit.hp; hurt(hit, b.dmg); S.use.boule++;
+        if (left > .05 && hit.dead) { b.dead = false; b.dmg = left; }   // le reste du coup traverse et touche le suivant
+        if (S.p.length < 200) S.p.push({x: hit.x + rnd(-.03, .03), d: hd, vx: rnd(-.4, .4), vy: rnd(.3, 1), h: .9, t: 0, life: .2, color: '#ffffff'}); }
     } else if (b.d > 118) b.dead = true;
   }
 
@@ -904,7 +918,7 @@ function stepStorm(dt) {
     st.t = mix(STORM.dur0, STORM.dur1) - STORM.fade; st.peak = mix(STORM.max0, STORM.max1);
     st.next = mix(STORM.gap0, STORM.gap1) * rnd(.8, 1.2) + STORM.fade;
     st.dir = Math.random() < .5 ? -1 : 1;
-    S.banner = {text: 'Tempête !', sub: st.dir < 0 ? '\u2190 La tempête se lève, vent à gauche' : 'La tempête se lève, vent à droite \u2192', t: 2.2};
+    S.banner = {text: TXT.storm, sub: st.dir < 0 ? TXT.stormL : TXT.stormR, t: 2.2};
   }
   // fondu : l'intensité rejoint sa cible, jamais d'un coup
   const goal = st.t > 0 ? st.peak : 0, stepI = dt / STORM.fade;
@@ -1095,11 +1109,11 @@ function drawMontRoad(scroll, sFar, yFar, sBot) {
   }
 }
 function gateLabel(s) {
-  if (s.type === 'sol') return [(s.val >= 0 ? '+' : '\u2212') + Math.abs(s.val), s.val >= s.cap ? 'maximum' : 'lutins'];
+  if (s.type === 'sol') return [(s.val >= 0 ? '+' : '\u2212') + Math.abs(s.val), s.val >= s.cap ? 'maximum' : TXT.unitShort];
   if (s.type === 'rate') return ['+8 %', 'cadence'];
   if (s.type === 'dmg') return ['+0,2', 'force'];
   if (s.type === 'acc') return ['\u22125 %', 'ratés'];
-  return ['\u00d72', 'lutins'];
+  return ['\u00d72', TXT.unitShort];
 }
 function drawGate(g) {
   const s = sc(g.d), Y = py(s), h = half * .52 * s, pw = Math.max(2, 9 * s);
@@ -1208,7 +1222,7 @@ function draw() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.save();
   if (S && mode === 'play' && S.shake > 0 && !reduced) ctx.translate(rnd(-4, 4) * S.shake * 3, rnd(-4, 4) * S.shake * 3);
-  drawScene();
+  if (SKIN.id === 'zombies') drawSceneZ(); else drawScene();
   drawAdventureRegion();
   if (S && S.route.terrain) {   // chaussée propre au terrain, par-dessus le décor commun
     const sFar = sc(FAR), yFar = py(sFar), sBot = (H - hor) / (base - hor);
@@ -1261,7 +1275,7 @@ function draw() {
   }
   ctx.restore();
   if (S && S.freeze > 0) { ctx.fillStyle = 'rgba(120,200,255,.14)'; ctx.fillRect(0, 0, W, H); }
-  drawSnow();
+  if (SKIN.id === 'zombies') drawWeatherZ(); else drawSnow();
   if (S && S.storm && S.storm.i > .005) drawStormSnow(MotionFX.time);
   // vignette
   const v = ctx.createRadialGradient(cx, H * .55, H * .32, cx, H * .55, H * .78);
@@ -1275,7 +1289,7 @@ function hud() {
   $('vN').textContent = S.n;
   $('vR').textContent = S.rate.toFixed(1);
   $('vD').textContent = S.dmg.toFixed(1);
-  $('vK').textContent = Math.round(S.xp);
+  $('vK').textContent = S.kills;
   const pct = Math.min(1, S.scroll / S.L);
   $('fill').style.width = pct * 100 + '%';
   $('time').textContent = 'Étape ' + (S.stage + 1) + ' · ' + Math.floor(pct * 100) + ' %';
@@ -1292,7 +1306,7 @@ function start(routeId, stage) {
   newGame(route, stage); mode = 'play'; last = 0; document.body.dataset.mode = mode; document.body.dataset.route = route.id;
   $('menu').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = false; $('bJump').hidden = false; $('slots').hidden = false;
   $('routeLabel').textContent = route.name + ' · étape ' + (stage + 1);
-  $('terrainLabel').textContent = ({bois:'Bûches à sauter',village:'Train et tempête',lac:'Glisse et trous d’eau',mont:'Escarpements à sauter'})[route.id];
+  $('terrainLabel').textContent = TXT.terrain[route.id]; $('lK').textContent = TXT.killedShort;
   // repères de la barre : record, verrous, boss
   $('bar').querySelectorAll('.mk').forEach(e => e.remove());
   const mark = (f, cls) => { const m = document.createElement('span'); m.className = 'mk ' + cls; m.style.left = f * 100 + '%'; $('bar').appendChild(m); };
@@ -1468,17 +1482,18 @@ function settle(why) {
   return {xp, res, ups, rec, pct, mast, first};
 }
 function showEnd() {
+  if (!S || !S.over) return;   // retour à la carte avant la fin du délai
   mode = 'end'; document.body.dataset.mode = mode;
   const o = S.over, r = o.r, rt = S.route, key = KEYS[rt.key], k = S.stage, win = o.why === 'win', last = k === STAGES - 1;
   const next = win && !last ? k + 1 : k, need = STAGE_LOCK[next], locked = win && !last && SAVE.keys[rt.key] < need, c = costOf('keys', rt.key);
   o.next = next;
-  $('endTitle').textContent = win ? (last ? 'Route terminée' : 'Étape ' + (k + 1) + ' réussie') : 'La troupe est dispersée';
+  $('endTitle').textContent = win ? (last ? 'Route terminée' : 'Étape ' + (k + 1) + ' réussie') : TXT.dead;
   $('endTitle').style.color = win ? COL.slicker : COL.danger;
-  $('endText').textContent = win && last ? 'Le Roi des forêts est éteint sur cette route.'
+  $('endText').textContent = win && last ? TXT.routeDone
     : locked ? 'L\u2019étape ' + (next + 1) + ' demande : ' + key.n + ' niv. ' + need + '. Elle se fabrique à l\u2019atelier avec des ' + RES[key.cost[0]].n.toLowerCase() + ' et des ' + RES[key.cost[1]].n.toLowerCase() + (c ? ' (' + c.n + ' de chaque), à ramasser sur d\u2019autres routes.' : '.')
     : win ? (r.first ? 'L\u2019étape ' + (next + 1) + ' est ouverte.' : 'Étape déjà franchie : tu rapportes quand même ton butin.')
     : 'Rien n\u2019est perdu : tout ce que tu as ramassé est gardé. Passe à l\u2019atelier, puis retente l\u2019étape.';
-  const rows = [['Étape', (k + 1) + ' sur ' + STAGES], ['Expérience', '+' + r.xp], [RES[rt.res].n, '+' + r.res], ['Sapins éteints', S.kills]];
+  const rows = [['Étape', (k + 1) + ' sur ' + STAGES], ['Expérience', '+' + r.xp], [RES[rt.res].n, '+' + r.res], [TXT.killed, S.kills]];
   if (!win) rows.splice(1, 0, ['Distance', Math.round(r.pct * 100) + ' %']);
   if (r.ups) rows.push(['Niveau', SAVE.lvl + ' (+' + r.ups + ' talent' + (r.ups > 1 ? 's' : '') + ')']);
   $('endTally').innerHTML = rows.map(x => '<span>' + x[0] + '</span><b>' + x[1] + '</b>').join('');
@@ -1513,7 +1528,7 @@ function useGadget(g) {
   if (g === 'blizzard') applyBonus('napalm', x, d, 0);
   if (g === 'bouclier') { S.shield = 6; floater('Bouclier', x, d, '#9fe8ff'); }
   if (g === 'renforts') addSoldiers(Math.round(5 + 8 * S.q), x, d);
-  if (g === 'gel') { S.freeze = 6; floater('Gel', x, d, '#9fe8ff'); }
+  if (g === 'gel') { S.freeze = 6; floater(TXT.gel, x, d, '#9fe8ff'); }
   if (g === 'aimant') { S.magnet = 10; floater('Aimant', x, d, '#9fe8ff'); }
   sfx('up');
 }
@@ -1593,6 +1608,9 @@ function boot(saved) {
 }
 window.__game = {jump, TUNE, get S() { return S; }, get SAVE() { return SAVE; }, set SAVE(v) { SAVE = mergeSave(v); }, step, start, squadR, grab, useGadget, stats, mastLevel, freshSave, stageOpen, STAGES, STAGE_LOCK};
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+if (SKIN.id === 'zombies') { applyZombieSkin(); showMeta(); }
+document.getElementById('bSkin').textContent = SKIN.id === 'noel' ? 'Version zombies ⇄' : 'Version Noël ⇄';
+document.getElementById('bSkin').onclick = switchSkin;
 </script>
 </body>
 </html>

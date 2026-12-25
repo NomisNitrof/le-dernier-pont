@@ -12,18 +12,18 @@ routePanorama.onload = () => {
   for (const [id,column] of [['bois',0],['lac',1],['mont',2]])
     routeBackdrops[id] = {image:routePanorama,x:column*width,width};
 };
-routePanorama.src = 'assets/route-panoramas.png';
+if (SKIN.routePanoramas) routePanorama.src = SKIN.routePanoramas;
 function getAdventureBackdrop(){return S ? routeBackdrops[S.route.id] || null : null;}
 function renderMap(){
-  let h='<svg id="mapSvg" viewBox="0 0 400 340" role="group" aria-label="Carte des quatre régions de Noël">'
+  let h='<svg id="mapSvg" viewBox="0 0 400 340" role="group" aria-label="Carte des quatre régions">'
     +'<defs><linearGradient id="mapShade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#061d2b" stop-opacity=".08"/><stop offset="1" stop-color="#061d2b" stop-opacity=".4"/></linearGradient><radialGradient id="nodeFill"><stop stop-color="#234b54"/><stop offset="1" stop-color="#071c2a"/></radialGradient></defs>'
-    +'<image href="assets/adventure-map.png" width="400" height="340" preserveAspectRatio="xMidYMid slice"/><rect width="400" height="340" fill="url(#mapShade)"/>';
+    +'<image href="'+SKIN.map+'" width="400" height="340" preserveAspectRatio="xMidYMid slice"/><rect width="400" height="340" fill="url(#mapShade)"/>';
   for(const r of ROUTES){
     const [p,c]=MAPP[r.id],d=`M${MAPP.hub[0]} ${MAPP.hub[1]} Q${c[0]} ${c[1]} ${p[0]} ${p[1]}`,on=r.id===selRoute,best=Math.round((SAVE.best[r.id]||0)*100);
     h+=`<path d="${d}" fill="none" stroke="#03141f99" stroke-width="6"/><path class="route-thread ${on?'selected':''}" d="${d}" fill="none" stroke="${on?'#ffe4aa':'#dbecedaa'}" stroke-width="2"/>`
       +`<path class="prog" data-r="${r.id}" d="${d}" pathLength="100" fill="none" stroke="${EXPEDITION[r.id].color}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${best} 100"/>`;
   }
-  h+='<g id="lockMarks"></g><g aria-hidden="true"><circle cx="200" cy="296" r="17" fill="#102d38" stroke="#ffe2a3" stroke-width="1.5"/><path d="M190 300v-9l10-8 10 8v9z" fill="#bb5a55"/><path d="M188 291l12-10 12 10" fill="none" stroke="#fff3ce" stroke-width="2"/><text x="200" y="326" class="map-label" text-anchor="middle">L’atelier de Noël</text></g>';
+  h+='<g id="lockMarks"></g><g aria-hidden="true"><circle cx="200" cy="296" r="17" fill="#102d38" stroke="#ffe2a3" stroke-width="1.5"/><path d="M190 300v-9l10-8 10 8v9z" fill="#bb5a55"/><path d="M188 291l12-10 12 10" fill="none" stroke="#fff3ce" stroke-width="2"/><text x="200" y="326" class="map-label" text-anchor="middle">'+TXT.base+'</text></g>';
   for(const r of ROUTES){
     const p=MAPP[r.id][0],on=r.id===selRoute,best=Math.round((SAVE.best[r.id]||0)*100),col=EXPEDITION[r.id].color;
     h+=`<g class="dest" data-route="${r.id}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${r.name}, record ${best} %"><rect x="${p[0]-55}" y="${p[1]-29}" width="110" height="86" rx="5" fill="transparent"/>`
@@ -71,8 +71,8 @@ function itemMark(text){
 }
 function renderChef(){
   const st=stats();
-  let h=`<div class="chef-hero"><div class="chef-portrait" aria-hidden="true"></div><div><div class="route-eyebrow">Gardien de l’atelier</div><h3>Ton lutin-chef</h3><div class="chef-stats">`
-    +[[SAVE.lvl,'niveau'],['×'+st.dmg.toFixed(2),'force'],[st.rate.toFixed(1)+'/s','cadence'],[Math.round(st.miss*100)+' %','ratés'],[st.n,'lutins'],[st.slots,'sacoche']].map(x=>`<span><b>${x[0]}</b>${x[1]}</span>`).join('')
+  let h=`<div class="chef-hero"><div class="chef-portrait" aria-hidden="true"></div><div><div class="route-eyebrow">${TXT.chefRole}</div><h3>${TXT.chefTitle}</h3><div class="chef-stats">`
+    +[[SAVE.lvl,'niveau'],['×'+st.dmg.toFixed(2),'force'],[st.rate.toFixed(1)+'/s','cadence'],[Math.round(st.miss*100)+' %','ratés'],[st.n,TXT.unit],[st.slots,'sacoche']].map(x=>`<span><b>${x[0]}</b>${x[1]}</span>`).join('')
     +`</div></div></div><div class="chef-columns"><div class="card"><div class="section-heading"><h2>Talents</h2><small>${SAVE.pts} point${SAVE.pts>1?'s':''} à placer</small></div><p class="dim">Un point par niveau. Choisis comment faire grandir ta troupe.</p>`;
   const glyph={endurance:'♡',oeil:'◉',sacoche:'▣',glaneur:'♧',erudit:'✧',ressort:'↟'};
   for(const k in TALENTS){const t=TALENTS[k],l=SAVE.talents[k];
@@ -86,12 +86,12 @@ function renderChef(){
   $('tab-chef').innerHTML=h+'</div></div><button class="link" type="button" id="bReset">Recommencer à zéro</button>';
 }
 function renderAtelier(){
-  let h='<div class="workshop-banner"><div class="workshop-seal" aria-hidden="true">✧</div><div><h3>L’atelier des merveilles</h3><p>Transforme tes trouvailles en nouvelles possibilités.</p></div></div><div class="workshop-grid"><div class="card"><div class="section-heading"><h2>Équipement</h2></div><p class="dim">Des améliorations pour chaque départ.</p>';
+  let h='<div class="workshop-banner"><div class="workshop-seal" aria-hidden="true">✧</div><div><h3>${TXT.workshop}</h3><p>Transforme tes trouvailles en nouvelles possibilités.</p></div></div><div class="workshop-grid"><div class="card"><div class="section-heading"><h2>Équipement</h2></div><p class="dim">Des améliorations pour chaque départ.</p>';
   const glyph={force:'✦',cadence:'↟',precision:'◉',troupe:'♙'};
   for(const k in GEAR)h+=`<div class="rowi">${itemMark(glyph[k])}<div class="tx"><b>${GEAR[k].n}</b><em>niv. ${SAVE.gear[k]}</em><span>${GEAR[k].fx} par niveau</span></div>${buyBtn('gear',k)}</div>`;
   h+='</div><div class="card"><div class="section-heading"><h2>Armes de départ</h2></div><p class="dim">Jusqu’à trois niveaux par arme.</p>';
   const arms={missile:'❄',laser:'≈',bomb:'●'};
-  for(const k in ARMS)h+=`<div class="rowi">${itemMark(arms[k])}<div class="tx"><b>${WEAPON[k]}</b>${pips(SAVE.weapons[k],3)}<span>${SAVE.weapons[k]?'Active dès le départ':'À découvrir dans les cadeaux bleus'}</span></div>${buyBtn('weapons',k)}</div>`;
+  for(const k in ARMS)h+=`<div class="rowi">${itemMark(arms[k])}<div class="tx"><b>${WEAPON[k]}</b>${pips(SAVE.weapons[k],3)}<span>${SAVE.weapons[k]?'Active dès le départ':TXT.armHint}</span></div>${buyBtn('weapons',k)}</div>`;
   h+='</div><div class="card"><div class="section-heading"><h2>Clés des régions</h2></div><p class="dim">Ouvre les passages à 40 % et 75 %.</p>';
   for(const k in KEYS){const r=ROUTES.find(r=>r.id===KEYS[k].route);
     h+=`<div class="rowi">${itemMark(ico(r.res))}<div class="tx"><b>${KEYS[k].n}</b>${pips(SAVE.keys[k],2)}<span>${r.name}</span></div>${buyBtn('keys',k)}</div>`;
@@ -101,7 +101,7 @@ function renderAtelier(){
 
 /* Reliefs latéraux et matière de piste propres à chaque route. */
 function drawAdventureRegion(){
-  if(!S)return;
+  if(!S||SKIN.id!=='noel')return;
   const id=S.route.id,t=MotionFX.time;
   if(id==='lac'){
     ctx.save();ctx.fillStyle='#4fbddd22';quad(-1,1,FAR,-14);
