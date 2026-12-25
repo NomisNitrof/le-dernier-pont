@@ -161,3 +161,11 @@ partagent les mêmes commandes et sauvegardes. Vérification spécifique :
 `node verify-mobile.cjs` (tailles d'icônes, manifeste, étapes et monstres, 320/390 px,
 Noël et zombies, réduction du mouvement). `python scripts/export-icons.py` permet
 de réexporter les formats à partir des deux illustrations originales avec Pillow.
+
+## Mesure anonyme
+
+Le site public envoie trois événements à une base Supabase (projet `le-dernier-pont`, région Canada) : visite, départ d'étape, fin d'étape (route, étape, résultat, distance, durée, niveau, nombre de parties). L'identifiant du joueur est tiré au hasard par le navigateur ; aucun nom ni courriel.
+
+- `mesure.js` : l'envoi. Rien n'est envoyé hors du site public, ni si le joueur a choisi « Ne pas compter mes parties » (onglet du chef).
+- `supabase/migrations/` : la table `evenement` et la fonction `noter()`. La page n'a aucun accès direct à la table.
+

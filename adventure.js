@@ -98,7 +98,7 @@ function renderChef(){
   for(const k in MAST){const m=MAST[k],l=mastLevel(k),a=mastNeed(k,l),b=mastNeed(k,l+1),f=l>=10?1:(SAVE.use[k]-a)/(b-a);
     h+=`<div class="rowi">${itemMark(mg[k])}<div class="tx"><b>${m.n}</b><em>niv. ${l}</em><span>${m.fx}</span><div class="mbar"><div style="width:${Math.round(clamp(f,0,1)*100)}%"></div></div></div></div>`;
   }
-  $('tab-chef').innerHTML=h+'</div></div><button class="link" type="button" id="bReset">Recommencer à zéro</button>';
+  $('tab-chef').innerHTML=h+'</div></div><button class="link" type="button" id="bReset">Recommencer à zéro</button><p class="dim mesure-note">Le jeu compte les parties de façon anonyme (étape atteinte, durée) pour régler la difficulté. Aucun nom ni courriel. <button class="link" type="button" id="bMesure">'+(MESURE.off()?'Réactiver la mesure':'Ne pas compter mes parties')+'</button></p>';
 }
 function renderAtelier(){
   let h='<div class="workshop-banner"><div class="workshop-seal" aria-hidden="true">✧</div><div><h3>'+TXT.workshop+'</h3><p>Transforme tes trouvailles en nouvelles possibilités.</p></div></div><div class="workshop-grid"><div class="card"><div class="section-heading"><h2>Équipement</h2></div><p class="dim">Des améliorations pour chaque départ.</p>';

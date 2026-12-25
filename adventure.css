@@ -158,3 +158,7 @@ button.edition-link{font:700 12px var(--body);min-height:40px;border:1px solid #
 button.edition-link:focus-visible{outline:2px solid #ffdfa3;outline-offset:3px}
 @media(max-width:760px){.stage-chip{height:56px}.stage-chip b{font-size:20px}.stage-chip small{font-size:8px}.edition-links{max-width:105px}.adventure-masthead .edition-link{font-size:10px}.buy{flex-wrap:wrap;justify-content:center;gap:5px 8px;max-width:150px}.buy .need{font-size:11px}.buy .need b{font-size:12px}.buy .ic{width:14px;height:14px}#hud{padding-top:max(12px,env(safe-area-inset-top))}#slots,#bJump{bottom:max(16px,env(safe-area-inset-bottom))}}
 @media(max-width:350px){.stage-row{gap:5px}.stage-chip small{font-size:7.5px}.buy{max-width:108px}.buy .need{font-size:10px}.edition-links{max-width:95px}}
+
+.mesure-note{margin-top:14px;font-size:12px;line-height:1.5}
+.mesure-note .link{display:inline;padding:0;min-height:24px}
+
