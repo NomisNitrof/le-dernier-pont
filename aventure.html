@@ -208,9 +208,12 @@ const ADV = 8;              // avancée de l'escouade (unités/s)
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = {night: css('--night'), fog: css('--fog'), asphalt: css('--asphalt'), slicker: css('--slicker'),
   toxic: css('--toxic'), danger: css('--danger'), gate: css('--gate'), paper: css('--paper')};
-const TUNE = {hpA: 1, hpB: 4.2, hpE: 5.5, spA: 1, spB: 6.2, boss: 1, bite: 4};
-const ROUTE_LEN = 3600, QREF = 2400;   // longueur d'une route ; distance de référence de la courbe de difficulté
-const hpAt = q => TUNE.hpA + TUNE.hpB * S.route.mul * (Math.exp(TUNE.hpE * q) - 1);   // exponentielle : chaque gain de puissance achète un bout de route
+const TUNE = {hpA: 1, hpB: 4.2, hpE: 5.5, spA: 1, spB: 6.2, boss: 1, bite: 4, stg: 2, spK: .07, s0: .7};   // stg : résistance multipliée à chaque étape ; s0 : première étape adoucie
+const STAGES = 6, STAGE_LEN = 640, QREF = 2400;   // étapes par route ; longueur d'une étape (80 s) ; distance de référence de la courbe
+const STAGE_LOCK = [0, 0, 1, 1, 2, 2];             // niveau de clé exigé pour entrer dans chaque étape
+const STAGE_BOSS = {2: {hpMul: 30, time: 30, bite: 3, size: 2.6, name: 'Le Sapin géant', spr: 1, final: true},
+                    5: {hpMul: 28, time: 40, bite: 6, size: 3.8, name: 'Le Roi des forêts', spr: 2, final: true}};
+const hpAt = () => (TUNE.hpA + TUNE.hpB * (Math.exp(TUNE.hpE * S.ql) - 1)) * S.M;   // S.ql : avancée dans l'étape ; S.M : palier de l'étape et de la route
 const YMAX = 26, JUMP = .72;          // avancée maximale de la troupe, durée d'un saut
 const MISS0 = .25, MISS_MIN = .05;   // part des boules de neige qui ratent, au départ et au mieux
 const WEAPON = {missile: 'Flocons guidés', laser: 'Souffle glacé', bomb: 'Boules géantes'};
@@ -225,15 +228,14 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 /* ---------- état ---------- */
-function newGame(route) {
-  const st = stats(), L = ROUTE_LEN;
-  S = {route, L, q: 0, xp: 0, got: 0, use: {boule: 0, missile: 0, laser: 0, bomb: 0, esquive: 0, collecte: 0},
+function newGame(route, stage) {
+  const st = stats(), L = STAGE_LEN, bd = STAGE_BOSS[stage];
+  S = {route, L, stage, ql: 0, M: stage ? route.mul * Math.pow(TUNE.stg, stage) : TUNE.s0 * (1 + (route.mul - 1) * .4), fin: null, q: stage / STAGES * 1.5, xp: 0, got: 0, use: {boule: 0, missile: 0, laser: 0, bomb: 0, esquive: 0, collecte: 0},
     r: [], mg: [], slots: [], maxSlots: st.slots, shield: 0, freeze: 0, magnet: 0, nextRes: 30, nextMg: 8, wall: null, lockI: 0,
     jumpT: JUMP + .12 * SAVE.talents.ressort, reach: .1 + .015 * mastLevel('collecte'),
     wm: {missile: 1 + .1 * mastLevel('missile'), laser: 1 + .1 * mastLevel('laser'), bomb: 1 + .1 * mastLevel('bomb')},
-    bosses: [{dist: .5 * L, hpMul: 45, time: 30, bite: 3, size: 2.6, name: 'Le Sapin géant', spr: 1},
-             {dist: .965 * L, hpMul: 110, time: 42, bite: 8, size: 3.8, name: 'Le Roi des forêts', spr: 2, final: true}],
-    t: 0, n: st.n, rate: st.rate, dmg: st.dmg, y: 0, ty: 0, jump: 0, o: [], nextObs: 25, miss: st.miss, thrown: 0, missed: 0, x: 0, tx: 0, kills: 0, lost: 0,
+    bosses: bd ? [Object.assign({dist: .6 * L}, bd)] : [],
+    t: 0, n: st.n, rate: st.rate, dmg: st.dmg, y: 0, ty: 0, jump: 0, o: [], nextObs: stage ? 12 : 30, miss: st.miss, thrown: 0, missed: 0, x: 0, tx: 0, kills: 0, lost: 0,
     z: [], b: [], g: [], c: [], p: [], f: [], m: [], bm: [], ex: [], dc: [],
     w: Object.assign({}, SAVE.weapons), wt: {missile: 0, laser: 0, bomb: 0}, laserOn: 0, crateN: 0,
     shot: 0, spawn: 0, nextGate: 5, nextCrate: 9, bossI: 0, boss: null,
@@ -278,8 +280,8 @@ function spawnZombie(p, cluster) {
   const r = Math.random();
   let type = 'walker';
   const rn = S.route.run, br = S.route.bru;
-  if (S.t > 30 && r < rn) type = 'runner';
-  else if (S.t > 60 && r < rn + br + 0.07 * p) type = 'brute';
+  if ((S.t > 30 || S.stage > 0) && r < rn) type = 'runner';
+  else if ((S.t > 60 || S.stage > 1) && r < rn + br + 0.07 * p) type = 'brute';
   const baseHp = hpAt(S.q);
   const z = {type, x: cluster != null ? clamp(cluster + rnd(-.25, .25), -.92, .92) : rnd(-.92, .92),
     d: FAR + rnd(0, 8), wob: rnd(0, 6.28), flash: 0, tint: Math.random()};
@@ -308,7 +310,7 @@ function gateSide(type, p) {
 function spawnGates(p) {
   const pool = ['rate', 'dmg', 'sol', 'sol'];
   if (S.miss > MISS_MIN) pool.push('acc');
-  if (S.t > 60 && Math.random() < .14) pool.push('x2', 'x2');
+  if ((S.t > 60 || S.stage > 0) && Math.random() < .14) pool.push('x2', 'x2');
   const a = gateSide('sol', p), b = gateSide(pool[Math.floor(Math.random() * pool.length)], p);
   if (b.type === 'sol' && a.val <= 0 && b.val <= 0) b.val = Math.round(2 + 3 * p);
   S.g.push({d: FAR, sides: Math.random() < .5 ? [a, b] : [b, a], pulse: [0, 0]});
@@ -342,7 +344,6 @@ function escBlocked() {
   const c = ESC.clear, c2 = c + ESC.pairGap;
   if (S.g.some(g => g.d > FAR - c) || S.nextGate - S.t < c2 / ADV) return true;
   if (S.wall && S.wall.d > FAR - c) return true;
-  if (S.lockI < LOCKS.length && LOCKS[S.lockI] * S.L - FAR - S.scroll < c2) return true;
   return S.o.some(o => o.k === 'log' && o.d > FAR - c);
 }
 // vrai si une bûche ou un train lancés maintenant se mêleraient à un escarpement
@@ -429,7 +430,8 @@ function hurt(z, dmg) {
 function step(dt) {
   if (S.over) return;
   S.t += dt; S.scroll += ADV * dt;
-  const q = S.q = S.scroll / QREF, p = Math.min(1, q);
+  S.ql = S.scroll / QREF;
+  const q = S.q = (S.stage + Math.min(1, S.scroll / S.L)) / STAGES * 1.5, p = Math.min(1, q);   // q : avancée sur toute la route (0 à 1,5)
   if (S.storm) stepStorm(dt);
 
   // déplacement
@@ -446,12 +448,17 @@ function step(dt) {
 
   // boss au programme
   if (S.bossI < S.bosses.length && S.scroll >= S.bosses[S.bossI].dist) spawnBoss(S.bosses[S.bossI++]);
+  // arrivée : une étape sans boss se gagne en passant l'arche ; une étape à boss, en l'éteignant
+  if (!S.bosses.length) {
+    if (!S.fin && S.scroll >= S.L - FAR) S.fin = {d: FAR};
+    if (S.fin) { S.fin.d -= ADV * dt; if (S.fin.d <= S.y) { end('win'); return; } }
+  }
 
   // horde : une vague plus dense toutes les 30 s
-  const inHorde = S.t > 20 && S.t % 30 > 23;
+  const inHorde = S.stage > 0 && S.t > 20 && S.t % 30 > 23;
   if (inHorde && !S.hordeOn && !S.boss) S.banner = {text: 'La forêt charge !', sub: '', t: 1.4};
   S.hordeOn = inHorde;
-  let rate = (TUNE.spA + TUNE.spB * Math.min(1.25, q)) * (inHorde ? 2.2 : 1);
+  let rate = (TUNE.spA + TUNE.spB * Math.min(1.25, S.ql + TUNE.spK * S.stage)) * (inHorde ? 2.2 : 1);
   if (S.boss) rate *= S.boss.def.final ? .55 : .7;
   S.spawn += rate * dt;
   if (S.spawn >= 1) {
@@ -609,7 +616,6 @@ function step(dt) {
   if (S.freeze > 0) S.freeze -= dt;
   if (S.magnet > 0) S.magnet -= dt;
   // verrous : sans la clé de la route, la partie s'arrête là
-  if (S.lockI < LOCKS.length && S.scroll >= LOCKS[S.lockI] * S.L - FAR) { S.wall = {d: FAR, lvl: S.lockI + 1}; S.lockI++; }
   if (S.wall) {
     S.wall.d -= ADV * dt;
     if (S.wall.d <= S.y + 1.5) {
@@ -1188,6 +1194,15 @@ function drawWeapons() {
   ctx.globalAlpha = 1;
 }
 
+function drawFinish(f) {
+  const s = sc(f.d), x0 = px(-1.1, s), x1 = px(1.1, s), Y = py(s), h = half * .66 * s, w = Math.max(2, 10 * s), n = 12;
+  for (let i = 0; i < n; i++) { ctx.fillStyle = i % 2 ? '#fff6df' : '#1c3a47'; ctx.fillRect(x0 + (x1 - x0) * i / n, Y - 3 * s, (x1 - x0) / n + 1, Math.max(2, 6 * s)); }
+  for (const X of [x0, x1]) { ctx.fillStyle = '#fff6df'; ctx.fillRect(X - w / 2, Y - h, w, h); ctx.fillStyle = '#c84d60'; for (let i = 0; i < 6; i += 2) ctx.fillRect(X - w / 2, Y - h * (i + 1) / 6, w, h / 6); }
+  ctx.fillStyle = '#0c2a36'; ctx.strokeStyle = '#ffe0a0'; ctx.lineWidth = Math.max(1, 2.5 * s);
+  rr(ctx, x0 - w, Y - h * 1.3, x1 - x0 + 2 * w, h * .32, 5 * s); ctx.fill(); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.fillStyle = '#ffe0a0'; ctx.font = `700 ${Math.max(8, h * .2)}px ${FB}`;
+  ctx.fillText('ARRIVÉE · ÉTAPE ' + (S.stage + 1), (x0 + x1) / 2, Y - h * 1.07);
+}
 function draw() {
   MotionFX.update();
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -1209,11 +1224,12 @@ function draw() {
     for (const q of S.dc) items.push([q.d, 3, q]);
     for (const it of S.r) items.push([it.d, 5, it]);
     if (S.wall) items.push([S.wall.d, 6, S.wall]);
+    if (S.fin) items.push([S.fin.d, 7, S.fin]);
     items.sort((a, b) => b[0] - a[0]);
     let squadDone = false;
     for (const it of items) {
       if (!squadDone && it[0] < S.y) { drawBullets(); drawSquad(); squadDone = true; }
-      if (it[1] === 0) drawGate(it[2]); else if (it[1] === 1) drawCrate(it[2]); else if (it[1] === 2) drawZombie(it[2]); else if (it[1] === 4) drawObstacle(it[2]); else if (it[1] === 5) drawPickup(it[2]); else if (it[1] === 6) drawWall(it[2]); else { it[2].z.d = it[2].d; ctx.globalAlpha = 1 - it[2].t / 1.4; drawZombie(it[2].z, true); ctx.globalAlpha = 1; }
+      if (it[1] === 7) drawFinish(it[2]); else if (it[1] === 0) drawGate(it[2]); else if (it[1] === 1) drawCrate(it[2]); else if (it[1] === 2) drawZombie(it[2]); else if (it[1] === 4) drawObstacle(it[2]); else if (it[1] === 5) drawPickup(it[2]); else if (it[1] === 6) drawWall(it[2]); else { it[2].z.d = it[2].d; ctx.globalAlpha = 1 - it[2].t / 1.4; drawZombie(it[2].z, true); ctx.globalAlpha = 1; }
     }
     if (!squadDone) { drawBullets(); drawSquad(); }
     drawWeapons();
@@ -1262,31 +1278,32 @@ function hud() {
   $('vK').textContent = Math.round(S.xp);
   const pct = Math.min(1, S.scroll / S.L);
   $('fill').style.width = pct * 100 + '%';
-  $('time').textContent = Math.floor(pct * 100) + ' %  ' + fmt(S.t);
+  $('time').textContent = 'Étape ' + (S.stage + 1) + ' · ' + Math.floor(pct * 100) + ' %';
   const arms = RES[S.route.res].n + ' ' + S.got + '   Ratés ' + Math.round(S.miss * 100) + ' %   ' + Object.keys(WEAPON).filter(k => S.w[k]).map(k => WEAPON[k].split(' ')[0] + ' ' + '\u25cf'.repeat(S.w[k]) + '\u25cb'.repeat(3 - S.w[k])).join('   ');
   if ($('arms').textContent !== arms) $('arms').textContent = arms;
   $('boss').classList.toggle('on', !!S.boss);
   if (S.boss) { $('bossName').textContent = S.boss.def.name; $('bossFill').style.width = Math.max(0, S.boss.hp / S.boss.max * 100) + '%'; }
 }
-function start(routeId) {
+function start(routeId, stage) {
   const route = ROUTES.find(r => r.id === routeId) || ROUTES[0];
+  if (stage == null) stage = Math.min(SAVE.stage[route.id], STAGES - 1);
+  if (!stageOpen(route, stage)) { showMeta(); return; }
   document.querySelectorAll('.mg').forEach(e => e.remove());
-  newGame(route); mode = 'play'; last = 0; document.body.dataset.mode = mode; document.body.dataset.route = route.id;
+  newGame(route, stage); mode = 'play'; last = 0; document.body.dataset.mode = mode; document.body.dataset.route = route.id;
   $('menu').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = false; $('bJump').hidden = false; $('slots').hidden = false;
-  $('routeLabel').textContent = route.name;
+  $('routeLabel').textContent = route.name + ' · étape ' + (stage + 1);
   $('terrainLabel').textContent = ({bois:'Bûches à sauter',village:'Train et tempête',lac:'Glisse et trous d’eau',mont:'Escarpements à sauter'})[route.id];
   // repères de la barre : record, verrous, boss
   $('bar').querySelectorAll('.mk').forEach(e => e.remove());
   const mark = (f, cls) => { const m = document.createElement('span'); m.className = 'mk ' + cls; m.style.left = f * 100 + '%'; $('bar').appendChild(m); };
-  LOCKS.forEach((f, i) => mark(f, SAVE.keys[route.key] > i ? 'ok' : ''));
-  if (SAVE.best[route.id]) mark(SAVE.best[route.id], 'rec');
+  if (S.bosses.length) mark(S.bosses[0].dist / S.L, '');
   renderSlots(); audioInit();
 }
 function setPause(on) {
   if (mode !== 'play' && mode !== 'pause') return;
   mode = on ? 'pause' : 'play'; last = 0; $('pause').hidden = !on; document.body.dataset.mode = mode;
 }
-$('bAgain').onclick = () => start(S.route.id);
+$('bAgain').onclick = () => start(S.route.id, S.over.next);
 $('bMap').onclick = () => showMeta();
 $('bPause').onclick = () => setPause(true); $('bResume').onclick = () => setPause(false);
 $('bSound').onclick = () => { muted = !muted; $('bSound').setAttribute('aria-pressed', String(!muted)); $('bSound').style.opacity = muted ? .5 : 1; };
@@ -1355,7 +1372,9 @@ function sfx(k) {
 
 /* ---------- progression : données ---------- */
 const RES = {bois: {n: 'Bûches', c: '#d99a55'}, cristal: {n: 'Cristaux', c: '#6fd3ff'}, ruban: {n: 'Rubans', c: '#ff8aa3'}, etoile: {n: 'Étoiles', c: '#ffd23f'}};
-const LOCKS = [.4, .75];   // position des deux verrous, en fraction de la route
+const LOCKS = [2 / STAGES, 4 / STAGES];   // où les clés sont exigées, en fraction de la route (pour la carte)
+// une étape est jouable si la précédente est franchie et si la clé de la route est au niveau voulu
+const stageOpen = (rt, k) => k <= SAVE.stage[rt.id] && k < STAGES && SAVE.keys[rt.key] >= STAGE_LOCK[k];
 const ROUTES = [
   {id: 'bois', name: 'Bois aux bûches', res: 'bois', key: 'hache', mul: 1, run: .12, bru: .04, logP: .8, txt: 'La plus douce. Beaucoup de bûches en travers du chemin.'},
   {id: 'village', name: 'Rue du village', res: 'ruban', key: 'cle', mul: 1.15, run: .18, bru: .05, logP: .25, terrain: 'tempete', txt: 'Le petit train y passe sans arrêt, et la tempête s\u2019y lève par rafales : on n\u2019y voit plus le bout de la rue.'},
@@ -1378,12 +1397,14 @@ const SAVE_KEY = 'nuit-sapins-aventure-v1';
 function freshSave() {
   return {v: 1, lvl: 1, xp: 0, pts: 0, txp: 0, runs: 0, res: {bois: 0, cristal: 0, ruban: 0, etoile: 0}, gear: {force: 0, cadence: 0, precision: 0, troupe: 0},
     weapons: {missile: 0, laser: 0, bomb: 0}, keys: {hache: 0, cle: 0, patins: 0, piolet: 0}, talents: {endurance: 0, oeil: 0, sacoche: 0, glaneur: 0, erudit: 0, ressort: 0},
-    use: {boule: 0, missile: 0, laser: 0, bomb: 0, esquive: 0, collecte: 0}, best: {}, done: {}};
+    use: {boule: 0, missile: 0, laser: 0, bomb: 0, esquive: 0, collecte: 0}, best: {}, done: {},
+    stage: {bois: 0, village: 0, lac: 0, mont: 0}};   // stage : nombre d'étapes franchies par route
 }
 let SAVE = freshSave();
 function mergeSave(o) {
   const f = freshSave(); if (!o || o.v !== 1) return f;
   for (const k in f) { if (f[k] && typeof f[k] === 'object') Object.assign(f[k], o[k] || {}); else if (typeof o[k] === 'number') f[k] = o[k]; }
+  if (!o.stage) { f.best = {}; f.done = {}; }   // sauvegarde d'avant les étapes : la distance d'alors ne veut plus rien dire
   return f;
 }
 const levelNeed = l => Math.round(150 * Math.pow(l, 1.8));
@@ -1399,7 +1420,7 @@ function costOf(kind, id) {
   const l = SAVE[kind][id];
   if (kind === 'gear') return l >= 12 ? null : {res: GEAR[id].cost, n: Math.round(10 * Math.pow(1.6, l))};
   if (kind === 'weapons') return l >= 3 ? null : {res: ARMS[id].cost, n: [80, 200, 500][l]};
-  return l >= 2 ? null : {res: KEYS[id].cost, n: [60, 250][l]};
+  return l >= 2 ? null : {res: KEYS[id].cost, n: [40, 120][l]};
 }
 const canPay = c => c && c.res.every(r => SAVE.res[r] >= c.n);
 
@@ -1430,33 +1451,40 @@ async function cloudSave() {
 
 /* ---------- fin de partie : ce qu'on rapporte ---------- */
 function settle(why) {
-  const s = SAVE, t = s.talents, rt = S.route, pct = Math.min(1, S.scroll / S.L);
-  const xp = Math.round((S.xp + S.scroll / 20 + (why === 'win' ? 500 : 0)) * (1 + .15 * t.erudit));
-  const res = Math.round(S.got * (1 + .2 * t.glaneur)) + (why === 'win' ? 50 : 0);
-  const before = {}; for (const k in MAST) before[k] = mastLevel(k);
+  const s = SAVE, t = s.talents, rt = S.route, k = S.stage, pct = Math.min(1, S.scroll / S.L), win = why === 'win';
+  const first = win && k === s.stage[rt.id];   // première fois que cette étape est franchie
+  const xp = Math.round((S.xp + S.scroll / 20 + (win ? 30 * (k + 1) : 0) + (first ? 60 * (k + 1) : 0)) * (1 + .15 * t.erudit));
+  const res = Math.round(S.got * (1 + .2 * t.glaneur)) + (first ? 10 * (k + 1) : 0);
+  const before = {}; for (const m in MAST) before[m] = mastLevel(m);
   s.res[rt.res] += res; s.txp += xp; s.xp += xp;
   let ups = 0; while (s.xp >= levelNeed(s.lvl)) { s.xp -= levelNeed(s.lvl); s.lvl++; s.pts++; ups++; }
-  for (const k in S.use) s.use[k] += Math.round(S.use[k]);
-  const rec = pct > (s.best[rt.id] || 0); if (rec) s.best[rt.id] = pct;
-  if (why === 'win') s.done[rt.id] = 1;
+  for (const m in S.use) s.use[m] += Math.round(S.use[m]);
+  if (first) s.stage[rt.id]++;
+  const prog = (k + (win ? 1 : pct)) / STAGES, rec = prog > (s.best[rt.id] || 0); if (rec) s.best[rt.id] = prog;
+  if (s.stage[rt.id] >= STAGES) s.done[rt.id] = 1;
   s.runs++;
-  const mast = Object.keys(MAST).filter(k => mastLevel(k) > before[k]).map(k => MAST[k].n + ' niv. ' + mastLevel(k));
+  const mast = Object.keys(MAST).filter(m => mastLevel(m) > before[m]).map(m => MAST[m].n + ' niv. ' + mastLevel(m));
   persist();
-  return {xp, res, ups, rec, pct, mast};
+  return {xp, res, ups, rec, pct, mast, first};
 }
 function showEnd() {
   mode = 'end'; document.body.dataset.mode = mode;
-  const o = S.over, r = o.r, rt = S.route, key = KEYS[rt.key];
-  $('endTitle').textContent = o.why === 'win' ? 'Route terminée' : o.why === 'lock' ? 'Passage barré' : 'La troupe est dispersée';
-  $('endTitle').style.color = o.why === 'win' ? COL.slicker : o.why === 'lock' ? COL.gate : COL.danger;
-  const c = costOf('keys', rt.key);
-  $('endText').textContent = o.why === 'win' ? 'Le Roi des forêts est éteint sur cette route.'
-    : o.why === 'lock' ? 'Ce verrou demande : ' + key.n + ' niv. ' + (S.lockI) + '. Elle se fabrique à l\u2019atelier avec des ' + RES[key.cost[0]].n.toLowerCase() + ' et des ' + RES[key.cost[1]].n.toLowerCase() + (c ? ' (' + c.n + ' de chaque).' : '.')
-    : r.rec ? 'Tu es allé plus loin que jamais. Dépense ce que tu rapportes, puis reprends la route.' : 'Rien n\u2019est perdu : tout ce que tu as ramassé est gardé.';
-  const rows = [['Distance', Math.round(r.pct * 100) + ' %' + (r.rec ? '  (record)' : '')], ['Expérience', '+' + r.xp], [RES[rt.res].n, '+' + r.res], ['Sapins éteints', S.kills]];
-  if (r.ups) rows.splice(2, 0, ['Niveau', SAVE.lvl + ' (+' + r.ups + ' talent' + (r.ups > 1 ? 's' : '') + ')']);
+  const o = S.over, r = o.r, rt = S.route, key = KEYS[rt.key], k = S.stage, win = o.why === 'win', last = k === STAGES - 1;
+  const next = win && !last ? k + 1 : k, need = STAGE_LOCK[next], locked = win && !last && SAVE.keys[rt.key] < need, c = costOf('keys', rt.key);
+  o.next = next;
+  $('endTitle').textContent = win ? (last ? 'Route terminée' : 'Étape ' + (k + 1) + ' réussie') : 'La troupe est dispersée';
+  $('endTitle').style.color = win ? COL.slicker : COL.danger;
+  $('endText').textContent = win && last ? 'Le Roi des forêts est éteint sur cette route.'
+    : locked ? 'L\u2019étape ' + (next + 1) + ' demande : ' + key.n + ' niv. ' + need + '. Elle se fabrique à l\u2019atelier avec des ' + RES[key.cost[0]].n.toLowerCase() + ' et des ' + RES[key.cost[1]].n.toLowerCase() + (c ? ' (' + c.n + ' de chaque), à ramasser sur d\u2019autres routes.' : '.')
+    : win ? (r.first ? 'L\u2019étape ' + (next + 1) + ' est ouverte.' : 'Étape déjà franchie : tu rapportes quand même ton butin.')
+    : 'Rien n\u2019est perdu : tout ce que tu as ramassé est gardé. Passe à l\u2019atelier, puis retente l\u2019étape.';
+  const rows = [['Étape', (k + 1) + ' sur ' + STAGES], ['Expérience', '+' + r.xp], [RES[rt.res].n, '+' + r.res], ['Sapins éteints', S.kills]];
+  if (!win) rows.splice(1, 0, ['Distance', Math.round(r.pct * 100) + ' %']);
+  if (r.ups) rows.push(['Niveau', SAVE.lvl + ' (+' + r.ups + ' talent' + (r.ups > 1 ? 's' : '') + ')']);
   $('endTally').innerHTML = rows.map(x => '<span>' + x[0] + '</span><b>' + x[1] + '</b>').join('');
   $('endMast').textContent = r.mast.length ? 'Maîtrise gagnée : ' + r.mast.join(', ') : '';
+  $('bAgain').textContent = win ? 'Étape suivante' : 'Réessayer l\u2019étape';
+  $('bAgain').style.display = (win && last) || locked ? 'none' : '';
   $('end').hidden = false; $('hud').hidden = true; $('bJump').hidden = true; $('slots').hidden = true;
 }
 
@@ -1503,7 +1531,7 @@ $('slots').addEventListener('pointerdown', e => {
 const ico = k => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-' + k + '"/></svg>';
 const pips = (l, max) => '<span class="pips">' + '\u25cf'.repeat(l) + '\u25cb'.repeat(Math.max(0, max - l)) + '</span>';
 const MAPP = {hub: [200, 296], bois: [[62, 206], [80, 300]], village: [[120, 70], [100, 210]], lac: [[280, 70], [300, 210]], mont: [[338, 206], [320, 300]]};
-let selRoute = 'bois', tab = 'carte';
+let selRoute = 'bois', selStage = null, tab = 'carte';   // selStage nul : l'étape à franchir
 function buyBtn(kind, id) {
   const c=costOf(kind,id);
   if(!c)return '<button class="buy" type="button" disabled>Maximum</button>';
@@ -1523,23 +1551,24 @@ function renderMeta() {
   if (tab === 'carte') renderMap(); else if (tab === 'chef') renderChef(); else renderAtelier();
 }
 function showMeta() {
-  mode = 'menu'; S = null; document.body.dataset.mode = mode;
+  mode = 'menu'; S = null; selStage = null; document.body.dataset.mode = mode;
   document.querySelectorAll('.mg').forEach(e => e.remove());
   $('end').hidden = true; $('hud').hidden = true; $('bJump').hidden = true; $('slots').hidden = true; $('pause').hidden = true; $('menu').hidden = false;
   renderMeta();
 }
 let resetArmed = false;
 $('menu').addEventListener('click', e => {
-  const t = e.target.closest('[data-tab],[data-route],[data-buy],[data-talent],#bGo,#bReset'); if (!t) return;
+  const t = e.target.closest('[data-tab],[data-route],[data-stage],[data-buy],[data-talent],#bGo,#bReset'); if (!t) return;
   if (t.dataset.tab) { tab = t.dataset.tab; $('menu').scrollTop = 0; }
-  else if (t.dataset.route) selRoute = t.dataset.route;
-  else if (t.id === 'bGo') { start(selRoute); return; }
+  else if (t.dataset.route) { selRoute = t.dataset.route; selStage = null; }
+  else if (t.dataset.stage) { if (t.disabled) return; selStage = Number(t.dataset.stage); }
+  else if (t.id === 'bGo') { if (!t.disabled) start(selRoute, selStage); return; }
   else if (t.dataset.buy) { const [kind, id] = t.dataset.buy.split(':'), c = costOf(kind, id); if (!canPay(c)) return; for (const r of c.res) SAVE.res[r] -= c.n; SAVE[kind][id]++; persist(); sfx('up'); }
   else if (t.dataset.talent) { const k = t.dataset.talent; if (SAVE.pts < 1 || SAVE.talents[k] >= TALENTS[k].max) return; SAVE.pts--; SAVE.talents[k]++; persist(); sfx('up'); }
   else if (t.id === 'bReset') { if (!resetArmed) { resetArmed = true; t.textContent = 'Tout effacer ? Touche encore pour confirmer'; return; } SAVE = freshSave(); persist(); }
   resetArmed = false; renderMeta();
 });
-$('menu').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.dest')) { e.preventDefault(); selRoute = e.target.closest('.dest').dataset.route; renderMeta(); } });
+$('menu').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.dest')) { e.preventDefault(); selRoute = e.target.closest('.dest').dataset.route; selStage = null; renderMeta(); } });
 
 /* ---------- boucle ---------- */
 let last = 0;
@@ -1562,7 +1591,7 @@ function boot(saved) {
   showMeta(); cloudInit();
   requestAnimationFrame(frame);
 }
-window.__game = {jump, TUNE, get S() { return S; }, get SAVE() { return SAVE; }, set SAVE(v) { SAVE = mergeSave(v); }, step, start, squadR, grab, useGadget, stats, mastLevel, freshSave};
+window.__game = {jump, TUNE, get S() { return S; }, get SAVE() { return SAVE; }, set SAVE(v) { SAVE = mergeSave(v); }, step, start, squadR, grab, useGadget, stats, mastLevel, freshSave, stageOpen, STAGES, STAGE_LOCK};
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 </script>
 </body>

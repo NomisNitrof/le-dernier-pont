@@ -40,14 +40,16 @@ function renderMap(){
     });
   });
   $('lockMarks').innerHTML=marks;
-  const r=ROUTES.find(x=>x.id===selRoute),e=EXPEDITION[r.id],best=Math.round((SAVE.best[r.id]||0)*100),key=KEYS[r.key],kl=SAVE.keys[r.key];
+  const r=ROUTES.find(x=>x.id===selRoute),e=EXPEDITION[r.id],best=Math.round((SAVE.best[r.id]||0)*100),key=KEYS[r.key],kl=SAVE.keys[r.key],done=SAVE.stage[r.id],cur=selStage==null?Math.min(done,STAGES-1):Math.min(selStage,done,STAGES-1),need=STAGE_LOCK[cur],locked=kl<need;
   $('routeCard').style.setProperty('--route-color',e.color);
   $('routeCard').innerHTML=`<div class="route-eyebrow">Expédition ${e.number}<span>${e.difficulty}</span></div><h3>${r.name}</h3><p>${r.txt}</p>`
     +`<div class="resource-reward">${ico(r.res)}<div><small>Ressource de la région</small><b>${RES[r.res].n}</b></div></div>`
-    +`<div class="route-progress">Meilleure exploration <b>${best} %</b></div><div class="route-progress-track"><span style="width:${clamp(best,0,100)}%"></span></div>`
-    +`<div class="route-locks">${LOCKS.map((f,i)=>`<div class="route-lock ${kl>i?'open':''}"><b>${Math.round(f*100)} % · ${kl>i?'Ouvert':'Verrouillé'}</b>${key.n} · niv. ${i+1}</div>`).join('')}</div>`
+    +`<div class="route-progress">Étapes franchies <b>${Math.min(done,STAGES)} sur ${STAGES}</b></div>`
+    +`<div class="stage-row" role="group" aria-label="Choisir une étape">${Array.from({length:STAGES},(_,i)=>`<button type="button" class="stage-chip${i<done?' done':''}${i===cur?' on':''}${STAGE_BOSS[i]?' boss':''}" data-stage="${i}" ${i>done?'disabled':''} aria-pressed="${i===cur}" aria-label="Étape ${i+1}${STAGE_BOSS[i]?', boss':''}${i<done?', franchie':i>done?', pas encore ouverte':''}">${i+1}</button>`).join('')}</div>`
+    +(locked?`<div class="route-lock"><b>Étape ${cur+1} · Verrouillée</b>${key.n} niv. ${need} : à fabriquer à l’atelier avec des ${RES[key.cost[0]].n.toLowerCase()} et des ${RES[key.cost[1]].n.toLowerCase()}</div>`
+      :`<div class="route-lock open"><b>Étape ${cur+1}${STAGE_BOSS[cur]?' · Boss':''}</b>${cur<done?'Déjà franchie : à rejouer pour du butin':'Environ une minute et demie'}</div>`)
     +`<p class="dim">${SAVE.runs===0?'Chaque essai rapporte de l’expérience et des ressources. Reviens à l’atelier pour aller plus loin.':'Tes ressources et ton expérience sont gardées, même si la troupe est dispersée.'}</p>`
-    +`<button class="big" type="button" id="bGo">${e.verb} &nbsp; →</button>`;
+    +`<button class="big" type="button" id="bGo" ${locked?'disabled':''}>${locked?'Clé manquante':e.verb+' · étape '+(cur+1)+' &nbsp; →'}</button>`;
 }
 function itemMark(text){
   const paths={

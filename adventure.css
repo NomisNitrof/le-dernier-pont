@@ -116,3 +116,11 @@ body[data-route="lac"] #sSquad{border-top-color:#9df1ff}body[data-route="mont"] 
   #hud #arms{font-size:12px}
 }
 @media(max-width:350px){.resource-chip .ic{width:16px;height:16px}.resource-chip{gap:4px}.resource-chip small{font-size:8px}.item-mark{width:27px;height:30px}.rowi{gap:8px}.buy{font-size:11px;padding:8px;min-width:58px}#hud .stat{padding:5px}.route-context>span{font-size:13px}}
+.stage-row{display:flex;gap:6px}
+.stage-chip{flex:1;min-width:0;height:42px;border-radius:6px;border:1px solid #b8ddd544;background:#061a2777;color:#cfe3e2;font:700 16px var(--body);cursor:pointer;padding:0}
+.stage-chip.done{background:#41695788;border-color:#b0e5c6aa;color:#d9f6e6}
+.stage-chip.boss{border-width:2px;border-style:double;border-color:#e9ba7e}
+.stage-chip.on{outline:2px solid var(--route-color,#e8bd77);outline-offset:2px;color:#fff0cd}
+.stage-chip:disabled{opacity:.38;cursor:default}
+.stage-chip:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#routeCard .big:disabled{filter:grayscale(.8) brightness(.7);cursor:default}
