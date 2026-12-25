@@ -14,6 +14,21 @@ routePanorama.onload = () => {
 };
 if (SKIN.routePanoramas) routePanorama.src = SKIN.routePanoramas;
 function getAdventureBackdrop(){return S ? routeBackdrops[S.route.id] || null : null;}
+const THREAT_MARKS = {
+  mini:{color:'#b2e8d3',path:'M-4-1a1 1 0 1 0 2 0 1 1 0 0 0-2 0M2-1a1 1 0 1 0 2 0 1 1 0 0 0-2 0M-1 3a1 1 0 1 0 2 0 1 1 0 0 0-2 0'},
+  explosif:{color:'#ffb29a',path:'M0-5 1-2 4-4 3-1 6 0 3 1 4 4 1 3 0 6-1 3-4 4-3 1-6 0-3-1-4-4-1-2Z'},
+  lanceur:{color:'#ffdc9c',path:'M-5 4 4-4M-1-4H4V1M-5 0v4h4'},
+  blinde:{color:'#c4e5f5',path:'M0-5 4-3V1Q4 4 0 6-4 4-4 1V-3ZM-2 0 0 2 3-1'}
+};
+for(const mark of Object.values(THREAT_MARKS))mark.shape=new Path2D(mark.path);
+function drawThreatMark(z,X,Y,u){
+  const style=THREAT_MARKS[z.type];if(!style||u<20)return;
+  const r=Math.max(5,u*.12),bx=X+u*.4,by=Y-u*1.02;
+  ctx.save();ctx.translate(bx,by);ctx.scale(r/8,r/8);
+  ctx.fillStyle='#06202de8';ctx.strokeStyle=style.color;ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(0,0,8,0,7);ctx.fill();ctx.stroke();
+  ctx.lineWidth=1.15;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke(style.shape);ctx.restore();
+}
 function renderMap(){
   let h='<svg id="mapSvg" viewBox="0 0 400 340" role="group" aria-label="Carte des quatre régions">'
     +'<defs><linearGradient id="mapShade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#061d2b" stop-opacity=".08"/><stop offset="1" stop-color="#061d2b" stop-opacity=".4"/></linearGradient><radialGradient id="nodeFill"><stop stop-color="#234b54"/><stop offset="1" stop-color="#071c2a"/></radialGradient></defs>'
@@ -45,7 +60,7 @@ function renderMap(){
   $('routeCard').innerHTML=`<div class="route-eyebrow">Expédition ${e.number}<span>${e.difficulty}</span></div><h3>${r.name}</h3><p>${r.txt}</p>`
     +`<div class="resource-reward">${ico(r.res)}<div><small>Ressource de la région</small><b>${RES[r.res].n}</b></div></div>`
     +`<div class="route-progress">Étapes franchies <b>${Math.min(done,STAGES)} sur ${STAGES}</b></div>`
-    +`<div class="stage-row" role="group" aria-label="Choisir une étape">${Array.from({length:STAGES},(_,i)=>`<button type="button" class="stage-chip${i<done?' done':''}${i===cur?' on':''}${STAGE_BOSS[i]?' boss':''}" data-stage="${i}" ${i>done?'disabled':''} aria-pressed="${i===cur}" aria-label="Étape ${i+1}${STAGE_BOSS[i]?', boss':''}${i<done?', franchie':i>done?', pas encore ouverte':''}">${i+1}</button>`).join('')}</div>`
+    +`<div class="stage-row" role="group" aria-label="Choisir une étape">${Array.from({length:STAGES},(_,i)=>`<button type="button" class="stage-chip${i<done?' done':''}${i===cur?' on':''}${STAGE_BOSS[i]?' boss':''}" data-stage="${i}" ${i>done?'disabled':''} aria-pressed="${i===cur}" aria-label="Étape ${i+1}${STAGE_BOSS[i]?', boss':''}${i<done?', franchie':i>done?', pas encore ouverte':''}"><b>${i+1}</b><small>${i<done?'✓ Fait':STAGE_BOSS[i]?'◇ Boss':i===cur?'Choisie':i>done?'À venir':'Ouverte'}</small></button>`).join('')}</div>`
     +(locked?`<div class="route-lock"><b>Étape ${cur+1} · Verrouillée</b>${key.n} niv. ${need} : à fabriquer à l’atelier avec des ${RES[key.cost[0]].n.toLowerCase()} et des ${RES[key.cost[1]].n.toLowerCase()}</div>`
       :`<div class="route-lock open"><b>Étape ${cur+1}${STAGE_BOSS[cur]?' · Boss':''}</b>${cur<done?'Déjà franchie : à rejouer pour du butin':'Environ une minute et demie'}</div>`)
     +`<p class="dim">${SAVE.runs===0?'Chaque essai rapporte de l’expérience et des ressources. Reviens à l’atelier pour aller plus loin.':'Tes ressources et ton expérience sont gardées, même si la troupe est dispersée.'}</p>`

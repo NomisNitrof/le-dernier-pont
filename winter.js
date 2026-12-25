@@ -1,9 +1,10 @@
 /* La Nuit des sapins — décor et sprites. Simulation d'origine conservée. */
-const winterPanorama = new Image(); winterPanorama.src = SKIN.panorama;
+const WINTER_SKIN = typeof SKIN === 'undefined' ? {panorama:'assets/winter-village.png',atlas:'assets/elves-firs.png',cuts:[0,.235,.472,.679,1]} : SKIN;
+const winterPanorama = new Image(); winterPanorama.src = WINTER_SKIN.panorama;
 const winterAtlas = new Image();
 const winterNoise = n => { const x = Math.sin(n * 127.1 + 41.7) * 43758.5453; return x - Math.floor(x); };
 winterAtlas.onload = () => {
-  const cuts = SKIN.cuts;
+  const cuts = WINTER_SKIN.cuts;
   function frames(column, off = false, tint = 0) {
     return [0, 1, 2, 3].map(f => mk(120, 150, 2, g => {
       g.save(); g.translate(60, 142); g.rotate(SWAY[f] * .003);
@@ -16,7 +17,7 @@ winterAtlas.onload = () => {
   SPR.soldier = frames(0); SPR.walker = [tree(1), tree(1, 15), tree(1, -12)];
   SPR.runner = [tree(2)]; SPR.brute = [tree(3)]; SPR.boss = [tree(3), tree(3, 22), tree(3, -14)];
 };
-winterAtlas.src = SKIN.atlas;
+winterAtlas.src = WINTER_SKIN.atlas;
 
 function winterLine(x0, y0, x1, y1, color, width) {
   ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
