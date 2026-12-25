@@ -242,7 +242,7 @@ function newGame(route, stage) {
   S = {route, L, stage, ql: 0, M: stage ? route.mul * Math.pow(TUNE.stg, stage) : TUNE.s0 * (1 + (route.mul - 1) * .4), fin: null, q: stage / STAGES * 1.5, xp: 0, got: 0, use: {boule: 0, missile: 0, laser: 0, bomb: 0, esquive: 0, collecte: 0},
     r: [], mg: [], slots: [], maxSlots: st.slots, shield: 0, freeze: 0, magnet: 0, nextRes: 30, nextMg: 8, wall: null, lockI: 0,
     jumpT: JUMP + .12 * SAVE.talents.ressort, reach: .1 + .015 * mastLevel('collecte'),
-    wm: {missile: 1 + .1 * mastLevel('missile'), laser: 1 + .1 * mastLevel('laser'), bomb: 1 + .1 * mastLevel('bomb')},
+    wm: {missile: ARM0 + .1 * mastLevel('missile'), laser: 1 + .1 * mastLevel('laser'), bomb: ARM0 + .1 * mastLevel('bomb')},
     bosses: bd ? [Object.assign({dist: .8 * L}, bd)] : [],
     t: 0, n: st.n, rate: st.rate, dmg: st.dmg, y: 0, ty: 0, jump: 0, o: [], ep: [], seen: {}, nextObs: stage ? 12 : 30, miss: st.miss, thrown: 0, missed: 0, x: 0, tx: 0, kills: 0, lost: 0,
     z: [], b: [], g: [], c: [], p: [], f: [], m: [], bm: [], ex: [], dc: [],
@@ -432,7 +432,7 @@ function explode(x, d, rx, rd, dmg, snd) {
 }
 function applyBonus(kind, x, d, p) {
   if (WEAPON[kind]) { S.w[kind] = Math.min(3,S.w[kind]+1); S.wt[kind] = .3; floater(WEAPON[kind] + ' niv. ' + S.w[kind], x, d, '#9fe8ff'); sfx('up'); }
-  if (kind === 'rate') { S.rate = Math.min(6, S.rate * 1.08); floater('Cadence +8 %', x, d, COL.gate); sfx('up'); }
+  if (kind === 'rate') { S.rate = Math.min(8.5, S.rate * 1.08); floater('Cadence +8 %', x, d, COL.gate); sfx('up'); }
   if (kind === 'dmg') { S.dmg += .2; floater('Force +0,2', x, d, COL.gate); sfx('up'); }
   if (kind === 'sol') addSoldiers(Math.round(3 + 3 * p), x, d);
   if (kind === 'acc') { S.miss = Math.max(MISS_MIN, S.miss - .05); floater('Précision +5 %', x, d, COL.gate); sfx('up'); }
@@ -1484,9 +1484,10 @@ const levelNeed = l => Math.round(150 * Math.pow(l, 1.8));
 // maîtrise : niveau tiré du nombre total d'utilisations, de plus en plus long à gagner
 const mastLevel = k => Math.min(10, Math.floor(Math.pow(SAVE.use[k] / MAST[k].base, 1 / 1.8)));
 const mastNeed = (k, l) => MAST[k].base * Math.pow(l, 1.8);
+const RATE0 = 3.5, ARM0 = 1.25;   // cadence de départ (boules/s par lutin) et force de base des armes spéciales : relevées avec la foule
 function stats() {
   const g = SAVE.gear;
-  return {dmg: (1 + .2 * g.force) * (1 + .05 * (SAVE.lvl - 1)) * (1 + .03 * mastLevel('boule')), rate: 2.5 * (1 + .08 * g.cadence),
+  return {dmg: (1 + .2 * g.force) * (1 + .05 * (SAVE.lvl - 1)) * (1 + .03 * mastLevel('boule')), rate: RATE0 * (1 + .08 * g.cadence),
     miss: Math.max(MISS_MIN, MISS0 - .03 * g.precision), n: 8 + 2 * g.troupe, slots: 1 + SAVE.talents.sacoche};
 }
 function costOf(kind, id) {
