@@ -145,7 +145,22 @@ Quatre monstres s'ajoutent au marcheur, au coureur et au costaud. Chacun arrive 
 | Lanceur | 4 | s'arrête à distance et tire là où se trouve la troupe ; le tir s'esquive |
 | Blindé | 5 | les tirs ordinaires ne lui font que 20 % ; les armes spéciales, tout |
 
-Les dessins sont provisoires : un sprite existant et un signe distinctif (`ZLOOK`, `drawZombie`). Les noms par habillage sont dans `TXT.mon`.
+Les types réutilisent un sprite de base (`ZLOOK`) et possèdent un pictogramme distinctif,
+avec une charge visible pour le lanceur, un halo pour l'explosif et un bouclier facetté
+pour le blindé (`drawZombie`, `drawThreatMark`). Les noms par habillage sont dans `TXT.mon`.
+
+## Icône et affichage mobile
+
+L'icône originale de l'application est dans `assets/icons/` : formats 32, 64, 180,
+192, 512 et 1024 pixels, favicon et variante Android maskable. Le manifeste
+`manifest.webmanifest` et les liens `apple-touch-icon` sont reliés au jeu. Fichiers,
+prompts et détails de mise en ligne : [ICON.md](assets/icons/ICON.md).
+
+Les six étapes affichent leur état et les boss explicitement. Les deux habillages
+partagent les mêmes commandes et sauvegardes. Vérification spécifique :
+`node verify-mobile.cjs` (tailles d'icônes, manifeste, étapes et monstres, 320/390 px,
+Noël et zombies, réduction du mouvement). `python scripts/export-icons.py` permet
+de réexporter les formats à partir des deux illustrations originales avec Pillow.
 
 ## Mesure anonyme
 
@@ -153,3 +168,4 @@ Le site public envoie trois événements à une base Supabase (projet `le-dernie
 
 - `mesure.js` : l'envoi. Rien n'est envoyé hors du site public, ni si le joueur a choisi « Ne pas compter mes parties » (onglet du chef).
 - `supabase/migrations/` : la table `evenement` et la fonction `noter()`. La page n'a aucun accès direct à la table.
+

@@ -133,5 +133,32 @@ html[data-skin=zombies] .chef-portrait{background-image:url('assets/survivors-in
 .buy .need b{font-weight:700}
 .buy .need.short b{color:#ff9d8a;text-decoration:underline;text-underline-offset:2px}
 .buy:not(:disabled) .need.short b{color:#a3261a}
+
+/* Étapes et prix restent lisibles sans se fier uniquement à la couleur. */
+.stage-row{gap:7px;margin:3px 0 5px}
+.stage-chip{height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:7px;background:linear-gradient(145deg,#143643,#071c2b);box-shadow:inset 0 1px #b8ddd51a}
+.stage-chip b{font:700 21px var(--body);line-height:1}
+.stage-chip small{font:700 9px var(--body);line-height:1.2;letter-spacing:.02em;color:#a5c6cb;white-space:nowrap}
+.stage-chip.done{background:linear-gradient(145deg,#355f54,#153e3e);border-color:#91c8ab88}
+.stage-chip.done small{color:#bcf0cd}
+.stage-chip.boss{border-style:solid;border-width:1px;border-top:3px solid #e9ba7e}
+.stage-chip.boss small{color:#edcba1}
+.stage-chip.on{background:linear-gradient(145deg,#ffe4a4,#d6af60);border-color:#ffe8b7;outline:0;box-shadow:0 0 0 2px #071c30,0 0 0 3px #f0d19666;color:#15323c}
+.stage-chip.on small{color:#35505b}
+.stage-chip:disabled{opacity:1;background:#0b243177;color:#8faeb8;border-color:#91b3ba2b;box-shadow:none}
+.stage-chip:disabled small{color:#8faeb8}
+.stage-chip.boss:disabled{border-top-color:#b9997255}
+.stage-chip:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.buy .need{font-size:12px;gap:4px}
+.buy .need b{font-size:14px;white-space:nowrap}
+.buy .need.short b{color:#ffc3b4;text-decoration:none}
+.buy:disabled .need .ic{opacity:.8}
+.edition-links{gap:6px;max-width:155px}
+button.edition-link{font:700 12px var(--body);min-height:40px;border:1px solid #bddbd333;border-radius:5px;padding:8px 10px;background:#c7e4d209;color:#c9dedc;letter-spacing:.02em;align-self:stretch;text-align:center}
+button.edition-link:focus-visible{outline:2px solid #ffdfa3;outline-offset:3px}
+@media(max-width:760px){.stage-chip{height:56px}.stage-chip b{font-size:20px}.stage-chip small{font-size:8px}.edition-links{max-width:105px}.adventure-masthead .edition-link{font-size:10px}.buy{flex-wrap:wrap;justify-content:center;gap:5px 8px;max-width:150px}.buy .need{font-size:11px}.buy .need b{font-size:12px}.buy .ic{width:14px;height:14px}#hud{padding-top:max(12px,env(safe-area-inset-top))}#slots,#bJump{bottom:max(16px,env(safe-area-inset-bottom))}}
+@media(max-width:350px){.stage-row{gap:5px}.stage-chip small{font-size:7.5px}.buy{max-width:108px}.buy .need{font-size:10px}.edition-links{max-width:95px}}
+
 .mesure-note{margin-top:14px;font-size:12px;line-height:1.5}
 .mesure-note .link{display:inline;padding:0;min-height:24px}
+
