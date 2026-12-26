@@ -3,11 +3,7 @@ const EXPEDITION = {
   bois:{number:'01',difficulty:'Douce',color:'#e5bb7d',verb:'Explorer les bois',symbol:'♧'},
   village:{number:'02',difficulty:'Animée',color:'#ef9fb0',verb:'Entrer au village',symbol:'⌂'},
   lac:{number:'03',difficulty:'Rapide',color:'#9bdded',verb:'Traverser le lac',symbol:'◇'},
-  mont:{number:'04',difficulty:'Exigeante',color:'#ddc7fa',verb:'Gravir le col',symbol:'✧'},
-  foret:{number:'05',difficulty:'Sombre',color:'#ff9b6b',verb:'Entrer dans la forêt',symbol:'♧'},
-  marais:{number:'06',difficulty:'Trouble',color:'#b9a2ff',verb:'Traverser le marais',symbol:'≈'},
-  mine:{number:'07',difficulty:'Glaçante',color:'#ff9b6b',verb:'Descendre à la mine',symbol:'◇'},
-  pic:{number:'08',difficulty:'Sans retour',color:'#b9a2ff',verb:'Gravir le pic',symbol:'✧'}
+  mont:{number:'04',difficulty:'Exigeante',color:'#ddc7fa',verb:'Gravir le col',symbol:'✧'}
 };
 // Atlas des panoramas : découpage seulement au rendu, sans charger trois fichiers.
 const routePanorama = new Image(), routeBackdrops = {};
@@ -34,17 +30,17 @@ function drawThreatMark(z,X,Y,u){
   ctx.lineWidth=1.15;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke(style.shape);ctx.restore();
 }
 function renderMap(){
-  if(!w2Open())selWorld=1;
-  const RT=ROUTES.filter(r=>(r.world||1)===selWorld);if(!RT.some(r=>r.id===selRoute))selRoute=RT[0].id;
-  let h='<svg id="mapSvg" class="world'+selWorld+'" viewBox="0 0 400 340" role="group" aria-label="Carte des quatre régions">'
+  if(!w2Open())selWorld='base';
+  const RT=ROUTES.filter(r=>(r.world||'base')===selWorld),art=selWorld==='base'?null:WART[selWorld]||{};if(!RT.some(r=>r.id===selRoute))selRoute=RT[0].id;
+  let h='<svg id="mapSvg" class="world-'+selWorld+'" viewBox="0 0 400 340" role="group" aria-label="Carte des quatre régions">'
     +'<defs><linearGradient id="mapShade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#061d2b" stop-opacity=".08"/><stop offset="1" stop-color="#061d2b" stop-opacity=".4"/></linearGradient><radialGradient id="nodeFill"><stop stop-color="#234b54"/><stop offset="1" stop-color="#071c2a"/></radialGradient></defs>'
-    +'<image class="map-img" href="'+SKIN.map+'" width="400" height="340" preserveAspectRatio="xMidYMid slice"'+(selWorld===2?' transform="translate(400 0) scale(-1 1)"':'')+'/><rect width="400" height="340" fill="url(#mapShade)"/>';
+    +(art?(art.map||'<rect width="400" height="340" fill="#101822"/><image class="map-img fallback" href="'+SKIN.map+'" width="400" height="340" preserveAspectRatio="xMidYMid slice"/>'):'<image class="map-img" href="'+SKIN.map+'" width="400" height="340" preserveAspectRatio="xMidYMid slice"/>')+'<rect width="400" height="340" fill="url(#mapShade)"/>';
   for(const r of RT){
     const [p,c]=MAPP[r.id],d=`M${MAPP.hub[0]} ${MAPP.hub[1]} Q${c[0]} ${c[1]} ${p[0]} ${p[1]}`,on=r.id===selRoute,best=Math.round((SAVE.best[r.id]||0)*100);
     h+=(on?`<path class="route-glow" d="${d}" fill="none" stroke="#ffd98a" stroke-width="13" stroke-linecap="round"/>`:'')+`<path d="${d}" fill="none" stroke="#03141f99" stroke-width="${on?8:6}"/><path class="route-thread ${on?'selected':'idle'}" d="${d}" fill="none" stroke="${on?'#fff1c9':'#dbecedaa'}" stroke-width="${on?3.5:2}"/>`
       +`<path class="prog" data-r="${r.id}" d="${d}" pathLength="100" fill="none" stroke="${EXPEDITION[r.id].color}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${best} 100"/>`;
   }
-  h+='<g id="lockMarks"></g><g aria-hidden="true"><circle cx="200" cy="296" r="17" fill="#102d38" stroke="#ffe2a3" stroke-width="1.5"/><path d="M190 300v-9l10-8 10 8v9z" fill="#bb5a55"/><path d="M188 291l12-10 12 10" fill="none" stroke="#fff3ce" stroke-width="2"/><text x="200" y="326" class="map-label" text-anchor="middle">'+(selWorld===2?TXT.w2.base:TXT.base)+'</text></g>';
+  h+='<g id="lockMarks"></g><g aria-hidden="true"><circle cx="200" cy="296" r="17" fill="#102d38" stroke="#ffe2a3" stroke-width="1.5"/><path d="M190 300v-9l10-8 10 8v9z" fill="#bb5a55"/><path d="M188 291l12-10 12 10" fill="none" stroke="#fff3ce" stroke-width="2"/><text x="200" y="326" class="map-label" text-anchor="middle">'+(art&&art.base||TXT.base)+'</text></g>';
   for(const r of RT){
     const p=MAPP[r.id][0],on=r.id===selRoute,best=Math.round((SAVE.best[r.id]||0)*100),col=EXPEDITION[r.id].color;
     h+=`<g class="dest" data-route="${r.id}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${r.name}, record ${best} %"><rect x="${p[0]-55}" y="${p[1]-29}" width="110" height="86" rx="5" fill="transparent"/>`
@@ -53,7 +49,12 @@ function renderMap(){
       +`<rect x="${p[0]-55}" y="${p[1]+25}" width="110" height="31" rx="4" fill="#061d2be8" stroke="${on?'#f4d7a077':'#c2dfda33'}" stroke-width=".6"/><text x="${p[0]}" y="${p[1]+38}" class="map-label" text-anchor="middle">${r.name}</text><text x="${p[0]}" y="${p[1]+51}" class="map-record" text-anchor="middle">${SAVE.stage[r.id]>=STAGES?'Route terminée':'Étape '+(SAVE.stage[r.id]+1)+' sur '+STAGES}</text></g>`;
   }
   $('mapBox').innerHTML=h+'</svg><div class="map-legend"><span><i></i>Choisis une destination</span><span><i></i>La progression est conservée</span></div>';
-  $('mapBox').insertAdjacentHTML('beforeend',w2Open()?'<button type="button" id="bWorld" class="world-switch">'+(selWorld===1?TXT.w2.name+' ›':'‹ '+TXT.w2.back)+'</button>':'<div class="world-switch locked" aria-hidden="true">'+TXT.w2.locked+' · '+ROUTES.filter(r=>!r.world&&SAVE.stage[r.id]>=STAGES).length+'/4</div>');
+  if(!w2Open())$('mapBox').insertAdjacentHTML('beforeend','<div class="world-switch locked" aria-hidden="true">'+TXT.w2.locked+' · '+ROUTES.filter(r=>!r.world&&SAVE.stage[r.id]>=STAGES).length+'/4</div>');
+  let wt=$('worldTabs');
+  if(w2Open()){
+    if(!wt){$('mapBox').insertAdjacentHTML('beforebegin','<div id="worldTabs" role="group" aria-label="Choisir un monde"></div>');wt=$('worldTabs');}
+    wt.innerHTML=['base',...Object.keys(WORLDS)].map(w=>{const done=ROUTES.filter(r=>(r.world||'base')===w).every(r=>SAVE.stage[r.id]>=STAGES);return `<button type="button" data-world="${w}" class="${w===selWorld?'on':''}" aria-pressed="${w===selWorld}">${w==='base'?'':ico(WORLDS[w].res)}<span>${TXT.worlds[w]}</span>${done?'<i>✓</i>':''}</button>`;}).join('');
+  }else if(wt)wt.remove();
   document.body.dataset.world=selWorld;
   if(w2Open()&&!SAVE.w2&&!$('w2Intro'))$('menu').insertAdjacentHTML('beforeend','<div id="w2Intro" role="dialog" aria-label="'+TXT.w2.name+'"><div><small>'+TXT.w2.name+'</small><h2>'+TXT.w2.title+'</h2><p>'+TXT.w2.text+'</p><button type="button" class="big" id="bW2Go">'+TXT.w2.go+' →</button></div></div>');
   if(SAVE.w2&&$('w2Intro'))$('w2Intro').remove();
@@ -67,7 +68,7 @@ function renderMap(){
   $('lockMarks').innerHTML=marks;
   const r=ROUTES.find(x=>x.id===selRoute),e=EXPEDITION[r.id],best=Math.round((SAVE.best[r.id]||0)*100),key=KEYS[r.key],kl=SAVE.keys[r.key],done=SAVE.stage[r.id],cur=selStage==null?Math.min(done,STAGES-1):Math.min(selStage,done,STAGES-1),need=STAGE_LOCK[cur],locked=kl<need;
   $('routeCard').style.setProperty('--route-color',e.color);
-  $('routeCard').innerHTML=`<div class="route-eyebrow">Expédition ${e.number}<span>${e.difficulty}</span></div><h3>${r.name}</h3><p>${r.txt}</p>`
+  $('routeCard').innerHTML=`<div class="route-eyebrow">${art&&art.name?art.name:'Expédition '+e.number}<span>${e.difficulty}</span></div><h3>${r.name}</h3><p>${r.txt}</p>`
     +`<div class="resource-reward">${ico(r.res)}<div><small>Ressource de la région</small><b>${RES[r.res].n}</b></div></div>`
     +`<div class="route-progress">Étapes franchies <b>${Math.min(done,STAGES)} sur ${STAGES}</b></div>`
     +`<div class="stage-row" role="group" aria-label="Choisir une étape">${Array.from({length:STAGES},(_,i)=>`<button type="button" class="stage-chip${i<done?' done':''}${i===cur?' on':''}${STAGE_BOSS[i]?' boss':''}" data-stage="${i}" ${i>done?'disabled':''} aria-pressed="${i===cur}" aria-label="Étape ${i+1}${STAGE_BOSS[i]?', boss':''}${i<done?', franchie':i>done?', pas encore ouverte':''}"><b>${i+1}</b><small>${i<done?'✓ Fait':STAGE_BOSS[i]?'◇ Boss':i===cur?'Choisie':i>done?'À venir':'Ouverte'}</small></button>`).join('')}</div>`
@@ -108,7 +109,7 @@ function renderChef(){
     h+=`<div class="rowi">${itemMark(glyph[k])}<div class="tx"><b>${t.n}</b>${pips(l,t.max)}<span>${t.fx}</span></div><button class="buy" type="button" data-talent="${k}" ${SAVE.pts>0&&l<t.max?'':'disabled'}>${l>=t.max?'Maximum':'+1 rang'}</button></div>`;
   }
   h+='</div><div class="card"><div class="section-heading"><h2>Maîtrises</h2><small>Gagnées en jouant</small></div><p class="dim">Chaque utilisation fait progresser tes compétences.</p>';
-  const mg={boule:'●',missile:'❄',laser:'≈',bomb:'◉',onde:'∿',eclair:'ϟ',egide:'∩',esquive:'↝',collecte:'✦'};
+  const mg={boule:'●',missile:'❄',laser:'≈',bomb:'◉',onde:'∿',eclair:'ϟ',egide:'∩',brasier:'♨',esquive:'↝',collecte:'✦'};
   for(const k in MAST){if(!w2Has(MAST[k]))continue;const m=MAST[k],l=mastLevel(k),a=mastNeed(k,l),b=mastNeed(k,l+1),f=l>=10?1:(SAVE.use[k]-a)/(b-a);
     h+=`<div class="rowi">${itemMark(mg[k])}<div class="tx"><b>${m.n}</b><em>niv. ${l}</em><span>${m.fx}</span><div class="mbar"><div style="width:${Math.round(clamp(f,0,1)*100)}%"></div></div></div></div>`;
   }
@@ -119,7 +120,7 @@ function renderAtelier(){
   const glyph={force:'✦',cadence:'↟',precision:'◉',troupe:'♙'};
   for(const k in GEAR)h+=`<div class="rowi">${itemMark(glyph[k])}<div class="tx"><b>${GEAR[k].n}</b><em>niv. ${SAVE.gear[k]}</em><span>${GEAR[k].fx} par niveau</span></div>${buyBtn('gear',k)}</div>`;
   h+='</div><div class="card"><div class="section-heading"><h2>Armes de départ</h2></div><p class="dim">Jusqu’à trois niveaux par arme.</p>';
-  const arms={missile:'❄',laser:'≈',bomb:'●',onde:'∿',eclair:'ϟ',egide:'∩'};
+  const arms={missile:'❄',laser:'≈',bomb:'●',onde:'∿',eclair:'ϟ',egide:'∩',brasier:'♨'};
   for(const k in ARMS)if(w2Has(ARMS[k]))h+=`<div class="rowi">${itemMark(arms[k])}<div class="tx"><b>${WEAPON[k]}</b>${pips(SAVE.weapons[k],3)}<span>${SAVE.weapons[k]?'Active dès le départ':TXT.armHint}</span></div>${buyBtn('weapons',k)}</div>`;
   h+='</div><div class="card"><div class="section-heading"><h2>Clés des régions</h2></div><p class="dim">Le niveau 1 ouvre les étapes 3 et 4, le niveau 2 les étapes 5 et 6.</p>';
   for(const k in KEYS){const r=ROUTES.find(r=>r.id===KEYS[k].route);if(r.world&&!w2Open())continue;

@@ -171,6 +171,8 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
     <symbol id="i-ruban" viewBox="0 0 24 24"><path d="M12 12 3 6V18ZM12 12 21 6V18Z" fill="#ff6b8a" stroke="#0a0e16" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="#d93a5e" stroke="#0a0e16" stroke-width="1.5"/></symbol>
     <symbol id="i-braise" viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 4-5Z" fill="#ff7a3d" stroke="#0a0e16" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 12c1 2 2.500 3 2.500 5a2.500 2.500 0 0 1-5 0c0-2 1.500-2.500 2.500-5Z" fill="#ffd27a"/></symbol>
     <symbol id="i-ombre" viewBox="0 0 24 24"><path d="M12 2 19 8 16 21 8 21 5 8Z" fill="#7a5be0" stroke="#0a0e16" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 2 12 21M5 8 19 8" stroke="#c9b8ff" stroke-width="1" fill="none"/></symbol>
+    <symbol id="i-resine" viewBox="0 0 24 24"><path d="M12 2C16 8 19 11 19 15a7 7 0 0 1-14 0C5 11 8 8 12 2Z" fill="#9bd35a" stroke="#0a0e16" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-plume" viewBox="0 0 24 24"><path d="M19 3C10 4 5 10 5 19l2 0c1-4 3-7 6-9-2 3-3 5-4 9 6-1 10-7 10-16Z" fill="#c8ccd8" stroke="#0a0e16" stroke-width="1.6" stroke-linejoin="round"/></symbol>
     <symbol id="i-etoile" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8-6.1-3.4-6.1 3.4 1.4-6.8-5.1-4.7 6.9-.8z" fill="#ffd23f" stroke="#0a0e16" stroke-width="1.5" stroke-linejoin="round"/></symbol>
   </defs></svg>
 
@@ -213,6 +215,10 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
 <script src="winter.js"></script>
 <script src="adventure.js"></script>
 <script src="zombies.js"></script>
+<script src="mondes/foret.js"></script>
+<script src="mondes/neige.js"></script>
+<script src="mondes/glace.js"></script>
+<script src="mondes/cime.js"></script>
 <script>
 'use strict';
 /* ---------- constantes de jeu ---------- */
@@ -236,9 +242,10 @@ const TXT = {tiers: ['Boules de neige', 'Boules givrées', 'Boules de glace', 'B
   storm: 'Tempête !', stormL: '\u2190 La tempête se lève, vent à gauche', stormR: 'La tempête se lève, vent à droite \u2192',
   base: 'L\u2019atelier de Noël', chefRole: 'Gardien de l\u2019atelier', chefTitle: 'Ton lutin-chef', workshop: 'L\u2019atelier des merveilles', armHint: 'À découvrir dans les cadeaux bleus',
   mon: {mini: ['Pommes de pin !', 'Un essaim de petits rapides'], explosif: ['Sapin pétard', 'Éteins-le de loin : il explose'], lanceur: ['Sapin lanceur', 'Esquive ses tirs ou vise-le d\u2019abord'], blinde: ['Sapin givré', 'Les boules glissent dessus : sors les armes']},
-  terrain: {bois: 'Bûches à sauter', village: 'Train et tempête', lac: 'Glisse et trous d\u2019eau', mont: 'Escarpements à sauter', foret: 'Souches à sauter', marais: 'Brume épaisse', mine: 'Glace noire', pic: 'Escarpements à sauter'},
-  w2: {name: 'Les Terres sombres', back: 'La vallée', base: 'Le dernier feu', locked: 'Termine les quatre routes', title: 'Au-delà du col, la nuit continue', text: 'Tu as éteint la vallée. Plus loin, les lumières n’ont jamais été allumées. De nouveaux ingrédients s’y trouvent, et de nouvelles armes t’attendent au magasin.', go: 'Y aller'}};
-const WEAPON = {missile: 'Flocons guidés', laser: 'Souffle glacé', bomb: 'Boules géantes', onde: 'Onde de givre', eclair: 'Éclair d’étoile', egide: 'Cloche de houx'};
+  terrain: {bois: 'Bûches à sauter', village: 'Train et tempête', lac: 'Glisse et trous d\u2019eau', mont: 'Escarpements à sauter'},
+  worlds: {base: 'Vallée', foret: 'Forêt', neige: 'Neige', glace: 'Glace', cime: 'Cime'},
+  w2: {name: 'Quatre mondes', locked: 'Termine les quatre routes', title: 'Chaque chemin continue', text: 'Tu as éteint la vallée. Au bout de chaque route, un monde s’ouvre : forêt, neige, glace, cime. Chacun a son ingrédient, et une arme qu’on ne fabrique qu’avec lui.', go: 'Voir les mondes'}};
+const WEAPON = {missile: 'Flocons guidés', laser: 'Souffle glacé', bomb: 'Boules géantes', egide: 'Cloche de houx', brasier: 'Brasero', onde: 'Onde de givre', eclair: 'Éclair d’étoile'};
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const $ = id => document.getElementById(id);
@@ -253,15 +260,15 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // Noirceur : de 0 (première étape du jeu) à 1 (dernière étape du second monde). Elle monte d'un cran minuscule à chaque étape,
 // pour que le jeu glisse vers le sombre sans qu'on voie la marche.
 function darkOf(route, stage) {
-  const i = ROUTES.indexOf(route) % 4, w = route.world ? 1 : 0;
-  return clamp((w ? .34 : 0) + ((stage + i * .35) / (STAGES + 1)) * (w ? .66 : .34), 0, 1);
+  if (route.world) return clamp(.34 + (route.wi * STAGES + stage) / (3 * STAGES - 1) * .66, 0, 1);
+  return (stage + ROUTES.indexOf(route) * .35) / (STAGES + 1) * .34;
 }
 function newGame(route, stage) {
   const st = stats(), L = STAGE_LEN, bd = STAGE_BOSS[stage];
-  S = {route, L, stage, ql: 0, M: route.world ? route.mul * Math.pow(TUNE.stg2, stage) : stage ? route.mul * Math.pow(TUNE.stg, stage) : TUNE.s0 * (1 + (route.mul - 1) * .4), dark: darkOf(route, stage), fin: null, q: stage / STAGES * 1.5, xp: 0, got: 0, use: {boule: 0, missile: 0, laser: 0, bomb: 0, onde: 0, eclair: 0, egide: 0, esquive: 0, collecte: 0},
+  S = {route, L, stage, ql: 0, M: route.world ? route.mul * Math.pow(TUNE.stg2, stage) : stage ? route.mul * Math.pow(TUNE.stg, stage) : TUNE.s0 * (1 + (route.mul - 1) * .4), dark: darkOf(route, stage), fin: null, q: stage / STAGES * 1.5, xp: 0, got: 0, use: {boule: 0, missile: 0, laser: 0, bomb: 0, onde: 0, eclair: 0, egide: 0, brasier: 0, esquive: 0, collecte: 0},
     r: [], mg: [], slots: [], maxSlots: st.slots, shield: 0, freeze: 0, magnet: 0, nextRes: 30, nextMg: 8, wall: null, lockI: 0,
     jumpT: JUMP + .12 * SAVE.talents.ressort, reach: .1 + .015 * mastLevel('collecte'),
-    wm: {missile: ARM0 + .1 * mastLevel('missile'), laser: 1 + .1 * mastLevel('laser'), bomb: ARM0 + .1 * mastLevel('bomb'), onde: ARM0 + .1 * mastLevel('onde'), eclair: ARM0 + .1 * mastLevel('eclair')},
+    wm: {missile: ARM0 + .1 * mastLevel('missile'), laser: 1 + .1 * mastLevel('laser'), bomb: ARM0 + .1 * mastLevel('bomb'), onde: ARM0 + .1 * mastLevel('onde'), eclair: ARM0 + .1 * mastLevel('eclair'), brasier: ARM0 + .1 * mastLevel('brasier')},
     bosses: bd ? [Object.assign({dist: .8 * L}, bd)] : [],
     t: 0, n: st.n, rate: st.rate, dmg: st.dmg, p0: st.rate * st.dmg, tier: 0, up: 0, y: 0, ty: 0, jump: 0, o: [], ep: [], seen: {}, nextObs: stage ? 12 : 30, miss: st.miss, thrown: 0, missed: 0, x: 0, tx: 0, kills: 0, lost: 0,
     z: [], b: [], g: [], c: [], p: [], f: [], m: [], bm: [], ex: [], dc: [],
@@ -609,6 +616,12 @@ function step(dt) {
     } else S.wt.eclair = .3;
   }
   if (S.bolt && (S.bolt.t -= dt) <= 0) S.bolt = null;
+  // brasero : brûle en continu ce qui arrive au contact
+  if (S.w.brasier) {
+    const reach = 7 + 3 * S.w.brasier, dps = pow * S.rate * (.2 + .18 * S.w.brasier) * S.wm.brasier, Rb = squadR() + .22; let hit = false;
+    for (const z of S.z) if (!z.dead && z.d > S.y - 1 && z.d < S.y + reach && Math.abs(z.x - S.x) < Rb + z.r) { hurt(z, dps * dt); hit = true; }
+    if (hit) { S.use.brasier += dt / 2; if (S.p.length < 220 && Math.random() < .5) S.p.push({x: S.x + rnd(-Rb, Rb), d: S.y + rnd(1, reach), vx: 0, vy: .6, h: .4, t: 0, life: .35, color: Math.random() < .5 ? '#ffb347' : '#ff6a2a'}); }
+  }
   // cloche : une charge par niveau, qui se recharge
   if (S.w.egide && S.egide < S.w.egide && (S.wt.egide += dt) >= (16 - 2 * S.w.egide) * (1 - .05 * mastLevel('egide'))) { S.wt.egide = 0; S.egide++; }
   for (const o of S.bm) { o.t += dt; if (o.t >= o.T) { o.dead = true; explode(o.x1, o.d1, .3, 11, o.dmg, 'boom'); } }
@@ -1107,6 +1120,10 @@ function drawSquad() {
     ctx.save(); ctx.strokeStyle = TIER_COL[S.tier]; ctx.globalAlpha = .35 + .5 * a; ctx.lineWidth = 2 + S.tier + 6 * a;
     ctx.beginPath(); ctx.ellipse(X0, Y0, rw * (1 + .5 * (a ? 1 - a : 0)), rw * .3 * (1 + .5 * (a ? 1 - a : 0)), 0, 0, 7); ctx.stroke(); ctx.restore();
   }
+  if (S.w.brasier) {   // lueur du brasero devant la troupe
+    const sA = sc(S.y + 3 + 1.5 * S.w.brasier), g = half * (.5 + .16 * S.w.brasier) * sA * (1 + .06 * Math.sin(S.t * 14));
+    ctx.save(); ctx.globalAlpha = .55; ctx.drawImage(GLOW_FIRE, px(S.x, sA) - g, py(sA) - g * .55, g * 2, g * 1.1); ctx.restore();
+  }
   if (S.egide > 0) {
     const s0 = sc(S.y), X0 = px(S.x, s0), Y0 = py(s0), rw = (R + .12) * half * s0;
     ctx.save(); ctx.strokeStyle = '#bff4ff'; ctx.fillStyle = 'rgba(160,235,255,.10)'; ctx.lineWidth = 1.5 + S.egide;
@@ -1135,7 +1152,8 @@ function drawSquad() {
 const RES_SPR = {};
 {
   const P = {cristal: ['M12 2 20 9 12 22 4 9Z', '#6fd3ff'], ruban: ['M12 12 3 6V18ZM12 12 21 6V18Z', '#ff6b8a'], etoile: ['M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8-6.1-3.4-6.1 3.4 1.4-6.8-5.1-4.7 6.9-.8z', '#ffd23f'],
-    braise: ['M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 4-5Z', '#ff7a3d'], ombre: ['M12 2 19 8 16 21 8 21 5 8Z', '#7a5be0']};
+    braise: ['M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 4-5Z', '#ff7a3d'], ombre: ['M12 2 19 8 16 21 8 21 5 8Z', '#7a5be0'],
+    resine: ['M12 2C16 8 19 11 19 15a7 7 0 0 1-14 0C5 11 8 8 12 2Z', '#9bd35a'], plume: ['M19 3C10 4 5 10 5 19l2 0c1-4 3-7 6-9-2 3-3 5-4 9 6-1 10-7 10-16Z', '#c8ccd8']};
   RES_SPR.bois = mk(24, 24, 3, g => { blob(g, 2, 7.5, 20, 9.5, 4.7, '#a06a36', 1.5); g.fillStyle = '#e2b47a'; g.beginPath(); g.ellipse(18.6, 12.2, 2, 3.2, 0, 0, 7); g.fill(); });
   for (const k in P) RES_SPR[k] = mk(24, 24, 3, g => { const path = new Path2D(P[k][0]); g.fillStyle = P[k][1]; g.fill(path); g.lineWidth = 1.5; g.strokeStyle = OUT; g.stroke(path); if (k === 'ruban') disc(g, 12, 12, 3.2, '#d93a5e', 1.5); });
 }
@@ -1275,7 +1293,7 @@ function drawGate(g) {
   ctx.fillStyle = '#2b3549'; ctx.fillRect(px(-1, s) - pw / 2, Y - h - pw * 1.6, px(1, s) - px(-1, s) + pw, pw * 1.1);
   ctx.strokeRect(px(-1, s) - pw / 2, Y - h - pw * 1.6, px(1, s) - px(-1, s) + pw, pw * 1.1);
 }
-const CRATE = {rate: 'CAD', dmg: 'FOR', sol: '+LUT', napalm: 'GEL', acc: 'VIS', missile: 'FLO', laser: 'SOU', bomb: 'BOU', onde: 'OND', eclair: 'ÉCL', egide: 'CLO'};
+const CRATE = {rate: 'CAD', dmg: 'FOR', sol: '+LUT', napalm: 'GEL', acc: 'VIS', missile: 'FLO', laser: 'SOU', bomb: 'BOU', onde: 'OND', eclair: 'ÉCL', egide: 'CLO', brasier: 'BRA'};
 function drawCrate(c) {
   const s = sc(c.d), X = px(c.x, s), Y = py(s), u = half * .3 * s, arm = !!WEAPON[c.kind];
   ctx.drawImage(SHADOW, X - u * .75, Y - u * .16, u * 1.5, u * .34);
@@ -1472,7 +1490,7 @@ function start(routeId, stage) {
   noter('depart', {route: route.id, etape: stage + 1, niveau: SAVE.lvl, parties: SAVE.runs}); last = 0; document.body.dataset.mode = mode; document.body.dataset.route = route.id;
   $('menu').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = false; $('bJump').hidden = false; $('slots').hidden = false;
   $('routeLabel').textContent = route.name + ' · étape ' + (stage + 1);
-  $('terrainLabel').textContent = TXT.terrain[route.id]; $('lK').textContent = TXT.killedShort;
+  $('terrainLabel').textContent = TXT.terrain[route.like || route.id]; $('lK').textContent = TXT.killedShort;
   // repères de la barre : record, verrous, boss
   $('bar').querySelectorAll('.mk').forEach(e => e.remove());
   const mark = (f, cls) => { const m = document.createElement('span'); m.className = 'mk ' + cls; m.style.left = f * 100 + '%'; $('bar').appendChild(m); };
@@ -1556,7 +1574,7 @@ function sfx(k) {
 
 /* ---------- progression : données ---------- */
 const RES = {bois: {n: 'Bûches', c: '#d99a55'}, cristal: {n: 'Cristaux', c: '#6fd3ff'}, ruban: {n: 'Rubans', c: '#ff8aa3'}, etoile: {n: 'Étoiles', c: '#ffd23f'},
-  braise: {n: 'Braises', c: '#ff7a3d', w: 2}, ombre: {n: 'Éclats d’ombre', c: '#a98bff', w: 2}};   // w: 2 = second monde
+  resine: {n: 'Résine', c: '#9bd35a', w: 2}, braise: {n: 'Braises', c: '#ff7a3d', w: 2}, ombre: {n: 'Éclats d’ombre', c: '#a98bff', w: 2}, plume: {n: 'Plumes', c: '#c8ccd8', w: 2}};   // w: 2 = nouveaux mondes
 const LOCKS = [2 / STAGES, 4 / STAGES];   // où les clés sont exigées, en fraction de la route (pour la carte)
 // une étape est jouable si la précédente est franchie et si la clé de la route est au niveau voulu
 const w2Open = () => ROUTES.every(r => r.world || SAVE.stage[r.id] >= STAGES);   // le second monde s'ouvre quand les quatre premières routes sont terminées
@@ -1567,34 +1585,38 @@ const ROUTES = [
   {id: 'village', name: 'Rue du village', res: 'ruban', key: 'cle', mul: 1.15, run: .18, bru: .05, logP: .25, terrain: 'tempete', txt: 'Le petit train y passe sans arrêt, et la tempête s\u2019y lève par rafales : on n\u2019y voit plus le bout de la rue.'},
   {id: 'lac', name: 'Lac gelé', res: 'cristal', key: 'patins', mul: 1.3, run: .38, bru: .03, logP: .5, terrain: 'glace', txt: 'La glace glisse : ta troupe dérape. Contourne ou saute les trous d\u2019eau.'},
   {id: 'mont', name: 'Col des étoiles', res: 'etoile', key: 'piolet', mul: 1.5, run: .1, bru: .16, logP: .6, terrain: 'montagne', txt: 'La plus rude. De gros sapins très résistants, et des escarpements qui barrent tout le chemin : saute au bon moment.'},
-  // second monde : ouvert quand les quatre premières routes sont terminées. « like » = décor et terrain repris d'une route du premier monde.
-  {id: 'foret', world: 2, like: 'bois', name: 'Forêt noire', res: 'braise', key: 'lanterne', mul: 26, run: .2, bru: .07, logP: .8, txt: 'Les arbres se referment sur le sentier. On entend marcher derrière soi.'},
-  {id: 'marais', world: 2, like: 'village', name: 'Marais des brumes', res: 'ombre', key: 'bottes', mul: 30, run: .24, bru: .07, logP: .3, terrain: 'tempete', txt: 'La brume monte par nappes et avale le chemin. Ce qui en sort n’a plus rien de joyeux.'},
-  {id: 'mine', world: 2, like: 'lac', name: 'Mine de givre', res: 'braise', key: 'pioche', mul: 35, run: .42, bru: .06, logP: .5, terrain: 'glace', txt: 'Le sol est une plaque de glace noire. Les trous y sont sans fond.'},
-  {id: 'pic', world: 2, like: 'mont', name: 'Pic du corbeau', res: 'ombre', key: 'corde', mul: 42, run: .14, bru: .2, logP: .6, terrain: 'montagne', txt: 'Tout en haut, quelque chose attend. Les plus gros y sont presque increvables.'},
 ];
+// Nouveaux mondes : ouverts ensemble quand les quatre premières routes sont terminées. Chacun prolonge une route (décor, terrain),
+// a sa carte, trois routes, un ingrédient, une clé et une arme. Les noms et les cartes viennent de mondes/<id>.js (WORLD_ART).
+const WORLDS = {foret: {from: 'bois', res: 'resine', key: 'lanterne', arm: 'egide', mul: 26}, neige: {from: 'village', res: 'braise', key: 'bottes', arm: 'brasier', mul: 29},
+  glace: {from: 'lac', res: 'ombre', key: 'pioche', arm: 'onde', mul: 32}, cime: {from: 'mont', res: 'plume', key: 'corde', arm: 'eclair', mul: 36}};
+for (const w in WORLDS) {
+  const W = WORLDS[w], b = ROUTES.find(r => r.id === W.from);
+  for (let i = 0; i < 3; i++) ROUTES.push({id: w + (i + 1), world: w, wi: i, like: b.id, name: b.name + ' ' + (i + 2), res: W.res, key: W.key, mul: W.mul * [1, 1.3, 1.65][i],
+    run: b.run + [0, .12, .05][i], bru: b.bru + [.02, .03, .1][i], logP: Math.min(.95, b.logP + [0, .1, .15][i]), terrain: b.terrain, txt: b.txt});
+}
 const KEYS = {hache: {n: 'Hache', route: 'bois', cost: ['cristal', 'ruban']}, cle: {n: 'Clé du village', route: 'village', cost: ['bois', 'cristal']},
   patins: {n: 'Patins', route: 'lac', cost: ['bois', 'etoile']}, piolet: {n: 'Piolet', route: 'mont', cost: ['ruban', 'etoile']},
-  lanterne: {n: 'Lanterne', route: 'foret', cost: ['bois', 'ombre']}, bottes: {n: 'Cuissardes', route: 'marais', cost: ['ruban', 'braise']},
-  pioche: {n: 'Pioche', route: 'mine', cost: ['cristal', 'ombre']}, corde: {n: 'Corde', route: 'pic', cost: ['etoile', 'braise']}};
+  lanterne: {n: 'Lanterne', route: 'foret1', cost: ['bois', 'resine']}, bottes: {n: 'Raquettes', route: 'neige1', cost: ['ruban', 'braise']},
+  pioche: {n: 'Pioche', route: 'glace1', cost: ['cristal', 'ombre']}, corde: {n: 'Corde', route: 'cime1', cost: ['etoile', 'plume']}};
 const GEAR = {force: {n: 'Moufles renforcées', fx: '+20 % de force', cost: ['bois', 'etoile']}, cadence: {n: 'Lance-boules', fx: '+8 % de cadence', cost: ['ruban', 'cristal']},
   precision: {n: 'Lunettes de visée', fx: '−3 points de ratés', cost: ['cristal', 'bois']}, troupe: {n: 'Dortoir', fx: '+2 lutins au départ', cost: ['ruban', 'etoile']}};
 const ARMS = {missile: {cost: ['cristal', 'etoile']}, laser: {cost: ['cristal', 'ruban']}, bomb: {cost: ['bois', 'ruban']},
-  onde: {cost: ['braise', 'cristal'], w: 2}, eclair: {cost: ['ombre', 'etoile'], w: 2}, egide: {cost: ['braise', 'ombre'], w: 2}};
+  egide: {cost: ['resine', 'bois'], w: 2}, brasier: {cost: ['braise', 'ruban'], w: 2}, onde: {cost: ['ombre', 'cristal'], w: 2}, eclair: {cost: ['plume', 'etoile'], w: 2}};
 const TALENTS = {endurance: {n: 'Endurance', max: 3, fx: '8 % de chance par rang de ne perdre aucun lutin sur un coup'}, oeil: {n: 'Œil vif', max: 3, fx: 'les objets en marge restent 25 % plus longtemps par rang'},
   sacoche: {n: 'Sacoche', max: 2, fx: '+1 case de gadget par rang'}, glaneur: {n: 'Glaneur', max: 3, fx: '+20 % de ressources par rang'},
   erudit: {n: 'Érudit', max: 3, fx: '+15 % d\u2019expérience par rang'}, ressort: {n: 'Ressort', max: 3, fx: 'saut plus long par rang'}};
 const MAST = {boule: {n: 'Boules de neige', base: 150, fx: '+3 % de force par niveau'}, missile: {n: 'Flocons guidés', base: 60, fx: '+10 % de dégâts par niveau'},
   laser: {n: 'Souffle glacé', base: 10, fx: '+10 % de dégâts par niveau'}, bomb: {n: 'Boules géantes', base: 12, fx: '+10 % de dégâts par niveau'},
-  onde: {n: 'Onde de givre', base: 10, fx: '+10 % de dégâts par niveau', w: 2}, eclair: {n: 'Éclair d’étoile', base: 20, fx: '+10 % de dégâts par niveau', w: 2}, egide: {n: 'Cloche de houx', base: 8, fx: 'se recharge 5 % plus vite par niveau', w: 2},
+  onde: {n: 'Onde de givre', base: 10, fx: '+10 % de dégâts par niveau', w: 2}, eclair: {n: 'Éclair d’étoile', base: 20, fx: '+10 % de dégâts par niveau', w: 2}, egide: {n: 'Cloche de houx', base: 8, fx: 'se recharge 5 % plus vite par niveau', w: 2}, brasier: {n: 'Brasero', base: 15, fx: '+10 % de dégâts par niveau', w: 2},
   esquive: {n: 'Esquive', base: 5, fx: '10 % de chance par niveau d\u2019éviter un obstacle touché'}, collecte: {n: 'Collecte', base: 25, fx: 'ramasse de plus loin'}};
 const GADGETS = {blizzard: 'Blizzard', bouclier: 'Bouclier', renforts: 'Renforts', gel: 'Gel', aimant: 'Aimant'};
 const SAVE_KEY = 'nuit-sapins-aventure-v1';
 function freshSave() {
-  return {v: 1, lvl: 1, xp: 0, pts: 0, txp: 0, runs: 0, w2: 0, res: {bois: 0, cristal: 0, ruban: 0, etoile: 0, braise: 0, ombre: 0}, gear: {force: 0, cadence: 0, precision: 0, troupe: 0},
-    weapons: {missile: 0, laser: 0, bomb: 0, onde: 0, eclair: 0, egide: 0}, keys: {hache: 0, cle: 0, patins: 0, piolet: 0, lanterne: 0, bottes: 0, pioche: 0, corde: 0}, talents: {endurance: 0, oeil: 0, sacoche: 0, glaneur: 0, erudit: 0, ressort: 0},
-    use: {boule: 0, missile: 0, laser: 0, bomb: 0, onde: 0, eclair: 0, egide: 0, esquive: 0, collecte: 0}, best: {}, done: {},
-    stage: {bois: 0, village: 0, lac: 0, mont: 0, foret: 0, marais: 0, mine: 0, pic: 0}};   // stage : nombre d'étapes franchies par route
+  return {v: 1, lvl: 1, xp: 0, pts: 0, txp: 0, runs: 0, w2: 0, res: {bois: 0, cristal: 0, ruban: 0, etoile: 0, resine: 0, braise: 0, ombre: 0, plume: 0}, gear: {force: 0, cadence: 0, precision: 0, troupe: 0},
+    weapons: {missile: 0, laser: 0, bomb: 0, egide: 0, brasier: 0, onde: 0, eclair: 0}, keys: {hache: 0, cle: 0, patins: 0, piolet: 0, lanterne: 0, bottes: 0, pioche: 0, corde: 0}, talents: {endurance: 0, oeil: 0, sacoche: 0, glaneur: 0, erudit: 0, ressort: 0},
+    use: {boule: 0, missile: 0, laser: 0, bomb: 0, onde: 0, eclair: 0, egide: 0, brasier: 0, esquive: 0, collecte: 0}, best: {}, done: {},
+    stage: Object.fromEntries(ROUTES.map(r => [r.id, 0]))};   // stage : nombre d'étapes franchies par route
 }
 let SAVE = freshSave();
 function mergeSave(o) {
@@ -1730,8 +1752,9 @@ $('slots').addEventListener('pointerdown', e => {
 const ico = k => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-' + k + '"/></svg>';
 const pips = (l, max) => '<span class="pips">' + '\u25cf'.repeat(l) + '\u25cb'.repeat(Math.max(0, max - l)) + '</span>';
 const MAPP = {hub: [200, 296], bois: [[62, 206], [80, 300]], village: [[120, 70], [100, 210]], lac: [[280, 70], [300, 210]], mont: [[338, 206], [320, 300]],
-  foret: [[62, 206], [80, 300]], marais: [[120, 70], [100, 210]], mine: [[280, 70], [300, 210]], pic: [[338, 206], [320, 300]]};
-let selRoute = 'bois', selStage = null, tab = 'carte', selWorld = 1;   // selStage nul : l'étape à franchir
+};
+for (const r of ROUTES) if (r.world) MAPP[r.id] = [[[80, 190], [95, 290]], [[200, 80], [200, 190]], [[320, 190], [305, 290]]][r.wi];
+let selRoute = 'bois', selStage = null, tab = 'carte', selWorld = 'base';   // selStage nul : l'étape à franchir
 function buyBtn(kind, id) {
   const c=costOf(kind,id);
   if(!c)return '<button class="buy" type="button" disabled>Maximum</button>';
@@ -1746,8 +1769,7 @@ function renderMeta() {
   const need = levelNeed(SAVE.lvl);
   $('mXp').style.width = Math.min(100, SAVE.xp / need * 100) + '%';
   $('mXpT').textContent = SAVE.xp + ' / ' + need + ' XP' + (SAVE.pts ? '  ·  ' + SAVE.pts + ' point' + (SAVE.pts > 1 ? 's' : '') + ' de talent à placer' : '');
-  $('mRes').style.gridTemplateColumns = 'repeat(' + Object.keys(RES).filter(k => w2Has(RES[k])).length + ',minmax(0,1fr))';
-  $('mRes').innerHTML = Object.keys(RES).filter(k => w2Has(RES[k])).map(k => '<span class="res resource-chip" title="' + RES[k].n + '">' + ico(k) + '<span><small>' + RES[k].n + '</small><b>' + SAVE.res[k] + '</b></span></span>').join('');
+    $('mRes').innerHTML = Object.keys(RES).filter(k => w2Has(RES[k])).map(k => '<span class="res resource-chip" title="' + RES[k].n + '">' + ico(k) + '<span><small>' + RES[k].n + '</small><b>' + SAVE.res[k] + '</b></span></span>').join('');
   for (const b of $('tabs').children) { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-selected',String(b.dataset.tab===tab)); }
   document.body.dataset.tab = tab;
   for (const t of ['carte', 'chef', 'atelier']) $('tab-' + t).hidden = t !== tab;
@@ -1764,10 +1786,10 @@ function showMeta() {
 }
 let resetArmed = false;
 $('menu').addEventListener('click', e => {
-  const t = e.target.closest('[data-tab],[data-route],[data-stage],[data-buy],[data-talent],#bGo,#bReset,#bMesure,#bWorld,#bW2Go'); if (!t) return;
+  const t = e.target.closest('[data-tab],[data-route],[data-stage],[data-buy],[data-talent],#bGo,#bReset,#bMesure,[data-world],#bW2Go'); if (!t) return;
   if (t.dataset.tab) { tab = tab === t.dataset.tab ? 'carte' : t.dataset.tab; for (const k of ['chef', 'atelier']) $('tab-' + k).scrollTop = 0; }
   else if (t.dataset.route) { selRoute = t.dataset.route; selStage = null; }
-  else if (t.id === 'bWorld' || t.id === 'bW2Go') { if (!w2Open()) return; if (t.id === 'bW2Go') { SAVE.w2 = 1; persist(); selWorld = 2; } else selWorld = 3 - selWorld; selRoute = ROUTES.find(r => (r.world || 1) === selWorld).id; selStage = null; }
+  else if (t.dataset.world || t.id === 'bW2Go') { if (!w2Open()) return; if (t.id === 'bW2Go') { SAVE.w2 = 1; persist(); selWorld = 'foret'; } else selWorld = t.dataset.world; selRoute = ROUTES.find(r => (r.world || 'base') === selWorld).id; selStage = null; }
   else if (t.dataset.stage) { if (t.disabled) return; selStage = Number(t.dataset.stage); }
   else if (t.id === 'bGo') { if (tab !== 'carte') tab = 'carte'; else if (t.getAttribute('aria-disabled') === 'true') { tab = 'atelier'; } else { start(selRoute, selStage); return; } }
   else if (t.dataset.buy) { const [kind, id] = t.dataset.buy.split(':'), c = costOf(kind, id); if (!canPay(c)) return; for (const r of c.res) SAVE.res[r] -= c.n; SAVE[kind][id]++; persist(); sfx('up'); }
@@ -1801,7 +1823,33 @@ function boot(saved) {
 }
 window.__game = {jump, TUNE, get S() { return S; }, get SAVE() { return SAVE; }, set SAVE(v) { SAVE = mergeSave(v); }, step, start, squadR, grab, useGadget, stats, mastLevel, freshSave, stageOpen, STAGES, STAGE_LOCK};
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-if (SKIN.id === 'zombies') { applyZombieSkin(); showMeta(); }
+if (SKIN.id === 'zombies') applyZombieSkin();
+// Direction artistique des nouveaux mondes (mondes/<id>.js) : noms, cartes, icônes. Sans fichier, les noms par défaut restent.
+const WART = {};
+(function applyWorldArt() {
+  const all = window.WORLD_ART || {};
+  for (const w in WORLDS) {
+    const W = WORLDS[w], A = all[w] && (all[w][SKIN.id] || all[w].noel); WART[w] = A || {};
+    const rs = ROUTES.filter(r => r.world === w), col = (A && A.res && A.res.c) || RES[W.res].c;
+    rs.forEach((r, i) => {
+      const a = A && A.routes && A.routes[i] || {};
+      if (a.name) r.name = a.name; if (a.txt) r.txt = a.txt;
+      EXPEDITION[r.id] = {number: String(5 + Object.keys(WORLDS).indexOf(w) * 3 + i).padStart(2, '0'), difficulty: a.difficulty || ['Sombre', 'Rude', 'Sans retour'][i], color: col, verb: a.verb || 'Partir', symbol: '✧'};
+    });
+    if (!A) continue;
+    if (A.res) {
+      if (A.res.n) RES[W.res].n = A.res.n; if (A.res.c) RES[W.res].c = A.res.c;
+      if (A.res.path) { try {
+        const path = new Path2D(A.res.path);
+        RES_SPR[W.res] = mk(24, 24, 3, g => { g.fillStyle = col; g.fill(path); g.lineWidth = 1.5; g.strokeStyle = OUT; g.stroke(path); });
+        const sy = document.getElementById('i-' + W.res); if (sy) sy.innerHTML = '<path d="' + A.res.path.replace(/[^0-9a-zA-Z .,\-]/g, '') + '" fill="' + col.replace(/[^#0-9a-zA-Z]/g, '') + '" stroke="#0a0e16" stroke-width="1.6" stroke-linejoin="round"/>';
+      } catch (e) {} }
+    }
+    if (A.key && A.key.n) KEYS[W.key].n = A.key.n;
+    if (A.weapon && A.weapon.n) { WEAPON[W.arm] = A.weapon.n; MAST[W.arm].n = A.weapon.n; if (A.weapon.crate) CRATE[W.arm] = String(A.weapon.crate).slice(0, 3); }
+  }
+})();
+showMeta();
 document.getElementById('bSkin').textContent = SKIN.id === 'noel' ? 'Zombies ⇄' : 'Noël ⇄';
 document.getElementById('bSkin').setAttribute('aria-label', SKIN.id === 'noel' ? 'Passer à la version zombies' : 'Passer à la version Noël');
 document.getElementById('bSkin').onclick = switchSkin;

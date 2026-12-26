@@ -82,9 +82,6 @@ html[data-skin=zombies] .home-nav .nav-face{background-image:url('assets/survivo
 #menu #mapBox{position:relative}
 .world-switch{position:absolute;top:8px;right:8px;z-index:2;font:700 11px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;padding:9px 11px;min-height:34px;border-radius:7px;border:1px solid #ffb38a88;background:#2a0d12e6;color:#ffd0b5;cursor:pointer}
 .world-switch.locked{border-color:#bfe0d933;background:#061826cc;color:#9db9bd;cursor:default;font-size:9px;padding:7px 9px;min-height:0}
-body[data-world="2"] .world-switch{border-color:#bfe0d955;background:#061826e6;color:#cfe6e8}
-#mapSvg.world2 .map-img{filter:brightness(.42) saturate(.55) hue-rotate(-28deg) contrast(1.15)}
-body[data-world="2"] #menu.meta{background:linear-gradient(135deg,#0b0a12f7,#180b12f4 55%,#07060cf7)!important}
 #w2Intro{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#040308ee;padding:24px}
 #w2Intro>div{max-width:330px;text-align:center;display:flex;flex-direction:column;gap:14px}
 #w2Intro small{font:700 11px/1 var(--body);letter-spacing:.2em;text-transform:uppercase;color:#ff9b6b}
@@ -98,3 +95,13 @@ body[data-world="2"] #menu.meta{background:linear-gradient(135deg,#0b0a12f7,#180
 #menu .resource-chip b{font-size:12px}
 #menu .top .lvl{min-width:74px}
 #w2Intro #bW2Go{display:block;width:100%;background:#ff9b6b;color:#1a0806;padding:15px;border-radius:8px;border:0;font:700 15px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;animation:none}
+
+/* nouveaux mondes : une rangée d'onglets au-dessus de la carte, ressources sur deux rangées */
+#worldTabs{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#worldTabs button{min-height:36px;display:flex;align-items:center;justify-content:center;gap:3px;padding:2px;border-radius:7px;border:1px solid #bfe0d926;background:#0a26338c;color:#a9c8cc;font:700 10px/1 var(--body);letter-spacing:.03em;text-transform:uppercase;cursor:pointer}
+#worldTabs button .ic{width:14px;height:14px;flex:none}
+#worldTabs button.on{color:#ffe2a3;border-color:#ffe2a388;background:#e7c58120}
+#worldTabs button i{font-style:normal;color:#9be3b4}
+#mapSvg .map-img.fallback{filter:brightness(.4) saturate(.5)}
+body:not([data-world="base"]) #menu.meta{background:linear-gradient(135deg,#0b0a12f7,#150d14f4 55%,#07060cf7)!important}
+#menu .reslist{grid-template-columns:repeat(4,minmax(0,1fr))!important}
