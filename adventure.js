@@ -35,7 +35,7 @@ function renderMap(){
     +'<image href="'+SKIN.map+'" width="400" height="340" preserveAspectRatio="xMidYMid slice"/><rect width="400" height="340" fill="url(#mapShade)"/>';
   for(const r of ROUTES){
     const [p,c]=MAPP[r.id],d=`M${MAPP.hub[0]} ${MAPP.hub[1]} Q${c[0]} ${c[1]} ${p[0]} ${p[1]}`,on=r.id===selRoute,best=Math.round((SAVE.best[r.id]||0)*100);
-    h+=`<path d="${d}" fill="none" stroke="#03141f99" stroke-width="6"/><path class="route-thread ${on?'selected':''}" d="${d}" fill="none" stroke="${on?'#ffe4aa':'#dbecedaa'}" stroke-width="2"/>`
+    h+=(on?`<path class="route-glow" d="${d}" fill="none" stroke="#ffd98a" stroke-width="13" stroke-linecap="round"/>`:'')+`<path d="${d}" fill="none" stroke="#03141f99" stroke-width="${on?8:6}"/><path class="route-thread ${on?'selected':'idle'}" d="${d}" fill="none" stroke="${on?'#fff1c9':'#dbecedaa'}" stroke-width="${on?3.5:2}"/>`
       +`<path class="prog" data-r="${r.id}" d="${d}" pathLength="100" fill="none" stroke="${EXPEDITION[r.id].color}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${best} 100"/>`;
   }
   h+='<g id="lockMarks"></g><g aria-hidden="true"><circle cx="200" cy="296" r="17" fill="#102d38" stroke="#ffe2a3" stroke-width="1.5"/><path d="M190 300v-9l10-8 10 8v9z" fill="#bb5a55"/><path d="M188 291l12-10 12 10" fill="none" stroke="#fff3ce" stroke-width="2"/><text x="200" y="326" class="map-label" text-anchor="middle">'+TXT.base+'</text></g>';
@@ -64,7 +64,11 @@ function renderMap(){
     +(locked?`<div class="route-lock"><b>Étape ${cur+1} · Verrouillée</b>${key.n} niv. ${need} : à fabriquer à l’atelier avec des ${RES[key.cost[0]].n.toLowerCase()} et des ${RES[key.cost[1]].n.toLowerCase()}</div>`
       :`<div class="route-lock open"><b>Étape ${cur+1}${STAGE_BOSS[cur]?' · Boss':''}</b>${cur<done?'Déjà franchie : à rejouer pour du butin':'Environ une minute et demie'}</div>`)
     +`<p class="dim">${SAVE.runs===0?'Chaque essai rapporte de l’expérience et des ressources. Reviens à l’atelier pour aller plus loin.':'Tes ressources et ton expérience sont gardées, même si la troupe est dispersée.'}</p>`
-    +`<button class="big" type="button" id="bGo" ${locked?'disabled':''}>${locked?'Clé manquante':e.verb+' · étape '+(cur+1)+' &nbsp; →'}</button>`;
+;
+  // le bouton central de la barre du bas lance l'étape choisie ; verrouillée, il mène au magasin
+  const go=$('bGo');go.setAttribute('aria-disabled',String(locked&&tab==='carte'));go.classList.toggle('locked',locked&&tab==='carte');
+  $('navGo').textContent=tab!=='carte'?'Carte':locked?'Clé manquante':'Partir · étape '+(cur+1);
+  go.setAttribute('aria-label',tab!=='carte'?'Retour à la carte':locked?'Clé manquante : ouvrir le magasin':e.verb+', étape '+(cur+1));
 }
 function itemMark(text){
   const paths={

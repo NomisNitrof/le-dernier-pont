@@ -138,6 +138,7 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
 <link rel="stylesheet" href="winter.css">
 <link rel="stylesheet" href="animations.css">
 <link rel="stylesheet" href="adventure.css">
+<link rel="stylesheet" href="accueil.css">
 </head>
 <body>
 <div id="app">
@@ -177,14 +178,14 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
       <div class="lvl"><b id="mLvl"></b><div class="xpbar"><div id="mXp"></div></div><small id="mXpT"></small></div>
       <div class="reslist" id="mRes"></div>
     </header>
-    <nav class="tabs" id="tabs">
-      <button type="button" data-tab="carte" class="on">Carte</button>
-      <button type="button" data-tab="chef">Lutin-chef</button>
-      <button type="button" data-tab="atelier">Atelier</button>
-    </nav>
     <section id="tab-carte"><div id="mapBox"></div><div class="card" id="routeCard"></div></section>
     <section id="tab-chef" hidden></section>
     <section id="tab-atelier" hidden></section>
+    <nav class="home-nav" id="tabs" aria-label="Menu principal">
+      <button type="button" class="nav-side" data-tab="chef"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.400 9.400l6-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span id="navChef">Lutin-chef</span><i class="nav-dot" id="navPts" hidden></i></button>
+      <button type="button" class="nav-go" id="bGo"><span class="nav-face" aria-hidden="true"></span><span id="navGo">Partir</span></button>
+      <button type="button" class="nav-side" data-tab="atelier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.300 11H5.300zM8 9V7a4 4 0 0 1 8 0v2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span id="navShop">Magasin</span><i class="nav-dot" id="navBuy" hidden></i></button>
+    </nav>
   </div>
 
   <div class="panel" id="end" hidden>
@@ -228,7 +229,7 @@ const hpAt = () => (TUNE.hpA + TUNE.hpB * (Math.exp(TUNE.hpE * S.ql) - 1)) * S.M
 const YMAX = 26, JUMP = .72;          // avancée maximale de la troupe, durée d'un saut
 const MISS0 = .25, MISS_MIN = .05;   // part des boules de neige qui ratent, au départ et au mieux
 // textes qui changent avec l'habillage (zombies.js les remplace)
-const TXT = {unit: 'lutins', unitShort: 'lutins', killed: 'Sapins éteints', killedShort: 'Éteints', dead: 'La troupe est dispersée', horde: 'La forêt charge !', bossDown: ' est éteint',
+const TXT = {tiers: ['Boules de neige', 'Boules givrées', 'Boules de glace', 'Boules d’étoile', 'Boules de comète'], tierUp: 'La troupe tire plus fort', unit: 'lutins', unitShort: 'lutins', killed: 'Sapins éteints', killedShort: 'Éteints', dead: 'La troupe est dispersée', horde: 'La forêt charge !', bossDown: ' est éteint',
   bossHint: 'Éteins-le avant qu\u2019il arrive', routeDone: 'Le Roi des forêts est éteint sur cette route.', blizzard: 'Blizzard !', gel: 'Gel',
   storm: 'Tempête !', stormL: '\u2190 La tempête se lève, vent à gauche', stormR: 'La tempête se lève, vent à droite \u2192',
   base: 'L\u2019atelier de Noël', chefRole: 'Gardien de l\u2019atelier', chefTitle: 'Ton lutin-chef', workshop: 'L\u2019atelier des merveilles', armHint: 'À découvrir dans les cadeaux bleus',
@@ -253,7 +254,7 @@ function newGame(route, stage) {
     jumpT: JUMP + .12 * SAVE.talents.ressort, reach: .1 + .015 * mastLevel('collecte'),
     wm: {missile: ARM0 + .1 * mastLevel('missile'), laser: 1 + .1 * mastLevel('laser'), bomb: ARM0 + .1 * mastLevel('bomb')},
     bosses: bd ? [Object.assign({dist: .8 * L}, bd)] : [],
-    t: 0, n: st.n, rate: st.rate, dmg: st.dmg, y: 0, ty: 0, jump: 0, o: [], ep: [], seen: {}, nextObs: stage ? 12 : 30, miss: st.miss, thrown: 0, missed: 0, x: 0, tx: 0, kills: 0, lost: 0,
+    t: 0, n: st.n, rate: st.rate, dmg: st.dmg, p0: st.rate * st.dmg, tier: 0, up: 0, y: 0, ty: 0, jump: 0, o: [], ep: [], seen: {}, nextObs: stage ? 12 : 30, miss: st.miss, thrown: 0, missed: 0, x: 0, tx: 0, kills: 0, lost: 0,
     z: [], b: [], g: [], c: [], p: [], f: [], m: [], bm: [], ex: [], dc: [],
     w: Object.assign({}, SAVE.weapons), wt: {missile: 0, laser: 0, bomb: 0}, laserOn: 0, crateN: 0,
     shot: 0, spawn: 0, nextGate: 5, nextCrate: 9, bossI: 0, boss: null,
@@ -417,6 +418,12 @@ function spawnCrate(p) {
 }
 
 /* ---------- effets ---------- */
+// L'arme de base change d'allure en cours de partie : cinq paliers selon la puissance de feu gagnée depuis le départ.
+const TIERS = [1.2, 1.5, 1.9, 2.4], TIER_COL = ['#ffffff', '#d3f1ff', '#8fdcff', '#ffe27a', '#ffad4d'];
+function tierCheck() {
+  const k = S.rate * S.dmg / S.p0; let t = 0; while (t < TIERS.length && k >= TIERS[t]) t++;
+  if (t > S.tier) { S.tier = t; S.up = .9; S.banner = {text: TXT.tiers[t], sub: TXT.tierUp, t: 1.8}; sfx('up'); }
+}
 function floater(text, x, d, color) { S.f.push({text, x, d, t: 0, color}); }
 function splat(x, d, color, n) {
   if (S.p.length > 260) return;
@@ -440,9 +447,9 @@ function explode(x, d, rx, rd, dmg, snd) {
   sfx(snd);
 }
 function applyBonus(kind, x, d, p) {
-  if (WEAPON[kind]) { S.w[kind] = Math.min(3,S.w[kind]+1); S.wt[kind] = .3; floater(WEAPON[kind] + ' niv. ' + S.w[kind], x, d, '#9fe8ff'); sfx('up'); }
-  if (kind === 'rate') { S.rate = Math.min(8.5, S.rate * 1.08); floater('Cadence +8 %', x, d, COL.gate); sfx('up'); }
-  if (kind === 'dmg') { S.dmg += .2; floater('Force +0,2', x, d, COL.gate); sfx('up'); }
+  if (WEAPON[kind]) { S.w[kind] = Math.min(3,S.w[kind]+1); S.wt[kind] = .3; floater(WEAPON[kind] + ' niv. ' + S.w[kind], x, d, '#9fe8ff'); sfx('up'); S.up = .9; S.banner = {text: WEAPON[kind], sub: 'Niveau ' + S.w[kind] + ' sur 3', t: 1.8}; }
+  if (kind === 'rate') { S.rate = Math.min(8.5, S.rate * 1.08); floater('Cadence +8 %', x, d, COL.gate); sfx('up'); tierCheck(); }
+  if (kind === 'dmg') { S.dmg += .2; floater('Force +0,2', x, d, COL.gate); sfx('up'); tierCheck(); }
   if (kind === 'sol') addSoldiers(Math.round(3 + 3 * p), x, d);
   if (kind === 'acc') { S.miss = Math.max(MISS_MIN, S.miss - .05); floater('Précision +5 %', x, d, COL.gate); sfx('up'); }
   if (kind === 'x2') addSoldiers(Math.min(S.n, 15), x, d);
@@ -707,6 +714,7 @@ function step(dt) {
   // particules, textes
   for (const q of S.p) { q.t += dt; q.x += q.vx * dt; q.h += q.vy * dt; q.vy -= 3 * dt; q.d -= ADV * dt; if (q.t > q.life) q.dead = true; }
   for (const f of S.f) { f.t += dt; if (f.t > 1.1) f.dead = true; }
+  if (S.up > 0) S.up -= dt;
   if (S.banner) { S.banner.t -= dt; if (S.banner.t <= 0) S.banner = null; }
   if (S.shake > 0) S.shake -= dt;
   if (S.flash > 0) S.flash -= dt;
@@ -1059,6 +1067,11 @@ function drawSquad() {
     const r2 = Math.sqrt((i + .5) / shown) * R, a = i * 2.39996;
     pts.push({x: S.x + Math.cos(a) * r2, d: S.y + Math.sin(a) * r2 * 9, i});
   }
+  if (S.tier || S.up > 0) {
+    const s0 = sc(S.y), X0 = px(S.x, s0), Y0 = py(s0), rw = (R + .09) * half * s0, a = Math.max(0, S.up) / .9;
+    ctx.save(); ctx.strokeStyle = TIER_COL[S.tier]; ctx.globalAlpha = .35 + .5 * a; ctx.lineWidth = 2 + S.tier + 6 * a;
+    ctx.beginPath(); ctx.ellipse(X0, Y0, rw * (1 + .5 * (a ? 1 - a : 0)), rw * .3 * (1 + .5 * (a ? 1 - a : 0)), 0, 0, 7); ctx.stroke(); ctx.restore();
+  }
   pts.sort((a, b) => b.d - a.d);
   const hop = S.jump > 0 ? Math.sin(Math.PI * (1 - S.jump / S.jumpT)) : 0;
   for (const q of pts) {
@@ -1241,24 +1254,32 @@ function drawCrate(c) {
 function drawBullets() {
   if (S.laserOn > 0) {
     const k = .7 + .3 * Math.sin(S.t * 60), lift = half * CH * .8;
-    for (const [w, col] of [[.11, `rgba(60,140,255,${.3 * k})`], [.055, `rgba(120,215,255,${.75 * k})`], [.018, '#ffffff']]) { ctx.fillStyle = col; quad(S.x - w, S.x + w, S.y + 1, FAR, lift); }
+    const lw = .6 + .4 * S.w.laser;
+    for (const [w, col] of [[.11 * lw, `rgba(60,140,255,${.3 * k})`], [.055 * lw, `rgba(120,215,255,${.75 * k})`], [.018 * lw, '#ffffff']]) { ctx.fillStyle = col; quad(S.x - w, S.x + w, S.y + 1, FAR, lift); }
     const g = half * .5; const sL = sc(S.y + 1); ctx.drawImage(GLOW_CYAN, px(S.x, sL) - g / 2, py(sL) - lift * sL - g / 2, g, g);
   }
-  const lift = half * CH * .95;
+  const lift = half * CH * .95, tr = S.tier, tcol = TIER_COL[tr];
   ctx.strokeStyle = '#4d74ad';
   for (const b of S.b) {
-    const s = sc(b.d), X = px(b.x, s), r = Math.max(2, 6 * s);
+    const s = sc(b.d), X = px(b.x, s), r = Math.max(2, 6 * s) * (1 + .16 * tr);
     // une boule ratée monte et passe au-dessus des sapins
     const Y = py(s) - lift * s - (b.miss ? Math.sin(Math.min(1, b.d / 100) * Math.PI) * half * .5 : 0);
     ctx.fillStyle = 'rgba(40,70,120,.22)'; ctx.beginPath(); ctx.ellipse(X, py(s), r, r * .35, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#ffffff'; ctx.lineWidth = Math.max(1, 1.6 * s);
+    if (tr && !b.miss) {   // traînée, plus longue à chaque palier
+      const s2 = sc(Math.max(S.y, b.d - 2.5 - 1.5 * tr));
+      ctx.strokeStyle = tcol; ctx.globalAlpha = .28 + .1 * tr; ctx.lineWidth = r * 1.3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(px(b.x, s2), py(s2) - lift * s2); ctx.lineTo(X, Y); ctx.stroke(); ctx.globalAlpha = 1; ctx.strokeStyle = '#4d74ad';
+    }
+    if (tr >= 3) ctx.drawImage(GLOW_SNOW, X - r * 2.2, Y - r * 2.2, r * 4.4, r * 4.4);
+    ctx.fillStyle = tcol; ctx.lineWidth = Math.max(1, 1.6 * s);
     ctx.beginPath(); ctx.arc(X, Y, r, 0, 7); ctx.fill(); ctx.stroke();
+    if (tr >= 2) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(X, Y, r * .45, 0, 7); ctx.fill(); }
   }
 }
 function drawWeapons() {
   for (const m of S.m) {   // flocon guidé
     MotionFX.trail(m.x,m.d,half*CH*.85,'#a5efff');
-    const s = sc(m.d), X = px(m.x, s), Y = py(s) - half * CH * .85 * s, r = Math.max(4, 11 * s);
+    const s = sc(m.d), X = px(m.x, s), Y = py(s) - half * CH * .85 * s, r = Math.max(4, 11 * s) * (.75 + .25 * S.w.missile);
     ctx.drawImage(GLOW_CYAN, X - r * 1.8, Y - r * 1.8, r * 3.6, r * 3.6);
     ctx.save(); ctx.translate(X, Y); ctx.rotate(S.t * 9);
     ctx.strokeStyle = '#2a5f9e'; ctx.lineWidth = Math.max(2.5, 5 * s); ctx.lineCap = 'round';
@@ -1268,7 +1289,7 @@ function drawWeapons() {
     ctx.restore();
   }
   for (const o of S.bm) {  // boule géante
-    const u = o.t / o.T, s = sc(o.d0 + (o.d1 - o.d0) * u), X = px(o.x0 + (o.x1 - o.x0) * u, s), gy = py(s), Y = gy - Math.sin(Math.PI * u) * half * .6 - half * .1 * s, r = 5 + 14 * s;
+    const u = o.t / o.T, s = sc(o.d0 + (o.d1 - o.d0) * u), X = px(o.x0 + (o.x1 - o.x0) * u, s), gy = py(s), Y = gy - Math.sin(Math.PI * u) * half * .6 - half * .1 * s, r = (5 + 14 * s) * (.7 + .3 * S.w.bomb);
     ctx.drawImage(SHADOW, X - r * 1.6, gy - r * .5, r * 3.2, r);
     disc(ctx, X, Y, r, '#ffffff', Math.max(1.5, 2.5 * s));
     ctx.fillStyle = 'rgba(120,160,215,.35)'; ctx.beginPath(); ctx.arc(X + r * .25, Y + r * .25, r * .6, 0, 7); ctx.fill();
@@ -1652,7 +1673,10 @@ function renderMeta() {
   for (const b of $('tabs').children) { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-selected',String(b.dataset.tab===tab)); }
   document.body.dataset.tab = tab;
   for (const t of ['carte', 'chef', 'atelier']) $('tab-' + t).hidden = t !== tab;
-  if (tab === 'carte') renderMap(); else if (tab === 'chef') renderChef(); else renderAtelier();
+  renderMap(); if (tab === 'chef') renderChef(); else if (tab === 'atelier') renderAtelier();
+  // barre du bas : pastilles quand il y a un talent à placer ou un achat possible
+  $('navPts').hidden = SAVE.pts < 1;
+  $('navBuy').hidden = !['gear', 'weapons', 'keys'].some(k => Object.keys(SAVE[k]).some(id => { const c = costOf(k, id); return c && canPay(c); }));
 }
 function showMeta() {
   mode = 'menu'; S = null; selStage = null; document.body.dataset.mode = mode;
@@ -1663,10 +1687,10 @@ function showMeta() {
 let resetArmed = false;
 $('menu').addEventListener('click', e => {
   const t = e.target.closest('[data-tab],[data-route],[data-stage],[data-buy],[data-talent],#bGo,#bReset,#bMesure'); if (!t) return;
-  if (t.dataset.tab) { tab = t.dataset.tab; $('menu').scrollTop = 0; }
+  if (t.dataset.tab) { tab = tab === t.dataset.tab ? 'carte' : t.dataset.tab; for (const k of ['chef', 'atelier']) $('tab-' + k).scrollTop = 0; }
   else if (t.dataset.route) { selRoute = t.dataset.route; selStage = null; }
   else if (t.dataset.stage) { if (t.disabled) return; selStage = Number(t.dataset.stage); }
-  else if (t.id === 'bGo') { if (!t.disabled) start(selRoute, selStage); return; }
+  else if (t.id === 'bGo') { if (tab !== 'carte') tab = 'carte'; else if (t.getAttribute('aria-disabled') === 'true') { tab = 'atelier'; } else { start(selRoute, selStage); return; } }
   else if (t.dataset.buy) { const [kind, id] = t.dataset.buy.split(':'), c = costOf(kind, id); if (!canPay(c)) return; for (const r of c.res) SAVE.res[r] -= c.n; SAVE[kind][id]++; persist(); sfx('up'); }
   else if (t.dataset.talent) { const k = t.dataset.talent; if (SAVE.pts < 1 || SAVE.talents[k] >= TALENTS[k].max) return; SAVE.pts--; SAVE.talents[k]++; persist(); sfx('up'); }
   else if (t.id === 'bMesure') { try { if (MESURE.off()) localStorage.removeItem('dernier-pont-sans-mesure'); else localStorage.setItem('dernier-pont-sans-mesure', '1'); } catch (e) {} }
@@ -1699,7 +1723,8 @@ function boot(saved) {
 window.__game = {jump, TUNE, get S() { return S; }, get SAVE() { return SAVE; }, set SAVE(v) { SAVE = mergeSave(v); }, step, start, squadR, grab, useGadget, stats, mastLevel, freshSave, stageOpen, STAGES, STAGE_LOCK};
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 if (SKIN.id === 'zombies') { applyZombieSkin(); showMeta(); }
-document.getElementById('bSkin').textContent = SKIN.id === 'noel' ? 'Version zombies ⇄' : 'Version Noël ⇄';
+document.getElementById('bSkin').textContent = SKIN.id === 'noel' ? 'Zombies ⇄' : 'Noël ⇄';
+document.getElementById('bSkin').setAttribute('aria-label', SKIN.id === 'noel' ? 'Passer à la version zombies' : 'Passer à la version Noël');
 document.getElementById('bSkin').onclick = switchSkin;
 noter('visite', {niveau: SAVE.lvl, parties: SAVE.runs});
 </script>
