@@ -169,3 +169,9 @@ Le site public envoie trois événements à une base Supabase (projet `le-dernie
 - `mesure.js` : l'envoi. Rien n'est envoyé hors du site public, ni si le joueur a choisi « Ne pas compter mes parties » (onglet du chef).
 - `supabase/migrations/` : la table `evenement` et la fonction `noter()`. La page n'a aucun accès direct à la table.
 
+
+## Second monde
+
+Ouvert quand les quatre premières routes sont terminées (`w2Open`). Quatre routes (`world: 2`, décor et terrain repris d'une route du premier monde par `like`), deux ingrédients (braises, éclats d'ombre) et trois armes (onde, éclair, cloche) achetées avec eux. Sur la carte, un bouton passe d'un monde à l'autre.
+
+La noirceur (`darkOf`, de 0 à 1) monte d'un cran à chaque étape, du début du jeu à la fin du second monde : bords qui se ferment, lointain qui s'éteint, éclaboussures qui virent au rouge.

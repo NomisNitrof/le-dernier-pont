@@ -169,6 +169,8 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
     <symbol id="i-bois" viewBox="0 0 24 24"><rect x="2" y="7.5" width="20" height="9.5" rx="4.7" fill="#a06a36" stroke="#0a0e16" stroke-width="1.5"/><ellipse cx="18.6" cy="12.2" rx="2" ry="3.2" fill="#e2b47a"/></symbol>
     <symbol id="i-cristal" viewBox="0 0 24 24"><path d="M12 2 20 9 12 22 4 9Z" fill="#6fd3ff" stroke="#0a0e16" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 9H20M12 2 9 9 12 22 15 9Z" fill="none" stroke="#fff" stroke-opacity=".65"/></symbol>
     <symbol id="i-ruban" viewBox="0 0 24 24"><path d="M12 12 3 6V18ZM12 12 21 6V18Z" fill="#ff6b8a" stroke="#0a0e16" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="#d93a5e" stroke="#0a0e16" stroke-width="1.5"/></symbol>
+    <symbol id="i-braise" viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 4-5Z" fill="#ff7a3d" stroke="#0a0e16" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 12c1 2 2.500 3 2.500 5a2.500 2.500 0 0 1-5 0c0-2 1.500-2.500 2.500-5Z" fill="#ffd27a"/></symbol>
+    <symbol id="i-ombre" viewBox="0 0 24 24"><path d="M12 2 19 8 16 21 8 21 5 8Z" fill="#7a5be0" stroke="#0a0e16" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 2 12 21M5 8 19 8" stroke="#c9b8ff" stroke-width="1" fill="none"/></symbol>
     <symbol id="i-etoile" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8-6.1-3.4-6.1 3.4 1.4-6.8-5.1-4.7 6.9-.8z" fill="#ffd23f" stroke="#0a0e16" stroke-width="1.5" stroke-linejoin="round"/></symbol>
   </defs></svg>
 
@@ -220,7 +222,7 @@ const ADV = 8;              // avancée de l'escouade (unités/s)
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = {night: css('--night'), fog: css('--fog'), asphalt: css('--asphalt'), slicker: css('--slicker'),
   toxic: css('--toxic'), danger: css('--danger'), gate: css('--gate'), paper: css('--paper')};
-const TUNE = {hpA: 1, hpB: 4.2, hpE: 5.5, spA: 1, spB: 6.2, boss: 1, bite: 4, stg: 2, spK: .07, s0: .7, crowd: 2};   // stg : résistance multipliée à chaque étape ; s0 : première étape adoucie
+const TUNE = {hpA: 1, hpB: 4.2, hpE: 5.5, spA: 1, spB: 6.2, boss: 1, bite: 4, stg: 2, stg2: 1.45, spK: .07, s0: .7, crowd: 2};   // stg : résistance multipliée à chaque étape ; s0 : première étape adoucie
 const STAGES = 6, STAGE_LEN = 640, QREF = 2400;   // étapes par route ; longueur d'une étape (80 s) ; distance de référence de la courbe
 const STAGE_LOCK = [0, 0, 1, 1, 2, 2];             // niveau de clé exigé pour entrer dans chaque étape
 const STAGE_BOSS = {2: {hpMul: 30, time: 30, bite: 3, size: 2.6, name: 'Le Sapin géant', spr: 1, final: true},
@@ -234,8 +236,9 @@ const TXT = {tiers: ['Boules de neige', 'Boules givrées', 'Boules de glace', 'B
   storm: 'Tempête !', stormL: '\u2190 La tempête se lève, vent à gauche', stormR: 'La tempête se lève, vent à droite \u2192',
   base: 'L\u2019atelier de Noël', chefRole: 'Gardien de l\u2019atelier', chefTitle: 'Ton lutin-chef', workshop: 'L\u2019atelier des merveilles', armHint: 'À découvrir dans les cadeaux bleus',
   mon: {mini: ['Pommes de pin !', 'Un essaim de petits rapides'], explosif: ['Sapin pétard', 'Éteins-le de loin : il explose'], lanceur: ['Sapin lanceur', 'Esquive ses tirs ou vise-le d\u2019abord'], blinde: ['Sapin givré', 'Les boules glissent dessus : sors les armes']},
-  terrain: {bois: 'Bûches à sauter', village: 'Train et tempête', lac: 'Glisse et trous d\u2019eau', mont: 'Escarpements à sauter'}};
-const WEAPON = {missile: 'Flocons guidés', laser: 'Souffle glacé', bomb: 'Boules géantes'};
+  terrain: {bois: 'Bûches à sauter', village: 'Train et tempête', lac: 'Glisse et trous d\u2019eau', mont: 'Escarpements à sauter', foret: 'Souches à sauter', marais: 'Brume épaisse', mine: 'Glace noire', pic: 'Escarpements à sauter'},
+  w2: {name: 'Les Terres sombres', back: 'La vallée', base: 'Le dernier feu', locked: 'Termine les quatre routes', title: 'Au-delà du col, la nuit continue', text: 'Tu as éteint la vallée. Plus loin, les lumières n’ont jamais été allumées. De nouveaux ingrédients s’y trouvent, et de nouvelles armes t’attendent au magasin.', go: 'Y aller'}};
+const WEAPON = {missile: 'Flocons guidés', laser: 'Souffle glacé', bomb: 'Boules géantes', onde: 'Onde de givre', eclair: 'Éclair d’étoile', egide: 'Cloche de houx'};
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const $ = id => document.getElementById(id);
@@ -247,16 +250,22 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 /* ---------- état ---------- */
+// Noirceur : de 0 (première étape du jeu) à 1 (dernière étape du second monde). Elle monte d'un cran minuscule à chaque étape,
+// pour que le jeu glisse vers le sombre sans qu'on voie la marche.
+function darkOf(route, stage) {
+  const i = ROUTES.indexOf(route) % 4, w = route.world ? 1 : 0;
+  return clamp((w ? .34 : 0) + ((stage + i * .35) / (STAGES + 1)) * (w ? .66 : .34), 0, 1);
+}
 function newGame(route, stage) {
   const st = stats(), L = STAGE_LEN, bd = STAGE_BOSS[stage];
-  S = {route, L, stage, ql: 0, M: stage ? route.mul * Math.pow(TUNE.stg, stage) : TUNE.s0 * (1 + (route.mul - 1) * .4), fin: null, q: stage / STAGES * 1.5, xp: 0, got: 0, use: {boule: 0, missile: 0, laser: 0, bomb: 0, esquive: 0, collecte: 0},
+  S = {route, L, stage, ql: 0, M: route.world ? route.mul * Math.pow(TUNE.stg2, stage) : stage ? route.mul * Math.pow(TUNE.stg, stage) : TUNE.s0 * (1 + (route.mul - 1) * .4), dark: darkOf(route, stage), fin: null, q: stage / STAGES * 1.5, xp: 0, got: 0, use: {boule: 0, missile: 0, laser: 0, bomb: 0, onde: 0, eclair: 0, egide: 0, esquive: 0, collecte: 0},
     r: [], mg: [], slots: [], maxSlots: st.slots, shield: 0, freeze: 0, magnet: 0, nextRes: 30, nextMg: 8, wall: null, lockI: 0,
     jumpT: JUMP + .12 * SAVE.talents.ressort, reach: .1 + .015 * mastLevel('collecte'),
-    wm: {missile: ARM0 + .1 * mastLevel('missile'), laser: 1 + .1 * mastLevel('laser'), bomb: ARM0 + .1 * mastLevel('bomb')},
+    wm: {missile: ARM0 + .1 * mastLevel('missile'), laser: 1 + .1 * mastLevel('laser'), bomb: ARM0 + .1 * mastLevel('bomb'), onde: ARM0 + .1 * mastLevel('onde'), eclair: ARM0 + .1 * mastLevel('eclair')},
     bosses: bd ? [Object.assign({dist: .8 * L}, bd)] : [],
     t: 0, n: st.n, rate: st.rate, dmg: st.dmg, p0: st.rate * st.dmg, tier: 0, up: 0, y: 0, ty: 0, jump: 0, o: [], ep: [], seen: {}, nextObs: stage ? 12 : 30, miss: st.miss, thrown: 0, missed: 0, x: 0, tx: 0, kills: 0, lost: 0,
     z: [], b: [], g: [], c: [], p: [], f: [], m: [], bm: [], ex: [], dc: [],
-    w: Object.assign({}, SAVE.weapons), wt: {missile: 0, laser: 0, bomb: 0}, laserOn: 0, crateN: 0,
+    w: Object.assign({}, SAVE.weapons), wt: {missile: 0, laser: 0, bomb: 0, onde: 2, eclair: 1, egide: 0}, egide: SAVE.weapons.egide, wave: null, bolt: null, laserOn: 0, crateN: 0,
     shot: 0, spawn: 0, nextGate: 5, nextCrate: 9, bossI: 0, boss: null,
     scroll: 0, shake: 0, flash: 0, banner: null, hordeOn: false, over: null};
   if (route.terrain === 'tempete') S.storm = {i: 0, peak: 0, t: 0, next: STORM.first, dir: 1};   // terrain tempête : voir STORM
@@ -412,7 +421,7 @@ function escStep(o, dt) {
 function spawnCrate(p) {
   let kinds = ['rate', 'dmg', 'sol', 'napalm'];
   if (S.miss > MISS_MIN) kinds.push('acc');
-  if (S.crateN++ % 3 === 0) { const w = Object.keys(WEAPON).filter(k => S.w[k] < 3); if (w.length) kinds = w; }
+  if (S.crateN++ % 3 === 0) { const w = Object.keys(WEAPON).filter(k => S.w[k] < 3 && w2Has(ARMS[k])); if (w.length) kinds = w; }
   const hp = (S.n * S.dmg * S.rate) * rnd(1.2, 2.2) + 6;
   S.c.push({x: rnd(-.75, .75), d: FAR, hp, max: hp, kind: kinds[Math.floor(Math.random() * kinds.length)], flash: 0});
 }
@@ -427,6 +436,7 @@ function tierCheck() {
 function floater(text, x, d, color) { S.f.push({text, x, d, t: 0, color}); }
 function splat(x, d, color, n) {
   if (S.p.length > 260) return;
+  if (S.dark > .18 && Math.random() < (S.dark - .18) * 1.2) { color = S.dark > .6 ? '#7d0f18' : '#b5343c'; n = Math.ceil(n * (1 + S.dark)); }
   for (let i = 0; i < n; i++) S.p.push({x, d, vx: rnd(-.5, .5), vy: rnd(.3, 1.4), h: 0, t: 0, life: rnd(.3, .6), color});
 }
 function addSoldiers(k, x, d) {
@@ -435,6 +445,7 @@ function addSoldiers(k, x, d) {
 }
 function loseSoldiers(k) {
   if (S.shield > 0 || k <= 0) return;
+  if (S.egide > 0) { S.egide--; S.use.egide++; S.up = .9; floater('Paré', S.x, S.y + 2, '#9fe8ff'); sfx('pop'); return; }
   if (Math.random() < .08 * SAVE.talents.endurance) { floater('Tenu bon', S.x, S.y + 2, COL.gate); return; }
   k = Math.min(k, S.n); if (k <= 0) return;
   S.n -= k; S.lost += k; S.shake = .25; S.flash = .2;
@@ -447,7 +458,7 @@ function explode(x, d, rx, rd, dmg, snd) {
   sfx(snd);
 }
 function applyBonus(kind, x, d, p) {
-  if (WEAPON[kind]) { S.w[kind] = Math.min(3,S.w[kind]+1); S.wt[kind] = .3; floater(WEAPON[kind] + ' niv. ' + S.w[kind], x, d, '#9fe8ff'); sfx('up'); S.up = .9; S.banner = {text: WEAPON[kind], sub: 'Niveau ' + S.w[kind] + ' sur 3', t: 1.8}; }
+  if (WEAPON[kind]) { S.w[kind] = Math.min(3,S.w[kind]+1); S.wt[kind] = .3; if (kind === 'egide') S.egide = S.w.egide; floater(WEAPON[kind] + ' niv. ' + S.w[kind], x, d, '#9fe8ff'); sfx('up'); S.up = .9; S.banner = {text: WEAPON[kind], sub: 'Niveau ' + S.w[kind] + ' sur 3', t: 1.8}; }
   if (kind === 'rate') { S.rate = Math.min(8.5, S.rate * 1.08); floater('Cadence +8 %', x, d, COL.gate); sfx('up'); tierCheck(); }
   if (kind === 'dmg') { S.dmg += .2; floater('Force +0,2', x, d, COL.gate); sfx('up'); tierCheck(); }
   if (kind === 'sol') addSoldiers(Math.round(3 + 3 * p), x, d);
@@ -577,6 +588,29 @@ function step(dt) {
       S.use.bomb++;
     } else S.wt.bomb = .4;
   }
+  // onde de givre : balaie toute la largeur, blesse et ralentit
+  if (S.w.onde && !S.wave && (S.wt.onde -= dt) <= 0) { S.wt.onde = 7.5 - S.w.onde; S.wave = {d: S.y + 2, hit: new Set()}; S.use.onde++; sfx('laser'); }
+  if (S.wave) {
+    const wv = S.wave; wv.d += 70 * dt;
+    for (const z of S.z) if (!z.dead && z.d <= wv.d && z.d > S.y && !wv.hit.has(z)) { wv.hit.add(z); z.slow = 1.5 + .7 * S.w.onde; hurt(z, pow * (1.5 + S.w.onde) * S.wm.onde); }
+    if (wv.d > 105) S.wave = null;
+  }
+  // éclair : frappe le plus proche puis saute de l'un à l'autre
+  if (S.w.eclair && (S.wt.eclair -= dt) <= 0) {
+    let cur = null; for (const z of S.z) if (!z.dead && z.d > S.y + 2 && z.d < 95 && (!cur || z.d < cur.d)) cur = z;
+    if (cur) {
+      S.wt.eclair = 3.4 - .5 * S.w.eclair; S.use.eclair++; sfx('pop');
+      const pts = [{x: S.x, d: S.y + 1}], seen = new Set(), dmg = pow * (3 + 1.5 * S.w.eclair) * S.wm.eclair;
+      for (let k = 0; k < 2 + 2 * S.w.eclair && cur; k++) {
+        seen.add(cur); pts.push({x: cur.x, d: cur.d}); hurt(cur, dmg); const c0 = cur; cur = null; let best = 1e9;
+        for (const z of S.z) { if (z.dead || seen.has(z)) continue; const q = Math.abs(z.x - c0.x) * 40 + Math.abs(z.d - c0.d); if (q < 30 && q < best) { best = q; cur = z; } }
+      }
+      S.bolt = {pts, t: .22};
+    } else S.wt.eclair = .3;
+  }
+  if (S.bolt && (S.bolt.t -= dt) <= 0) S.bolt = null;
+  // cloche : une charge par niveau, qui se recharge
+  if (S.w.egide && S.egide < S.w.egide && (S.wt.egide += dt) >= (16 - 2 * S.w.egide) * (1 - .05 * mastLevel('egide'))) { S.wt.egide = 0; S.egide++; }
   for (const o of S.bm) { o.t += dt; if (o.t >= o.T) { o.dead = true; explode(o.x1, o.d1, .3, 11, o.dmg, 'boom'); } }
   for (const q of S.dc) { q.d -= ADV * dt; q.t += dt; if (q.t > 1.4 || q.d < -16) q.dead = true; }
   for (const e of S.ex) { e.t += dt; e.d -= ADV * dt; if (e.t > .35) e.dead = true; }
@@ -639,7 +673,8 @@ function step(dt) {
       if (z.cd <= 0) { z.cd = MON.lanceur.every; S.ep.push({x: z.x, d: z.d, x0: z.x, d0: z.d, tx: S.x, cost: 1 + Math.floor(2 * S.q)}); }
       continue;
     }
-    z.d -= (z.spd * fz + ADV) * dt;
+    if (z.slow > 0) z.slow -= dt;
+    z.d -= (z.spd * fz * (z.slow > 0 ? .45 : 1) + ADV) * dt;
     if (z.d < S.y + 50) { const h = (z.type === 'runner' ? .36 : .24) * dt; z.x += clamp(S.x - z.x, -h, h); }
     if (z.d <= S.y + .6 && z.d > S.y - 1.5 && Math.abs(z.x - S.x) < R + z.r) {
       z.dead = true; splat(z.x, z.d, '#ffffff', 4); loseSoldiers(z.bite);
@@ -1072,6 +1107,11 @@ function drawSquad() {
     ctx.save(); ctx.strokeStyle = TIER_COL[S.tier]; ctx.globalAlpha = .35 + .5 * a; ctx.lineWidth = 2 + S.tier + 6 * a;
     ctx.beginPath(); ctx.ellipse(X0, Y0, rw * (1 + .5 * (a ? 1 - a : 0)), rw * .3 * (1 + .5 * (a ? 1 - a : 0)), 0, 0, 7); ctx.stroke(); ctx.restore();
   }
+  if (S.egide > 0) {
+    const s0 = sc(S.y), X0 = px(S.x, s0), Y0 = py(s0), rw = (R + .12) * half * s0;
+    ctx.save(); ctx.strokeStyle = '#bff4ff'; ctx.fillStyle = 'rgba(160,235,255,.10)'; ctx.lineWidth = 1.5 + S.egide;
+    ctx.beginPath(); ctx.ellipse(X0, Y0 - u * s0 * .45, rw * 1.05, u * s0 * .95, 0, Math.PI, 0); ctx.lineTo(X0 + rw * 1.05, Y0); ctx.lineTo(X0 - rw * 1.05, Y0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
   pts.sort((a, b) => b.d - a.d);
   const hop = S.jump > 0 ? Math.sin(Math.PI * (1 - S.jump / S.jumpT)) : 0;
   for (const q of pts) {
@@ -1094,7 +1134,8 @@ function drawSquad() {
 }
 const RES_SPR = {};
 {
-  const P = {cristal: ['M12 2 20 9 12 22 4 9Z', '#6fd3ff'], ruban: ['M12 12 3 6V18ZM12 12 21 6V18Z', '#ff6b8a'], etoile: ['M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8-6.1-3.4-6.1 3.4 1.4-6.8-5.1-4.7 6.9-.8z', '#ffd23f']};
+  const P = {cristal: ['M12 2 20 9 12 22 4 9Z', '#6fd3ff'], ruban: ['M12 12 3 6V18ZM12 12 21 6V18Z', '#ff6b8a'], etoile: ['M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8-6.1-3.4-6.1 3.4 1.4-6.8-5.1-4.7 6.9-.8z', '#ffd23f'],
+    braise: ['M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 4-5Z', '#ff7a3d'], ombre: ['M12 2 19 8 16 21 8 21 5 8Z', '#7a5be0']};
   RES_SPR.bois = mk(24, 24, 3, g => { blob(g, 2, 7.5, 20, 9.5, 4.7, '#a06a36', 1.5); g.fillStyle = '#e2b47a'; g.beginPath(); g.ellipse(18.6, 12.2, 2, 3.2, 0, 0, 7); g.fill(); });
   for (const k in P) RES_SPR[k] = mk(24, 24, 3, g => { const path = new Path2D(P[k][0]); g.fillStyle = P[k][1]; g.fill(path); g.lineWidth = 1.5; g.strokeStyle = OUT; g.stroke(path); if (k === 'ruban') disc(g, 12, 12, 3.2, '#d93a5e', 1.5); });
 }
@@ -1234,7 +1275,7 @@ function drawGate(g) {
   ctx.fillStyle = '#2b3549'; ctx.fillRect(px(-1, s) - pw / 2, Y - h - pw * 1.6, px(1, s) - px(-1, s) + pw, pw * 1.1);
   ctx.strokeRect(px(-1, s) - pw / 2, Y - h - pw * 1.6, px(1, s) - px(-1, s) + pw, pw * 1.1);
 }
-const CRATE = {rate: 'CAD', dmg: 'FOR', sol: '+LUT', napalm: 'GEL', acc: 'VIS', missile: 'FLO', laser: 'SOU', bomb: 'BOU'};
+const CRATE = {rate: 'CAD', dmg: 'FOR', sol: '+LUT', napalm: 'GEL', acc: 'VIS', missile: 'FLO', laser: 'SOU', bomb: 'BOU', onde: 'OND', eclair: 'ÉCL', egide: 'CLO'};
 function drawCrate(c) {
   const s = sc(c.d), X = px(c.x, s), Y = py(s), u = half * .3 * s, arm = !!WEAPON[c.kind];
   ctx.drawImage(SHADOW, X - u * .75, Y - u * .16, u * 1.5, u * .34);
@@ -1293,6 +1334,19 @@ function drawWeapons() {
     ctx.drawImage(SHADOW, X - r * 1.6, gy - r * .5, r * 3.2, r);
     disc(ctx, X, Y, r, '#ffffff', Math.max(1.5, 2.5 * s));
     ctx.fillStyle = 'rgba(120,160,215,.35)'; ctx.beginPath(); ctx.arc(X + r * .25, Y + r * .25, r * .6, 0, 7); ctx.fill();
+  }
+  if (S.wave) {   // onde de givre
+    const wv = S.wave, a = 1 - wv.d / 110;
+    ctx.fillStyle = `rgba(150,230,255,${.55 * a})`; quad(-1.05, 1.05, wv.d - 3, wv.d, half * CH * .25);
+    ctx.fillStyle = `rgba(255,255,255,${.9 * a})`; quad(-1.05, 1.05, wv.d - .8, wv.d, half * CH * .25);
+  }
+  if (S.bolt) {   // éclair en zigzag
+    const P = S.bolt.pts.map(q => { const s = sc(q.d); return [px(q.x, s), py(s) - half * CH * .6 * s]; });
+    for (const [lw, col] of [[7, 'rgba(255,225,120,.45)'], [2.5, '#ffffff']]) {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]);
+      for (let i = 1; i < P.length; i++) { const mx = (P[i - 1][0] + P[i][0]) / 2 + rnd(-14, 14), my = (P[i - 1][1] + P[i][1]) / 2 + rnd(-8, 8); ctx.lineTo(mx, my); ctx.lineTo(P[i][0], P[i][1]); }
+      ctx.stroke();
+    }
   }
   for (const e of S.ex) {  // gerbe de neige
     const s = sc(e.d), a = e.t / .35, R = e.rx * half * s * (.9 + 1.3 * a), X = px(e.x, s), Y = py(s);
@@ -1364,6 +1418,15 @@ function draw() {
       ctx.strokeText(f.text, X, Y); ctx.fillStyle = f.color; ctx.fillText(f.text, X, Y);
     }
     ctx.globalAlpha = 1;
+    if (S.dark > .04) {
+      const k = S.dark; ctx.fillStyle = `rgba(8,3,14,${.42 * k})`; ctx.fillRect(0, 0, W, H);
+      const g = ctx.createRadialGradient(cx, H * .66, H * (.36 - .16 * k), cx, H * .66, H * .8);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(${Math.round(30 * k)},0,${Math.round(6 * k)},${.9 * k})`);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      const g2 = ctx.createLinearGradient(0, hor - 10, 0, hor + (H - hor) * .5);
+      g2.addColorStop(0, `rgba(4,2,8,${.8 * k})`); g2.addColorStop(1, 'rgba(4,2,8,0)');
+      ctx.fillStyle = g2; ctx.fillRect(0, 0, W, hor + (H - hor) * .5);
+    }
     if (S.banner) {
       ctx.globalAlpha = Math.min(1, S.banner.t * 2.5);
       ctx.font = `${Math.min(42, W * .09)}px ${FD}`; ctx.lineWidth = 7; ctx.strokeStyle = OUT;
@@ -1492,34 +1555,46 @@ function sfx(k) {
 
 
 /* ---------- progression : données ---------- */
-const RES = {bois: {n: 'Bûches', c: '#d99a55'}, cristal: {n: 'Cristaux', c: '#6fd3ff'}, ruban: {n: 'Rubans', c: '#ff8aa3'}, etoile: {n: 'Étoiles', c: '#ffd23f'}};
+const RES = {bois: {n: 'Bûches', c: '#d99a55'}, cristal: {n: 'Cristaux', c: '#6fd3ff'}, ruban: {n: 'Rubans', c: '#ff8aa3'}, etoile: {n: 'Étoiles', c: '#ffd23f'},
+  braise: {n: 'Braises', c: '#ff7a3d', w: 2}, ombre: {n: 'Éclats d’ombre', c: '#a98bff', w: 2}};   // w: 2 = second monde
 const LOCKS = [2 / STAGES, 4 / STAGES];   // où les clés sont exigées, en fraction de la route (pour la carte)
 // une étape est jouable si la précédente est franchie et si la clé de la route est au niveau voulu
+const w2Open = () => ROUTES.every(r => r.world || SAVE.stage[r.id] >= STAGES);   // le second monde s'ouvre quand les quatre premières routes sont terminées
+const w2Has = o => !o || !o.w || w2Open();
 const stageOpen = (rt, k) => k <= SAVE.stage[rt.id] && k < STAGES && SAVE.keys[rt.key] >= STAGE_LOCK[k];
 const ROUTES = [
   {id: 'bois', name: 'Bois aux bûches', res: 'bois', key: 'hache', mul: 1, run: .12, bru: .04, logP: .8, txt: 'La plus douce. Beaucoup de bûches en travers du chemin.'},
   {id: 'village', name: 'Rue du village', res: 'ruban', key: 'cle', mul: 1.15, run: .18, bru: .05, logP: .25, terrain: 'tempete', txt: 'Le petit train y passe sans arrêt, et la tempête s\u2019y lève par rafales : on n\u2019y voit plus le bout de la rue.'},
   {id: 'lac', name: 'Lac gelé', res: 'cristal', key: 'patins', mul: 1.3, run: .38, bru: .03, logP: .5, terrain: 'glace', txt: 'La glace glisse : ta troupe dérape. Contourne ou saute les trous d\u2019eau.'},
   {id: 'mont', name: 'Col des étoiles', res: 'etoile', key: 'piolet', mul: 1.5, run: .1, bru: .16, logP: .6, terrain: 'montagne', txt: 'La plus rude. De gros sapins très résistants, et des escarpements qui barrent tout le chemin : saute au bon moment.'},
+  // second monde : ouvert quand les quatre premières routes sont terminées. « like » = décor et terrain repris d'une route du premier monde.
+  {id: 'foret', world: 2, like: 'bois', name: 'Forêt noire', res: 'braise', key: 'lanterne', mul: 26, run: .2, bru: .07, logP: .8, txt: 'Les arbres se referment sur le sentier. On entend marcher derrière soi.'},
+  {id: 'marais', world: 2, like: 'village', name: 'Marais des brumes', res: 'ombre', key: 'bottes', mul: 30, run: .24, bru: .07, logP: .3, terrain: 'tempete', txt: 'La brume monte par nappes et avale le chemin. Ce qui en sort n’a plus rien de joyeux.'},
+  {id: 'mine', world: 2, like: 'lac', name: 'Mine de givre', res: 'braise', key: 'pioche', mul: 35, run: .42, bru: .06, logP: .5, terrain: 'glace', txt: 'Le sol est une plaque de glace noire. Les trous y sont sans fond.'},
+  {id: 'pic', world: 2, like: 'mont', name: 'Pic du corbeau', res: 'ombre', key: 'corde', mul: 42, run: .14, bru: .2, logP: .6, terrain: 'montagne', txt: 'Tout en haut, quelque chose attend. Les plus gros y sont presque increvables.'},
 ];
 const KEYS = {hache: {n: 'Hache', route: 'bois', cost: ['cristal', 'ruban']}, cle: {n: 'Clé du village', route: 'village', cost: ['bois', 'cristal']},
-  patins: {n: 'Patins', route: 'lac', cost: ['bois', 'etoile']}, piolet: {n: 'Piolet', route: 'mont', cost: ['ruban', 'etoile']}};
+  patins: {n: 'Patins', route: 'lac', cost: ['bois', 'etoile']}, piolet: {n: 'Piolet', route: 'mont', cost: ['ruban', 'etoile']},
+  lanterne: {n: 'Lanterne', route: 'foret', cost: ['bois', 'ombre']}, bottes: {n: 'Cuissardes', route: 'marais', cost: ['ruban', 'braise']},
+  pioche: {n: 'Pioche', route: 'mine', cost: ['cristal', 'ombre']}, corde: {n: 'Corde', route: 'pic', cost: ['etoile', 'braise']}};
 const GEAR = {force: {n: 'Moufles renforcées', fx: '+20 % de force', cost: ['bois', 'etoile']}, cadence: {n: 'Lance-boules', fx: '+8 % de cadence', cost: ['ruban', 'cristal']},
   precision: {n: 'Lunettes de visée', fx: '−3 points de ratés', cost: ['cristal', 'bois']}, troupe: {n: 'Dortoir', fx: '+2 lutins au départ', cost: ['ruban', 'etoile']}};
-const ARMS = {missile: {cost: ['cristal', 'etoile']}, laser: {cost: ['cristal', 'ruban']}, bomb: {cost: ['bois', 'ruban']}};
+const ARMS = {missile: {cost: ['cristal', 'etoile']}, laser: {cost: ['cristal', 'ruban']}, bomb: {cost: ['bois', 'ruban']},
+  onde: {cost: ['braise', 'cristal'], w: 2}, eclair: {cost: ['ombre', 'etoile'], w: 2}, egide: {cost: ['braise', 'ombre'], w: 2}};
 const TALENTS = {endurance: {n: 'Endurance', max: 3, fx: '8 % de chance par rang de ne perdre aucun lutin sur un coup'}, oeil: {n: 'Œil vif', max: 3, fx: 'les objets en marge restent 25 % plus longtemps par rang'},
   sacoche: {n: 'Sacoche', max: 2, fx: '+1 case de gadget par rang'}, glaneur: {n: 'Glaneur', max: 3, fx: '+20 % de ressources par rang'},
   erudit: {n: 'Érudit', max: 3, fx: '+15 % d\u2019expérience par rang'}, ressort: {n: 'Ressort', max: 3, fx: 'saut plus long par rang'}};
 const MAST = {boule: {n: 'Boules de neige', base: 150, fx: '+3 % de force par niveau'}, missile: {n: 'Flocons guidés', base: 60, fx: '+10 % de dégâts par niveau'},
   laser: {n: 'Souffle glacé', base: 10, fx: '+10 % de dégâts par niveau'}, bomb: {n: 'Boules géantes', base: 12, fx: '+10 % de dégâts par niveau'},
+  onde: {n: 'Onde de givre', base: 10, fx: '+10 % de dégâts par niveau', w: 2}, eclair: {n: 'Éclair d’étoile', base: 20, fx: '+10 % de dégâts par niveau', w: 2}, egide: {n: 'Cloche de houx', base: 8, fx: 'se recharge 5 % plus vite par niveau', w: 2},
   esquive: {n: 'Esquive', base: 5, fx: '10 % de chance par niveau d\u2019éviter un obstacle touché'}, collecte: {n: 'Collecte', base: 25, fx: 'ramasse de plus loin'}};
 const GADGETS = {blizzard: 'Blizzard', bouclier: 'Bouclier', renforts: 'Renforts', gel: 'Gel', aimant: 'Aimant'};
 const SAVE_KEY = 'nuit-sapins-aventure-v1';
 function freshSave() {
-  return {v: 1, lvl: 1, xp: 0, pts: 0, txp: 0, runs: 0, res: {bois: 0, cristal: 0, ruban: 0, etoile: 0}, gear: {force: 0, cadence: 0, precision: 0, troupe: 0},
-    weapons: {missile: 0, laser: 0, bomb: 0}, keys: {hache: 0, cle: 0, patins: 0, piolet: 0}, talents: {endurance: 0, oeil: 0, sacoche: 0, glaneur: 0, erudit: 0, ressort: 0},
-    use: {boule: 0, missile: 0, laser: 0, bomb: 0, esquive: 0, collecte: 0}, best: {}, done: {},
-    stage: {bois: 0, village: 0, lac: 0, mont: 0}};   // stage : nombre d'étapes franchies par route
+  return {v: 1, lvl: 1, xp: 0, pts: 0, txp: 0, runs: 0, w2: 0, res: {bois: 0, cristal: 0, ruban: 0, etoile: 0, braise: 0, ombre: 0}, gear: {force: 0, cadence: 0, precision: 0, troupe: 0},
+    weapons: {missile: 0, laser: 0, bomb: 0, onde: 0, eclair: 0, egide: 0}, keys: {hache: 0, cle: 0, patins: 0, piolet: 0, lanterne: 0, bottes: 0, pioche: 0, corde: 0}, talents: {endurance: 0, oeil: 0, sacoche: 0, glaneur: 0, erudit: 0, ressort: 0},
+    use: {boule: 0, missile: 0, laser: 0, bomb: 0, onde: 0, eclair: 0, egide: 0, esquive: 0, collecte: 0}, best: {}, done: {},
+    stage: {bois: 0, village: 0, lac: 0, mont: 0, foret: 0, marais: 0, mine: 0, pic: 0}};   // stage : nombre d'étapes franchies par route
 }
 let SAVE = freshSave();
 function mergeSave(o) {
@@ -1540,6 +1615,7 @@ function stats() {
 }
 function costOf(kind, id) {
   const l = SAVE[kind][id];
+  if (!w2Open() && ((kind === 'weapons' && ARMS[id].w) || (kind === 'keys' && ROUTES.find(r => r.id === KEYS[id].route).world))) return null;
   if (kind === 'gear') return l >= 12 ? null : {res: GEAR[id].cost, n: Math.round(10 * Math.pow(1.6, l))};
   if (kind === 'weapons') return l >= 3 ? null : {res: ARMS[id].cost, n: [80, 200, 500][l]};
   return l >= 2 ? null : {res: KEYS[id].cost, n: [40, 120][l]};
@@ -1653,8 +1729,9 @@ $('slots').addEventListener('pointerdown', e => {
 /* ---------- carte, lutin-chef, atelier ---------- */
 const ico = k => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-' + k + '"/></svg>';
 const pips = (l, max) => '<span class="pips">' + '\u25cf'.repeat(l) + '\u25cb'.repeat(Math.max(0, max - l)) + '</span>';
-const MAPP = {hub: [200, 296], bois: [[62, 206], [80, 300]], village: [[120, 70], [100, 210]], lac: [[280, 70], [300, 210]], mont: [[338, 206], [320, 300]]};
-let selRoute = 'bois', selStage = null, tab = 'carte';   // selStage nul : l'étape à franchir
+const MAPP = {hub: [200, 296], bois: [[62, 206], [80, 300]], village: [[120, 70], [100, 210]], lac: [[280, 70], [300, 210]], mont: [[338, 206], [320, 300]],
+  foret: [[62, 206], [80, 300]], marais: [[120, 70], [100, 210]], mine: [[280, 70], [300, 210]], pic: [[338, 206], [320, 300]]};
+let selRoute = 'bois', selStage = null, tab = 'carte', selWorld = 1;   // selStage nul : l'étape à franchir
 function buyBtn(kind, id) {
   const c=costOf(kind,id);
   if(!c)return '<button class="buy" type="button" disabled>Maximum</button>';
@@ -1669,7 +1746,8 @@ function renderMeta() {
   const need = levelNeed(SAVE.lvl);
   $('mXp').style.width = Math.min(100, SAVE.xp / need * 100) + '%';
   $('mXpT').textContent = SAVE.xp + ' / ' + need + ' XP' + (SAVE.pts ? '  ·  ' + SAVE.pts + ' point' + (SAVE.pts > 1 ? 's' : '') + ' de talent à placer' : '');
-  $('mRes').innerHTML = Object.keys(RES).map(k => '<span class="res resource-chip" title="' + RES[k].n + '">' + ico(k) + '<span><small>' + RES[k].n + '</small><b>' + SAVE.res[k] + '</b></span></span>').join('');
+  $('mRes').style.gridTemplateColumns = 'repeat(' + Object.keys(RES).filter(k => w2Has(RES[k])).length + ',minmax(0,1fr))';
+  $('mRes').innerHTML = Object.keys(RES).filter(k => w2Has(RES[k])).map(k => '<span class="res resource-chip" title="' + RES[k].n + '">' + ico(k) + '<span><small>' + RES[k].n + '</small><b>' + SAVE.res[k] + '</b></span></span>').join('');
   for (const b of $('tabs').children) { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-selected',String(b.dataset.tab===tab)); }
   document.body.dataset.tab = tab;
   for (const t of ['carte', 'chef', 'atelier']) $('tab-' + t).hidden = t !== tab;
@@ -1686,9 +1764,10 @@ function showMeta() {
 }
 let resetArmed = false;
 $('menu').addEventListener('click', e => {
-  const t = e.target.closest('[data-tab],[data-route],[data-stage],[data-buy],[data-talent],#bGo,#bReset,#bMesure'); if (!t) return;
+  const t = e.target.closest('[data-tab],[data-route],[data-stage],[data-buy],[data-talent],#bGo,#bReset,#bMesure,#bWorld,#bW2Go'); if (!t) return;
   if (t.dataset.tab) { tab = tab === t.dataset.tab ? 'carte' : t.dataset.tab; for (const k of ['chef', 'atelier']) $('tab-' + k).scrollTop = 0; }
   else if (t.dataset.route) { selRoute = t.dataset.route; selStage = null; }
+  else if (t.id === 'bWorld' || t.id === 'bW2Go') { if (!w2Open()) return; if (t.id === 'bW2Go') { SAVE.w2 = 1; persist(); selWorld = 2; } else selWorld = 3 - selWorld; selRoute = ROUTES.find(r => (r.world || 1) === selWorld).id; selStage = null; }
   else if (t.dataset.stage) { if (t.disabled) return; selStage = Number(t.dataset.stage); }
   else if (t.id === 'bGo') { if (tab !== 'carte') tab = 'carte'; else if (t.getAttribute('aria-disabled') === 'true') { tab = 'atelier'; } else { start(selRoute, selStage); return; } }
   else if (t.dataset.buy) { const [kind, id] = t.dataset.buy.split(':'), c = costOf(kind, id); if (!canPay(c)) return; for (const r of c.res) SAVE.res[r] -= c.n; SAVE[kind][id]++; persist(); sfx('up'); }

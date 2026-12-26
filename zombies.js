@@ -159,23 +159,28 @@ function applyZombieSkin() {
     chefRole: 'Chef d’escouade', chefTitle: 'Ton sergent', workshop: 'L’armurerie', armHint: 'À découvrir dans les caisses bleues',
     tiers: ['Balles', 'Balles perforantes', 'Balles incendiaires', 'Balles traçantes', 'Balles plasma'], tierUp: 'L\u2019escouade tire plus fort',
     mon: {mini: ['Rats !', 'Un essaim de petits rapides'], explosif: ['Bouffi', 'Abats-le de loin : il explose'], lanceur: ['Cracheur', 'Esquive ses tirs ou vise-le d\u2019abord'], blinde: ['Blindé', 'Les balles ricochent : sors les armes']},
-    terrain: {bois: 'Débris à sauter', village: 'Rame et cendres', lac: 'Glisse et trous d’eau', mont: 'Dalles à sauter'}});
-  Object.assign(WEAPON, {missile: 'Roquettes guidées', laser: 'Laser', bomb: 'Grenades'});
-  Object.assign(CRATE, {sol: '+SUR', napalm: 'NAP', missile: 'ROQ', laser: 'LAS', bomb: 'GRE'});
+    terrain: {bois: 'Débris à sauter', village: 'Rame et cendres', lac: 'Glisse et trous d’eau', mont: 'Dalles à sauter', foret: 'Carcasses à sauter', marais: 'Fumée épaisse', mine: 'Verglas noir', pic: 'Dalles à sauter'},
+    w2: {name: 'La Zone rouge', back: 'La ville', base: 'Le dernier poste', locked: 'Reprends les quatre quartiers', title: 'Derrière le viaduc, personne n’est revenu', text: 'La ville est reprise. Plus loin, c’est la Zone rouge : ce qui y marche n’a plus grand-chose d’humain. On y trouve de quoi fabriquer de nouvelles armes.', go: 'Y entrer'}});
+  Object.assign(WEAPON, {missile: 'Roquettes guidées', laser: 'Laser', bomb: 'Grenades', onde: 'Onde de choc', eclair: 'Arc électrique', egide: 'Bouclier anti-émeute'});
+  Object.assign(CRATE, {sol: '+SUR', napalm: 'NAP', missile: 'ROQ', laser: 'LAS', bomb: 'GRE', onde: 'CHO', eclair: 'ARC', egide: 'BOU'});
   Object.assign(GADGETS, {blizzard: 'Napalm', gel: 'Gaz'});
   STAGE_BOSS[2].name = 'Le Colosse'; STAGE_BOSS[5].name = 'Le Patient zéro';
   const set = (o, k, v) => Object.assign(o[k], v);
-  set(RES, 'bois', {n: 'Planches'}); set(RES, 'ruban', {n: 'Bandages'}); set(RES, 'cristal', {n: 'Piles'}); set(RES, 'etoile', {n: 'Médailles'});
-  set(KEYS, 'hache', {n: 'Pied-de-biche'}); set(KEYS, 'cle', {n: 'Passe de la gare'}); set(KEYS, 'patins', {n: 'Crampons'}); set(KEYS, 'piolet', {n: 'Grappin'});
+  set(RES, 'bois', {n: 'Planches'}); set(RES, 'ruban', {n: 'Bandages'}); set(RES, 'cristal', {n: 'Piles'}); set(RES, 'etoile', {n: 'Médailles'}); set(RES, 'braise', {n: 'Essence'}); set(RES, 'ombre', {n: 'Sérum'});
+  set(KEYS, 'hache', {n: 'Pied-de-biche'}); set(KEYS, 'cle', {n: 'Passe de la gare'}); set(KEYS, 'patins', {n: 'Crampons'}); set(KEYS, 'piolet', {n: 'Grappin'}); set(KEYS, 'lanterne', {n: 'Fusées éclairantes'}); set(KEYS, 'bottes', {n: 'Masques à gaz'}); set(KEYS, 'pioche', {n: 'Chalumeau'}); set(KEYS, 'corde', {n: 'Laissez-passer'});
   set(GEAR, 'force', {n: 'Munitions lourdes'}); set(GEAR, 'cadence', {n: 'Chargeurs rapides'}); set(GEAR, 'precision', {n: 'Viseur'}); set(GEAR, 'troupe', {n: 'Abri', fx: '+2 survivants au départ'});
   TALENTS.endurance.fx = '8 % de chance par rang de ne perdre aucun survivant sur un coup';
-  set(MAST, 'boule', {n: 'Tir'}); set(MAST, 'missile', {n: 'Roquettes guidées'}); set(MAST, 'laser', {n: 'Laser'}); set(MAST, 'bomb', {n: 'Grenades'});
+  set(MAST, 'boule', {n: 'Tir'}); set(MAST, 'missile', {n: 'Roquettes guidées'}); set(MAST, 'laser', {n: 'Laser'}); set(MAST, 'bomb', {n: 'Grenades'}); set(MAST, 'onde', {n: 'Onde de choc'}); set(MAST, 'eclair', {n: 'Arc électrique'}); set(MAST, 'egide', {n: 'Bouclier anti-émeute'});
   const R = {bois: ['Boulevard des épaves', 'Le plus calme. Beaucoup de débris en travers de la chaussée.'],
     village: ['Gare centrale', 'Une rame folle traverse sans arrêt, et les cendres se lèvent par rafales.'],
     lac: ['Canal gelé', 'La glace glisse : ton escouade dérape. Contourne ou saute les trous d’eau.'],
-    mont: ['Viaduc effondré', 'Le plus rude. Des colosses très résistants, et des dalles soulevées à sauter.']};
+    mont: ['Viaduc effondré', 'Le plus rude. Des colosses très résistants, et des dalles soulevées à sauter.'],
+    foret: ['Banlieue morte', 'Des rues sans lumière. Ils sortent des maisons quand tu passes.'],
+    marais: ['Usine en feu', 'La fumée monte par nappes et avale la rue. Ce qui en sort brûle encore.'],
+    mine: ['Tunnel inondé', 'Du verglas noir sous les pieds, et des trous dont on ne voit pas le fond.'],
+    pic: ['Hôpital central', 'C’est ici que tout a commencé. Ceux d’ici sont presque increvables.']};
   for (const r of ROUTES) { r.name = R[r.id][0]; r.txt = R[r.id][1]; }
-  const E = {bois: 'Traverser le boulevard', village: 'Traverser la gare', lac: 'Traverser le canal', mont: 'Franchir le viaduc'};
+  const E = {bois: 'Traverser le boulevard', village: 'Traverser la gare', lac: 'Traverser le canal', mont: 'Franchir le viaduc', foret: 'Entrer en banlieue', marais: 'Traverser l’usine', mine: 'Descendre au tunnel', pic: 'Entrer à l’hôpital'};
   for (const k in E) if (EXPEDITION[k]) EXPEDITION[k].verb = E[k];
   STORM.color = '120,128,118';
   document.title = 'Le Dernier Pont, la traversée';
