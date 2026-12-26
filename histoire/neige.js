@@ -147,7 +147,7 @@
       {debut: 'Le Hameau endormi, premier arrêt. Sept maisons, sept bougies aux fenêtres. Tu vois, tout va bien.',
        etapes: [
          'Quelques sapins allumés dans la ruelle. La Veilleuse a dû passer cette nuit. Éteins-les, tu veux bien ?',
-         'Attention aux toits : la neige en glisse d’un coup. Quand tu vois l’ombre, écarte-toi.',
+         'Attention aux congères tombées des toits : elles barrent la ruelle. Saute par-dessus.',
          'Il y a un gros sapin sur la place, tout illuminé. Il gêne le passage du train. À toi.',
          'Les bonshommes de neige ? Les enfants en font chaque hiver. J’en ai compté onze. Bon, douze.',
          'Si une rafale te cache la route, ne t’inquiète pas. Compte jusqu’à trois, ça passe.',
@@ -165,7 +165,7 @@
       {debut: 'Le Viaduc des vents. Le train n’y ralentit plus, je ne sais pas pourquoi. Tiens bien ton bonnet.',
        etapes: [
          'J’avais quarante lanternes sur la ligne. Ce matin, trente et une. Le vent, sûrement.',
-         'Si tu entends un sifflet, c’est un wagonnet de bûches qui dévale. Saute, ne discute pas.',
+         'Un wagonnet de bûches s’est renversé sur la voie. Ça ne se saute pas : passe à côté.',
          'Des sapins sur les rails, maintenant. Ils ne poussent pas là, d’habitude. Éteins le plus gros.',
          'Il y a des jouets sur le ballast. Ne les ramasse pas. Enfin, fais comme tu veux. Mais ne les ramasse pas.',
          'Vingt-quatre lanternes. Je recompte à chaque train. Les sapins, eux, je n’arrive pas à les compter.',
@@ -329,7 +329,7 @@
        ]},
       {debut: 'Viaduc rompu. Il manque une travée, un wagon pend dans le vide. Il est 9 h, à peu près.',
        etapes: [
-         'Le trou dans le tablier, contourne-le. Pousse-les dedans si tu peux, ça économise des balles.',
+         'Le trou dans le tablier, contourne-le. Ne saute pas : c’est plus large que ça en a l’air.',
          'En bas, ceux qui sont tombés bougent encore. Jambes cassées, ils rampent. Ne regarde pas longtemps.',
          'Des mains sur le garde-corps. Les Grimpeurs montent par le bord. Le gros arrive derrière eux.',
          'Le sang sur le ballast est frais et ce n’est pas le tien. Quelqu’un est passé avant toi. Passons.',

@@ -184,3 +184,7 @@ Ouverts ensemble quand les quatre premières routes sont terminées (`w2Open`). 
 ### Guides et histoire
 
 `histoire/<id>.js` (`WORLD_STORY`, un fichier pour le monde de départ et un par nouveau monde) : pour chaque habillage, un personnage guide, un portrait par route et ses répliques. `guide.js` les affiche : portrait et bulle en tête de la fiche d'étape sur la carte, une réplique à l'écran de fin. Rien n'est mémorisé, la réplique se déduit de l'avancement.
+
+### Monstres et obstacles de chaque route
+
+`bestiaire.js` : la table `BEST` donne à chaque route des nouveaux mondes un monstre et un obstacle, avec la même mécanique dans les deux habillages, et le code de leurs comportements. `betes/<id>.js` (`WORLD_FX`) fournit, par habillage, leur nom, la consigne affichée à la première rencontre et leur dessin (Canvas). Sans ce fichier, un dessin de secours s'affiche.

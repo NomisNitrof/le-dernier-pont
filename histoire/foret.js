@@ -38,7 +38,7 @@
       {debut: 'La Futaie des voix. Des troncs larges comme des maisons. Je n’y scie pas, c’est trop gros pour moi.',
        etapes: [
          'La brume te parlera. C’est le vent dans les creux, rien d’autre. Tiens ton rang.',
-         'Les Chuchoteurs ne foncent pas, ils marchent à côté de toi. Éteins-les vite, ou un lutin sortira du rang.',
+         'Les Chuchoteurs s’arrêtent à mi-chemin et t’appellent. Esquive la voix, puis éteins-les quand ils foncent.',
          'Du gros t’attend entre les troncs. Si on t’appelle par ton prénom, ne te retourne pas.',
          'Devant un rideau de brume, prends le couloir resté clair. Derrière le blanc, je ne sais pas ce qu’il y a.',
          'Tiens. Ce matin la brume a dit mon nom avec la voix de mon frère. Il était bûcheron. Moi, je scie.',
@@ -100,7 +100,7 @@
          'Fouille les glacières si tu veux. Les tentes, tu les laisses fermées.',
          'Une tente effondrée sur trois cache quelqu’un. Saute, et retourne-toi tout de suite après.',
          'Il y en a un gros près du feu. Il n’est pas arrivé là tout seul. Garde ta portière levée.',
-         'Les Campeurs rampent dans leur sac de couchage, sous tes tirs. Attends qu’ils soient tout près.',
+         'Les Campeurs rampent dans leur sac de couchage. Crève le sac, il en sort trois. Garde des balles.',
          'Le feu brûle toujours ? Ce n’était pas pour cuisiner. C’était un signal. Personne n’est venu.',
          'Le dernier est au fond, derrière les tentes. Après lui, je pourrai rayer le camping.'
        ],
@@ -136,7 +136,7 @@
          'Plus un vert, là-bas. Les arbres ont poussé à travers eux, et ça remue. On s’y fait.',
          'La racine rouge qui bat, ne la saute pas trop tôt. Elle crève, et ce qui gicle te ralentit.',
          'Les mains qui dépassent au bord, ne les prends pas. Même si l’une te fait signe. Surtout celle-là.',
-         'L’Enraciné ne marche pas, il fouette. Abats-le ou contourne. Il repousse une fois, je l’ai vu. Noté.',
+         'L’Enraciné avance à peine. Chaque fois qu’il cède, il lâche des rampants. Tiens-le loin. Noté.',
          'Tu es déjà passé ce matin, non ? Je t’ai inscrit deux fois. Ou c’était un autre, avec ta veste.',
          'Au fond, ça a encore un visage. Je le connais. Tire dedans quand même, je ne regarderai pas.'
        ],

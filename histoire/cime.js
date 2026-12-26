@@ -117,8 +117,8 @@
       {debut: 'La Gare des cabines. Le téléphérique s’est arrêté plein. Elles pendent toujours. Ça cogne aux vitres.',
        etapes: [
          'Brouillard. Fie-toi au feu rouge de l’antenne, il clignote encore. C’est bien le seul qui fait son travail.',
-         'Une ombre carrée qui grandit, ce n’est pas un bloc, c’est une cabine. Tu contournes, puis tu sautes l’épave.',
-         'Il y en a un qui descend au bout d’un filin. Tu ne l’auras que quand il touche le sol. Attends-le.',
+         'Quand les câbles sifflent, la rafale arrive. Écarte-toi du vide avant qu’elle souffle.',
+         'Il y en a un pendu à un filin, qui hurle. Quand il hurle, les autres courent. Fais-le taire d’abord.',
          'Les familles ont suivi les ambulances. Quarante et une voitures. Je leur ai dit qu’on soignait, là-haut.',
          'Je me suis pincé la main dans la barrière. Ce n’est rien. Je te le dis à cause du pansement.',
          'Sous les cabines, les flaques sont noires. Ne marche pas dedans, ne regarde pas dedans. Va à la gare.'

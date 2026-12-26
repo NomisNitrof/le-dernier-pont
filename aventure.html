@@ -222,6 +222,10 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
 <script src="histoire/glace.js"></script>
 <script src="histoire/cime.js"></script>
 <script src="guide.js"></script>
+<script src="betes/foret.js"></script>
+<script src="betes/neige.js"></script>
+<script src="betes/glace.js"></script>
+<script src="betes/cime.js"></script>
 <script src="animations.js"></script>
 <script src="winter.js"></script>
 <script src="adventure.js"></script>
@@ -250,6 +254,7 @@ const TXT = {tiers: ['Boules de neige', 'Boules givrées', 'Boules de glace', 'B
   base: 'L\u2019atelier de Noël', chefRole: 'Gardien de l\u2019atelier', chefTitle: 'Ton lutin-chef', workshop: 'L\u2019atelier des merveilles', armHint: 'À découvrir dans les cadeaux bleus',
   mon: {mini: ['Pommes de pin !', 'Un essaim de petits rapides'], explosif: ['Sapin pétard', 'Éteins-le de loin : il explose'], lanceur: ['Sapin lanceur', 'Esquive ses tirs ou vise-le d\u2019abord'], blinde: ['Sapin givré', 'Les boules glissent dessus : sors les armes']},
   terrain: {bois: 'Bûches à sauter', village: 'Train et tempête', lac: 'Glisse et trous d\u2019eau', mont: 'Escarpements à sauter'},
+  bete: ['Nouvel ennemi', 'Observe-le avant d’approcher'], jam: 'Tir enrayé',
   rule: {foret: ['Embuscade !', 'Ils sortent des arbres, sur les côtés'], neige: ['Le froid mord', 'Passe sur les feux pour te réchauffer'], glace: ['La glace cède', 'Ne reste pas en place'], cime: ['Chutes de pierres', 'Écarte-toi de l’ombre'], warm: 'Réchauffés', crack: 'Crac !', coldBar: 'Froid'},
   worlds: {base: 'Vallée', foret: 'Forêt', neige: 'Neige', glace: 'Glace', cime: 'Cime'},
   w2: {name: 'Quatre mondes', locked: 'Termine les quatre routes', title: 'Chaque chemin continue', text: 'Tu as éteint la vallée. Au bout de chaque route, un monde s’ouvre : forêt, neige, glace, cime. Chacun a son ingrédient, et une arme qu’on ne fabrique qu’avec lui.', go: 'Voir les mondes'}};
@@ -421,6 +426,7 @@ function spawnZombie(p, cluster, force) {
     if (force === 'mini') { const cx = rnd(-.7, .7); for (let i = 1; i < MON.mini.n; i++) spawnZombie(p, cx, 'mini'); cluster = cx; }
     if (force && !S.seen[force]) { S.seen[force] = 1; S.banner = {text: TXT.mon[force][0], sub: TXT.mon[force][1], t: 2.4}; }
   }
+  if (!force && cluster == null && bestPick()) force = 'bete';
   const rn = S.route.run, br = S.route.bru;
   if ((S.t > 30 || S.stage > 0) && r < rn) type = 'runner';
   else if ((S.t > 60 || S.stage > 1) && r < rn + br + 0.07 * p) type = 'brute';
@@ -436,6 +442,7 @@ function spawnZombie(p, cluster, force) {
   if (type === 'explosif') { z.hp = baseHp * 1.2 * TUNE.crowd; z.spd = rnd(5.5, 7); z.r = .05; z.size = .95; z.bite = 2; }
   if (type === 'lanceur')  { z.hp = baseHp * 1.5 * TUNE.crowd; z.spd = rnd(3.6, 4.4); z.r = .055; z.size = 1.05; z.bite = 1; z.stop = rnd(MON.lanceur.stop[0], MON.lanceur.stop[1]); z.hold = MON.lanceur.hold; z.cd = 1; }
   if (type === 'blinde')   { z.hp = baseHp * 2.5 * TUNE.crowd; z.spd = rnd(2.6, 3.2); z.r = .09; z.size = 1.35; z.bite = 3; }
+  if (type === 'bete') bestInit(z, baseHp);
   // un ennemi qui passe coûte de plus en plus cher ; dans la foule, chaque petit pèse 1/crowd (tiré au sort : 0 ou 1 de plus)
   const bt = z.bite * (1 + TUNE.bite * S.q * S.q) / (HEAVY[type] ? 1 : TUNE.crowd);
   z.bite = HEAVY[type] ? Math.ceil(bt) : Math.floor(bt) + (Math.random() < bt % 1 ? 1 : 0);
@@ -466,6 +473,7 @@ function spawnGates(p) {
   S.g.push({d: FAR, sides: Math.random() < .5 ? [a, b] : [b, a], pulse: [0, 0]});
 }
 function spawnObstacle() {
+  if (S.route.world && Math.random() < .6 && !(S.route.terrain === 'montagne' && escNear()) && bestObstacle()) return;
   if (S.route.terrain === 'montagne' && escNear()) return;   // pas de bûche ni de train mêlés à un escarpement
   // bûche : barre presque toute la largeur, se saute. Train : traverse à la hauteur de la troupe, s'évite en avançant ou en reculant.
   if (S.route.terrain === 'glace' && Math.random() < GLACE.trouP) { spawnTrou(); return; }
@@ -571,9 +579,11 @@ function applyBonus(kind, x, d, p) {
 }
 function hurt(z, dmg, src) {
   if (z.type === 'blinde' && src === 'boule') { dmg *= MON.blinde.armor; if (S.p.length < 200) S.p.push({x: z.x, d: z.d, vx: rnd(-.6, .6), vy: 1.2, h: 1.1, t: 0, life: .25, color: '#cfe6ff'}); }
+  if (z.type === 'bete' && !((dmg = bestHurt(z, dmg, src)) > 0)) return;
   z.hp -= dmg; z.flash = .08;
   if (z.hp <= 0 && !z.dead) {
     z.dead = true; S.kills++;
+    if (z.type === 'bete') bestDeath(z);
     S.xp += (z.type === 'boss' ? 40 : HEAVY[z.type] ? 3 : z.type === 'mini' ? .25 : 1 / TUNE.crowd) * (1 + S.q);
     if (z.type === 'explosif') {   // il emporte ses voisins ; trop près, la troupe aussi
       const m = MON.explosif; explode(z.x, z.d, m.rx, m.rd, z.max * 3, 'boom');
@@ -636,9 +646,10 @@ function step(dt) {
   }
 
   // tir automatique : une salve répartie sur la largeur de l'escouade
+  bestTick(dt);
   S.shot -= dt;
   if (S.shot <= 0) {
-    S.shot += 1 / (S.rate * (1 - .55 * (S.cold || 0)));
+    S.shot += 1 / (S.rate * (1 - .55 * (S.cold || 0)) * (1 - (S.hush || 0)));
     const nb = Math.min(S.n, 9), R = squadR(), dmg = S.n * S.dmg / nb;
     for (let i = 0; i < nb; i++) {
       const u = nb === 1 ? 0 : (i / (nb - 1)) * 2 - 1;
@@ -742,7 +753,7 @@ function step(dt) {
     }
     let hit = null, hd = 1e9;
     for (const z of S.z) {
-      if (z.dead || z.d < d0 - 1.2 || z.d > b.d + 1.2) continue;
+      if (z.dead || z.mode === 'hidden' || z.d < d0 - 1.2 || z.d > b.d + 1.2) continue;
       if (Math.abs(z.x - b.x) < z.r + .03 && z.d < hd) { hit = z; hd = z.d; }
     }
     for (const c of S.c) {
@@ -781,7 +792,9 @@ function step(dt) {
       continue;
     }
     if (z.slow > 0) z.slow -= dt;
-    z.d -= (z.spd * fz * (z.slow > 0 ? .45 : 1) + ADV) * dt;
+    if (z.boost > 0) z.boost -= dt;
+    if (z.type === 'bete' && bestStep(z, dt, fz, R)) continue;
+    z.d -= (z.spd * fz * (z.slow > 0 ? .45 : 1) * (z.boost > 0 ? 1.7 : 1) + ADV) * dt;
     if (z.d < S.y + 50) { const h = (z.type === 'runner' ? .36 : .24) * dt; z.x += clamp(S.x - z.x, -h, h); }
     if (z.d <= S.y + .6 && z.d > S.y - 1.5 && Math.abs(z.x - S.x) < R + z.r) {
       z.dead = true; splat(z.x, z.d, '#ffffff', 4); loseSoldiers(z.bite);
@@ -841,6 +854,7 @@ function step(dt) {
   for (const o of S.o) {
     if (o.k === 'trou') { stepTrou(o, dt, R); continue; }
     if (o.k === 'esc') { escStep(o, dt); continue; }
+    if (o.k === 'wo') { bestObsStep(o, dt, R); continue; }
     if (o.k === 'log') {
       o.d -= ADV * dt;
       if (!o.hit && o.d <= S.y + .8 && o.d > S.y - .8 && S.x + R > o.x0 && S.x - R < o.x1 && !airborne()) { o.hit = true; splat(S.x, o.d, '#ffffff', 8); obstacleHit(2); }
@@ -1155,9 +1169,10 @@ function drawStormSnow(now) {
 
 /* --- acteurs --- */
 const ZLOOK = {mini: 'walker', lanceur: 'walker', explosif: 'runner', blinde: 'brute'};   // dessins provisoires : un sprite existant et un signe distinctif
-function zset(z) { const t = ZLOOK[z.type]; if (t) return SPR[t][t === 'walker' ? Math.floor(z.tint * 3) % 3 : 0];
+function zset(z) { if (z.look) return SPR[z.look][0]; const t = ZLOOK[z.type]; if (t) return SPR[t][t === 'walker' ? Math.floor(z.tint * 3) % 3 : 0];
   return z.type === 'boss' ? SPR.boss[z.def.spr] : z.type === 'walker' ? SPR.walker[Math.floor(z.tint * 3) % 3] : SPR[z.type][0]; }
 function drawZombie(z, dead) {
+  if (z.type === 'bete' && bestDraw(z, dead)) return;
   // les guirlandes pâlissent à mesure que le sapin perd ses points de vie
   const s = sc(z.d), X = px(z.x, s), Y = py(s), u = half * CH * s * z.size * 1.1, k = u / 100;
   const fr = zset(z)[dead ? 1 : Math.floor(z.wob / 1.57) & 3];
@@ -1265,6 +1280,7 @@ function drawWarn(o) {
 function drawObstacle(o) {
   if (o.k === 'trou') { drawTrou(o); return; }
   if (o.k === 'esc') return drawEsc(o);
+  if (o.k === 'wo') return bestObsDraw(o);
   if (o.k === 'log') {
     const s = sc(o.d), xL = px(o.x0, s), xR = px(o.x1, s), Y = py(s), h = half * .1 * s;
     ctx.globalAlpha = o.hit ? .55 : 1;
@@ -1493,7 +1509,7 @@ function draw() {
   }
   if (S) {
     const items = [];
-    for (const o of S.o) { if (o.k === 'train') drawWarn(o); items.push([o.k === 'log' ? o.d : o.d0, 4, o]); }
+    for (const o of S.o) { if (o.k === 'train') drawWarn(o); items.push([o.k === 'log' || o.k === 'wo' ? o.d : o.d0, 4, o]); }
     for (const g of S.g) items.push([g.d, 0, g]);
     for (const c of S.c) items.push([c.d, 1, c]);
     for (const z of S.z) if (z.d < FAR + 2) items.push([z.d, 2, z]);
@@ -1952,5 +1968,6 @@ document.getElementById('bSkin').setAttribute('aria-label', SKIN.id === 'noel' ?
 document.getElementById('bSkin').onclick = switchSkin;
 noter('visite', {niveau: SAVE.lvl, parties: SAVE.runs});
 </script>
+<script src="bestiaire.js"></script>
 </body>
 </html>

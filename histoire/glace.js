@@ -179,7 +179,7 @@
           'Neuf lanternes. Je les rallume derrière toi, mais elles tiennent moins longtemps qu’avant.',
           'Une ancre gelée barre la glace, la chaîne au ras. Saute-la ou contourne, mais sans t’arrêter.',
           'Il y a quelque chose à la barre. Ça ne tient pas la barre, ça attend. Enfin. Ne traîne pas.',
-          'Les lanternes errantes soufflent une brume. Souffle-les d’abord, sinon tu ne vois plus les sapins.',
+          'Les lanternes errantes flottent près du rang et appellent un lutin. Va sur elles pour les souffler.',
           'Si quelque chose glisse sous la glace, à contresens, ne le suis pas des yeux.',
           'Sept lanternes. Je ne dis pas que c’est toi. Je dis que j’en avais douze.'
         ],
@@ -361,7 +361,7 @@
         debut: 'Quai des péniches. Les coques sont soudées par la glace. Il reste un brasero chaud, profites-en.',
         etapes: [
           'Ils tournent entre les coques. Lents. Tu tires, tu avances, tu ne regardes pas les ponts.',
-          'Amarre tendue à hauteur de cheville. Saute-la, sinon toute ta troupe part en glissade.',
+          'Des amarres tendues entre les coques. Un seul passage reste libre, et ça ne se saute pas.',
           'Un gros, près de la cabine éclairée. Je le vois d’ici. Vingt centimètres sous lui, ça tiendra.',
           'Les bateliers pris dans la glace encaissent. Quand leur bloc éclate, ça glisse partout.',
           'Ramasse les Fioles d’ombre que tu trouves. Bouchées. Je note tout ce qui sort du port.',
@@ -381,9 +381,9 @@
         debut: 'Brise-glace échoué. Il a ouvert le chenal, puis plus un mot à la radio. Son projecteur tourne encore.',
         etapes: [
           'Dix-huit centimètres. C’est moi qui lui ai ouvert l’écluse, à ce navire. J’avais l’ordre.',
-          'Chenal ouvert en biais. Passe par les plaques qui flottent, une à la fois, sans t’y installer.',
+          'Chenal ouvert en travers. Saute-le d’un trait, sans poser le pied sur les plaques.',
           'Sous la coque, il y en a un qui ne remonte pas avec les autres. Il attend que tu passes.',
-          'Les noyés du chenal sortent d’un trou, agrippent le premier rang et replongent. Tire avant.',
+          'Les noyés du chenal sortent d’un trou à côté du rang et agrippent. Tourne-toi vers eux pour tirer.',
           'Les coulures brunes le long de la coque, c’est l’équipage. Ils ont essayé de redescendre.',
           'Quinze centimètres. Le projecteur s’est arrêté sur quelque chose de gros. Il ne s’arrête jamais.'
         ],
@@ -401,9 +401,9 @@
         debut: 'Bassin condamné. Barrage jaune, fusées rouges. Les traces vont toutes dedans. Aucune n’en sort.',
         etapes: [
           'Quarante centimètres. Non. Douze. Je relis ma règle et les chiffres bougent. Avance quand même.',
-          'Barrage flottant, des piquets partout. Un seul boudin est crevé. C’est par là, je crois.',
+          'Des nappes noires dérivent sur la glace. Marche dedans et tes armes s’enrayent un instant.',
           'Sous les bâches, derrière le grillage, on avait rangé les morts. Il y en a un qui s’est assis.',
-          'Les porteurs d’ombre sont fendus du cou au ventre. Tue-les de loin, ça éclabousse rouge et noir.',
+          'Les porteurs d’ombre nagent sous la glace. Tu ne les auras que lorsqu’ils crèvent la surface, tout près.',
           'Ne marche pas sur les mains qui dépassent de la glace. Certaines serrent encore.',
           'J’ai bu au bassin. Une fois. Depuis je sais où il est : au milieu, et il sait que tu viens.'
         ],
