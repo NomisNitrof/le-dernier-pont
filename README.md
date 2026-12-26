@@ -180,3 +180,7 @@ Ouverts ensemble quand les quatre premières routes sont terminées (`w2Open`). 
 ### Une règle par monde
 
 `RULE`, `stepRule`, `drawRule` dans `aventure.html`. Forêt : embuscades sorties des bords. Neige : le froid ralentit le tir, on se réchauffe en passant sur les feux. Glace : la glace cède sous une troupe immobile. Cime : des rochers tombent là où se tient la troupe. Chaque règle se durcit d'une route et d'une étape à l'autre.
+
+### Guides et histoire
+
+`histoire/<id>.js` (`WORLD_STORY`, un fichier pour le monde de départ et un par nouveau monde) : pour chaque habillage, un personnage guide, un portrait par route et ses répliques. `guide.js` les affiche : portrait et bulle en tête de la fiche d'étape sur la carte, une réplique à l'écran de fin. Rien n'est mémorisé, la réplique se déduit de l'avancement.

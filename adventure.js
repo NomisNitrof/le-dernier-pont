@@ -68,7 +68,7 @@ function renderMap(){
   $('lockMarks').innerHTML=marks;
   const r=ROUTES.find(x=>x.id===selRoute),e=EXPEDITION[r.id],best=Math.round((SAVE.best[r.id]||0)*100),key=KEYS[r.key],kl=SAVE.keys[r.key],done=SAVE.stage[r.id],cur=selStage==null?Math.min(done,STAGES-1):Math.min(selStage,done,STAGES-1),need=STAGE_LOCK[cur],locked=kl<need;
   $('routeCard').style.setProperty('--route-color',e.color);
-  $('routeCard').innerHTML=`<div class="route-eyebrow">${art&&art.name?art.name:'Expédition '+e.number}<span>${e.difficulty}</span></div><h3>${r.name}</h3><p>${r.txt}</p>`
+  $('routeCard').innerHTML=guideHTML(r,cur,done,locked)+`<div class="route-eyebrow">${art&&art.name?art.name:'Expédition '+e.number}<span>${e.difficulty}</span></div><h3>${r.name}</h3><p>${r.txt}</p>`
     +`<div class="resource-reward">${ico(r.res)}<div><small>Ressource de la région</small><b>${RES[r.res].n}</b></div></div>`
     +`<div class="route-progress">Étapes franchies <b>${Math.min(done,STAGES)} sur ${STAGES}</b></div>`
     +`<div class="stage-row" role="group" aria-label="Choisir une étape">${Array.from({length:STAGES},(_,i)=>`<button type="button" class="stage-chip${i<done?' done':''}${i===cur?' on':''}${STAGE_BOSS[i]?' boss':''}" data-stage="${i}" ${i>done?'disabled':''} aria-pressed="${i===cur}" aria-label="Étape ${i+1}${STAGE_BOSS[i]?', boss':''}${i<done?', franchie':i>done?', pas encore ouverte':''}"><b>${i+1}</b><small>${i<done?'✓ Fait':STAGE_BOSS[i]?'◇ Boss':i===cur?'Choisie':i>done?'À venir':'Ouverte'}</small></button>`).join('')}</div>`

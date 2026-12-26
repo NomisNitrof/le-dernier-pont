@@ -195,6 +195,7 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
   <div class="panel" id="end" hidden>
     <h2 id="endTitle"></h2>
     <p class="lede" id="endText"></p>
+    <div id="endGuide"></div>
     <div class="tally" id="endTally"></div>
     <p id="endMast"></p>
     <div class="endbtns">
@@ -215,6 +216,12 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
 <script src="mondes/neige.js"></script>
 <script src="mondes/glace.js"></script>
 <script src="mondes/cime.js"></script>
+<script src="histoire/base.js"></script>
+<script src="histoire/foret.js"></script>
+<script src="histoire/neige.js"></script>
+<script src="histoire/glace.js"></script>
+<script src="histoire/cime.js"></script>
+<script src="guide.js"></script>
 <script src="animations.js"></script>
 <script src="winter.js"></script>
 <script src="adventure.js"></script>
@@ -1787,6 +1794,7 @@ function showEnd() {
     : locked ? 'L\u2019étape ' + (next + 1) + ' demande : ' + key.n + ' niv. ' + need + '. Elle se fabrique à l\u2019atelier avec des ' + RES[key.cost[0]].n.toLowerCase() + ' et des ' + RES[key.cost[1]].n.toLowerCase() + (c ? ' (' + c.n + ' de chaque), à ramasser sur d\u2019autres routes.' : '.')
     : win ? (r.first ? 'L\u2019étape ' + (next + 1) + ' est ouverte.' : 'Étape déjà franchie : tu rapportes quand même ton butin.')
     : 'Rien n\u2019est perdu : tout ce que tu as ramassé est gardé. Passe à l\u2019atelier, puis retente l\u2019étape.';
+  $('endGuide').innerHTML = guideEnd(rt, k, win);
   const rows = [['Étape', (k + 1) + ' sur ' + STAGES], ['Expérience', '+' + r.xp], [RES[rt.res].n, '+' + r.res], [TXT.killed, S.kills]];
   if (!win) rows.splice(1, 0, ['Distance', Math.round(r.pct * 100) + ' %']);
   if (r.ups) rows.push(['Niveau', SAVE.lvl + ' (+' + r.ups + ' talent' + (r.ups > 1 ? 's' : '') + ')']);
@@ -1874,9 +1882,10 @@ function showMeta() {
 }
 let resetArmed = false;
 $('menu').addEventListener('click', e => {
-  const t = e.target.closest('[data-tab],[data-route],[data-stage],[data-buy],[data-talent],#bGo,#bReset,#bMesure,[data-world],#bW2Go'); if (!t) return;
+  const t = e.target.closest('[data-tab],[data-route],[data-stage],[data-buy],[data-talent],#bGo,#bReset,#bMesure,[data-world],#bW2Go,#bGuide'); if (!t) return;
   if (t.dataset.tab) { tab = tab === t.dataset.tab ? 'carte' : t.dataset.tab; for (const k of ['chef', 'atelier']) $('tab-' + k).scrollTop = 0; }
   else if (t.dataset.route) { selRoute = t.dataset.route; selStage = null; }
+  else if (t.id === 'bGuide') guideNext();
   else if (t.dataset.world || t.id === 'bW2Go') { if (!w2Open()) return; if (t.id === 'bW2Go') { SAVE.w2 = 1; persist(); selWorld = 'foret'; } else selWorld = t.dataset.world; selRoute = ROUTES.find(r => (r.world || 'base') === selWorld).id; selStage = null; }
   else if (t.dataset.stage) { if (t.disabled) return; selStage = Number(t.dataset.stage); }
   else if (t.id === 'bGo') { if (tab !== 'carte') tab = 'carte'; else if (t.getAttribute('aria-disabled') === 'true') { tab = 'atelier'; } else { start(selRoute, selStage); return; } }
