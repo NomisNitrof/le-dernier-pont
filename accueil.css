@@ -105,3 +105,4 @@ html[data-skin=zombies] .home-nav .nav-face{background-image:url('assets/survivo
 #mapSvg .map-img.fallback{filter:brightness(.4) saturate(.5)}
 body:not([data-world="base"]) #menu.meta{background:linear-gradient(135deg,#0b0a12f7,#150d14f4 55%,#07060cf7)!important}
 #menu .reslist{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+body:not([data-world="base"]) #menu #mapBox{background:#090f16}

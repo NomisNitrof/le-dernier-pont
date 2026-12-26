@@ -170,8 +170,9 @@ Le site public envoie trois événements à une base Supabase (projet `le-dernie
 - `supabase/migrations/` : la table `evenement` et la fonction `noter()`. La page n'a aucun accès direct à la table.
 
 
-## Second monde
+## Nouveaux mondes
 
-Ouvert quand les quatre premières routes sont terminées (`w2Open`). Quatre routes (`world: 2`, décor et terrain repris d'une route du premier monde par `like`), deux ingrédients (braises, éclats d'ombre) et trois armes (onde, éclair, cloche) achetées avec eux. Sur la carte, un bouton passe d'un monde à l'autre.
+Ouverts ensemble quand les quatre premières routes sont terminées (`w2Open`). Quatre mondes (`WORLDS` : forêt, neige, glace, cime), chacun prolongeant une route du premier monde (décor et terrain repris par `like`) avec sa carte, trois routes de six étapes, un ingrédient, une clé et une arme. Des onglets au-dessus de la carte passent d'un monde à l'autre.
 
-La noirceur (`darkOf`, de 0 à 1) monte d'un cran à chaque étape, du début du jeu à la fin du second monde : bords qui se ferment, lointain qui s'éteint, éclaboussures qui virent au rouge.
+- `mondes/<id>.js` : direction artistique d'un monde, par habillage (`WORLD_ART`) : carte SVG, noms et textes des routes, ingrédient, clé, arme, et pour plus tard `sombre` (comment l'ambiance descend) et `idees` (un obstacle et un monstre par route, pas encore construits).
+- La noirceur (`darkOf`, de 0 à 1) monte d'un cran à chaque étape : un tiers sur le premier monde, le reste le long des trois routes de chaque nouveau monde.
