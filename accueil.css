@@ -76,3 +76,4 @@ html[data-skin=zombies] .home-nav .nav-face{background-image:url('assets/survivo
 @media(min-height:780px){#menu #routeCard>p:not(.dim),#menu #routeCard .resource-reward{display:block}#menu #routeCard .resource-reward{display:flex}}
 #menu #mapBox{width:100%;max-height:none;min-height:0}
 @media(max-width:480px){#menu .adventure-masthead a.edition-link{display:none!important}}
+#menu #routeCard{align-self:stretch}
