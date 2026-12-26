@@ -36,6 +36,8 @@ html,body{height:100%;margin:0}
 body{background:var(--night);color:var(--paper);font-family:var(--body);font-size:18px;
   display:flex;justify-content:center;overflow:hidden;-webkit-user-select:none;user-select:none}
 #app{position:relative;height:100%;width:100%;max-width:560px;background:var(--night);overflow:hidden}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea{-webkit-user-select:text;user-select:text}
 canvas{touch-action:none;position:absolute;inset:0;width:100%;height:100%;display:block}
 
 #hud{position:absolute;left:0;right:0;top:0;padding:10px 12px 0;display:flex;flex-direction:column;gap:6px;pointer-events:none}
@@ -1657,6 +1659,11 @@ cv.addEventListener('pointermove', e => {
 cv.addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id) return; if (!drag.moved && performance.now() - drag.t < 260) jump(); drag = null; });
 cv.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) drag = null; });
 $('bJump').addEventListener('pointerdown', e => { e.preventDefault(); if (mode === 'play') jump(); });
+// iPad : un double toucher ouvre la loupe de sélection de texte. On l'empêche sur les zones de jeu ; les pointer events passent quand même.
+for (const ev of ['touchstart', 'touchend']) document.addEventListener(ev, e => {
+  if (e.target === cv || (e.target.closest && e.target.closest('#bJump, .mg, #slots'))) e.preventDefault();
+}, {passive: false});
+document.addEventListener('dblclick', e => e.preventDefault());
 
 /* ---------- son ---------- */
 let ac = null, muted = false, lastHit = 0, lastPop = 0;
