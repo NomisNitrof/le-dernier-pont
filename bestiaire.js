@@ -73,7 +73,7 @@ function bestHurt(z, dmg, src) {
   if (z.arm > 0) {
     z.arm -= dmg; if (src === 'boule') dmg *= m.armor.k;
     if (S.p.length < 200) S.p.push({x: z.x, d: z.d, vx: rnd(-.6, .6), vy: 1.2, h: 1.1, t: 0, life: .25, color: '#cfe6ff'});
-    if (z.arm <= 0) { z.mode = m.kind === 'icezig' ? 'run' : 'bare'; if (m.free) z.spd = m.free; splat(z.x, z.d, '#dff4ff', 10); sfx('pop'); }
+    if (z.arm <= 0) { z.mode = m.kind === 'icezig' ? 'run' : 'bare'; if (m.free && z.type !== 'boss') z.spd = m.free; splat(z.x, z.d, '#dff4ff', 10); sfx('pop'); }
   }
   if (m.kind === 'leap') z.hitT = S.t;
   return dmg;
@@ -133,7 +133,7 @@ function bestStep(z, dt, fz, R) {
 // une fois par image, avant le tir : ce qui ralentit ou enraye la troupe
 function bestTick(dt) {
   let hush = 0;
-  for (const z of S.z) if (z.type === 'bete' && !z.dead && z.m.aura && z.d - S.y < 80) hush = z.m.aura;
+  for (const z of S.z) if (z.m && !z.dead && z.m.aura && z.d - S.y < 80) hush = z.m.aura;
   S.hush = hush;
   if (S.jam > 0) { S.jam -= dt; S.shot = Math.max(S.shot, dt + .02); }
 }
@@ -218,4 +218,40 @@ function bestObsDraw(o) {
     piece((a + b) / 2, Y, b - a, h, {mode: 'idle', a: 1, side: -1, hit: o.hit}); piece((c + e) / 2, Y, e - c, h, {mode: 'idle', a: 1, side: 1, hit: o.hit});
   }
   if (ob.kind === 'patch') piece(px(o.x, s), Y, .6 * half * s, Math.max(2, (py(sc(o.d - 2.5)) - py(sc(o.d + 2.5))) / 2), {mode: 'idle', a: 1, side: 0, hit: false});
+}
+
+/* ---------- boss : aux étapes 3 et 6 d'une route des nouveaux mondes, le boss est la version géante du monstre de la route ---------- */
+function bestBossInit(z) {
+  const b = bestDef(); if (!b) return;
+  const m = b.mon, k = m.kind, art = bestArt(), name = art ? (/^(La |Lanterne|Ombre)/.test(art.mon.name) ? 'Grande ' : 'Grand ') + art.mon.name.replace(/^(Le |La |L’|Les )/, '') : z.def.name;
+  Object.assign(z, {m, look: null, a: 0, dir: 1, bt: 4, bi: 0, hitT: -9,
+    mode: k === 'icezig' ? 'ice' : k === 'armored' ? 'shield' : k === 'zigzag' || k === 'sleeper' ? 'run' : k === 'shy' ? 'up' : k === 'leech' ? 'float' : k === 'leap' ? 'leap' : 'walk'});
+  if (m.armor) z.arm = z.arm0 = z.hp * .25;
+  z.def = Object.assign({}, z.def, {name});
+  if (S.banner) { S.banner.text = z.def.name; if (art) S.banner.sub = art.mon.hint; }
+}
+// renvoie le multiplicateur de vitesse du boss pour cette image
+function bestBoss(z, dt, fz) {
+  const m = z.m, k = m.kind, final = z.def.final ? 1 : 0; let v = 1, home = true;
+  const every = (s, fn) => { if ((z.bt -= dt * fz) <= 0) { z.bt = s; fn(); } };
+  const kids = (n, type) => { const k0 = S.z.length; for (let i = 0; i < n; i++) spawnZombie(S.q, z.x, type); for (let i = k0; i < S.z.length; i++) { const c = S.z[i]; if (c.type !== 'bete') { c.d = z.d - rnd(.5, 3); c.x = clamp(z.x + rnd(-.3, .3), -.92, .92); } } };
+  if (k === 'split') every(6.5, () => kids(3 + final, 'runner'));
+  if (k === 'brood') { const at = [.75, .5, .25]; while (z.bi < at.length && z.hp / z.max <= at[z.bi]) { z.bi++; kids(3 + final, 'mini'); } }
+  if (k === 'thrower') {
+    if (z.mode === 'aim') { v = 0; z.a += dt * fz / 1.2; if (z.a >= 1) { z.mode = 'walk'; for (const o of final ? [-.3, 0, .3] : [0]) S.ep.push({x: z.x, d: z.d, x0: z.x, d0: z.d, tx: clamp(S.x + o, -.9, .9), cost: 1 + Math.floor(2 * S.q)}); } }
+    else every(4.5, () => { if (z.d - S.y > 12) { z.mode = 'aim'; z.a = 0; } });
+  }
+  if (k === 'sleeper' || k === 'leech') every(k === 'leech' ? 8 : 6, () => { if (z.d - S.y > 10) kids(1, 'bete'); });
+  if (k === 'zigzag' || (k === 'icezig' && z.mode === 'run')) { home = false; z.ph = (z.ph || 0) + dt * fz; const tx = clamp(S.x + .32 * Math.sin(z.ph * 1.5), -.8, .8); z.dir = tx > z.x ? 1 : -1; z.x += clamp(tx - z.x, -.5 * dt, .5 * dt); if (k === 'icezig') v = 1.2; }
+  if (k === 'shy') {
+    if (z.mode === 'hidden') { v = 1.15; if ((z.a -= dt) <= 0) { z.mode = 'up'; splat(z.x, z.d, '#dff4ff', 12); } }
+    else every(10, () => { if (z.d - S.y > 14) { z.mode = 'hidden'; z.a = 1.5; } });
+  }
+  if (k === 'bell') {
+    if (z.mode === 'ring') { z.a += dt / m.bell.len; if (z.a >= 1) z.mode = 'walk'; for (const o of S.z) if (o !== z && !o.dead) o.boost = .3; }
+    else every(6, () => { z.mode = 'ring'; z.a = 0; sfx('whistle'); });
+  }
+  if (k === 'leap') { const still = S.t - z.hitT < m.still; z.mode = still ? 'still' : 'leap'; v = still ? .35 : 2.4; }
+  z.home = home;
+  return v;
 }

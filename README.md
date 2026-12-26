@@ -188,3 +188,5 @@ Ouverts ensemble quand les quatre premières routes sont terminées (`w2Open`). 
 ### Monstres et obstacles de chaque route
 
 `bestiaire.js` : la table `BEST` donne à chaque route des nouveaux mondes un monstre et un obstacle, avec la même mécanique dans les deux habillages, et le code de leurs comportements. `betes/<id>.js` (`WORLD_FX`) fournit, par habillage, leur nom, la consigne affichée à la première rencontre et leur dessin (Canvas). Sans ce fichier, un dessin de secours s'affiche.
+
+Aux étapes 3 et 6 de ces routes, le boss est la version géante du monstre de la route (`bestBossInit`, `bestBoss`) : mêmes points de vie et même vitesse que l'ancien boss, avec le comportement du monstre.

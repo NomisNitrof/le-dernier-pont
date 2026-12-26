@@ -455,6 +455,7 @@ function spawnBoss(def) {
     r: .09 * def.size, size: def.size, bite: def.bite * (1 + .5 * S.q), wob: 0, flash: 0, tint: 0, biteAcc: 0};
   S.z.push(z); S.boss = z;
   S.banner = {text: def.name, sub: def.final ? TXT.bossHint : 'Boss', t: 2.6};
+  if (S.route.world) bestBossInit(z);
   sfx('boss');
 }
 function gateSide(type, p) {
@@ -579,7 +580,7 @@ function applyBonus(kind, x, d, p) {
 }
 function hurt(z, dmg, src) {
   if (z.type === 'blinde' && src === 'boule') { dmg *= MON.blinde.armor; if (S.p.length < 200) S.p.push({x: z.x, d: z.d, vx: rnd(-.6, .6), vy: 1.2, h: 1.1, t: 0, life: .25, color: '#cfe6ff'}); }
-  if (z.type === 'bete' && !((dmg = bestHurt(z, dmg, src)) > 0)) return;
+  if (z.m && !((dmg = bestHurt(z, dmg, src)) > 0)) return;
   z.hp -= dmg; z.flash = .08;
   if (z.hp <= 0 && !z.dead) {
     z.dead = true; S.kills++;
@@ -778,8 +779,9 @@ function step(dt) {
     z.wob += dt * (z.type === 'runner' || z.type === 'mini' || z.type === 'explosif' ? 14 : 8);
     if (z.flash > 0) z.flash -= dt;
     if (z.type === 'boss') {
-      z.d = Math.max(S.y + 1.2, z.d - (z.spd * fz + ADV) * dt);
-      z.x += clamp(S.x - z.x, -.25 * dt, .25 * dt);
+      const bm = z.m ? bestBoss(z, dt, fz) : 1;
+      z.d = Math.max(S.y + 1.2, z.d - (z.spd * fz + ADV) * bm * dt);
+      if (!z.m || z.home) z.x += clamp(S.x - z.x, -.25 * dt, .25 * dt);
       if (z.d <= S.y + 1.3) {
         z.biteAcc += z.bite * dt;
         if (z.biteAcc >= 1) { const k = Math.floor(z.biteAcc); z.biteAcc -= k; loseSoldiers(k); }
@@ -1169,10 +1171,10 @@ function drawStormSnow(now) {
 
 /* --- acteurs --- */
 const ZLOOK = {mini: 'walker', lanceur: 'walker', explosif: 'runner', blinde: 'brute'};   // dessins provisoires : un sprite existant et un signe distinctif
-function zset(z) { if (z.look) return SPR[z.look][0]; const t = ZLOOK[z.type]; if (t) return SPR[t][t === 'walker' ? Math.floor(z.tint * 3) % 3 : 0];
+function zset(z) { if (z.look && z.type !== 'boss') return SPR[z.look][0]; const t = ZLOOK[z.type]; if (t) return SPR[t][t === 'walker' ? Math.floor(z.tint * 3) % 3 : 0];
   return z.type === 'boss' ? SPR.boss[z.def.spr] : z.type === 'walker' ? SPR.walker[Math.floor(z.tint * 3) % 3] : SPR[z.type][0]; }
 function drawZombie(z, dead) {
-  if (z.type === 'bete' && bestDraw(z, dead)) return;
+  if (z.m && bestDraw(z, dead)) return;
   // les guirlandes pâlissent à mesure que le sapin perd ses points de vie
   const s = sc(z.d), X = px(z.x, s), Y = py(s), u = half * CH * s * z.size * 1.1, k = u / 100;
   const fr = zset(z)[dead ? 1 : Math.floor(z.wob / 1.57) & 3];
