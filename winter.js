@@ -4,6 +4,8 @@ const winterPanorama = new Image(); winterPanorama.src = WINTER_SKIN.panorama;
 const winterAtlas = new Image();
 const winterNoise = n => { const x = Math.sin(n * 127.1 + 41.7) * 43758.5453; return x - Math.floor(x); };
 winterAtlas.onload = () => {
+  // l'image peut arriver avant que le script principal ait défini SPR : on réessaie une fois la page chargée
+  if (typeof SPR === 'undefined') { addEventListener('load', winterAtlas.onload, {once: true}); return; }
   const cuts = WINTER_SKIN.cuts;
   function frames(column, off = false, tint = 0) {
     return [0, 1, 2, 3].map(f => mk(120, 150, 2, g => {

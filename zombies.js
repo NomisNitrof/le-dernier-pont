@@ -160,6 +160,7 @@ function applyZombieSkin() {
     tiers: ['Balles', 'Balles perforantes', 'Balles incendiaires', 'Balles traçantes', 'Balles plasma'], tierUp: 'L\u2019escouade tire plus fort',
     mon: {mini: ['Rats !', 'Un essaim de petits rapides'], explosif: ['Bouffi', 'Abats-le de loin : il explose'], lanceur: ['Cracheur', 'Esquive ses tirs ou vise-le d\u2019abord'], blinde: ['Blindé', 'Les balles ricochent : sors les armes']},
     terrain: {bois: 'Débris à sauter', village: 'Rame et cendres', lac: 'Glisse et trous d’eau', mont: 'Dalles à sauter'},
+    rule: {foret: ['Embuscade !', 'Ils sortent du bois, sur les côtés'], neige: ['Le froid mord', 'Passe sur les braseros pour te réchauffer'], glace: ['La glace cède', 'Ne reste pas en place'], cime: ['Éboulement', 'Écarte-toi de l’ombre'], warm: 'Réchauffés', crack: 'Crac !', coldBar: 'Froid'},
     worlds: {base: 'Ville', foret: 'Forêt', neige: 'Neige', glace: 'Glace', cime: 'Cime'},
     w2: {name: 'Quatre zones', locked: 'Reprends les quatre quartiers', title: 'Chaque route continue', text: 'La ville est reprise. Au bout de chaque route, une zone s’ouvre. Chacune a sa ressource, et une arme qu’on ne fabrique qu’avec elle.', go: 'Voir les zones'}});
   Object.assign(WEAPON, {missile: 'Roquettes guidées', laser: 'Laser', bomb: 'Grenades', onde: 'Onde de choc', eclair: 'Arc électrique', egide: 'Bouclier anti-émeute', brasier: 'Lance-flammes'});
