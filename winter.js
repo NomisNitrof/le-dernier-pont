@@ -10,8 +10,9 @@ winterAtlas.onload = () => {
   function frames(column, off = false, tint = 0) {
     return [0, 1, 2, 3].map(f => mk(120, 150, 2, g => {
       g.save(); g.translate(60, 142); g.rotate(SWAY[f] * .003);
-      g.filter = off ? 'brightness(.38) saturate(.4)' : tint ? `hue-rotate(${tint}deg)` : 'none';
       g.drawImage(winterAtlas, cuts[column] * winterAtlas.width, 0, (cuts[column + 1] - cuts[column]) * winterAtlas.width, winterAtlas.height, -54, -142 + (f % 2 ? -1 : 1), 108, 144);
+      // éteint ou teinté par un calque, sans ctx.filter : Safari le gère mal selon les versions
+      if (off || tint) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = off ? 'rgba(12,18,30,.66)' : tint > 0 ? `rgba(255,200,90,${tint / 160})` : `rgba(120,255,170,${-tint / 160})`; g.fillRect(-60, -150, 120, 160); }
       g.restore();
     }));
   }
@@ -20,6 +21,13 @@ winterAtlas.onload = () => {
   SPR.runner = [tree(2)]; SPR.brute = [tree(3)]; SPR.boss = [tree(3), tree(3, 22), tree(3, -14)];
 };
 winterAtlas.src = WINTER_SKIN.atlas;
+// iOS peut vider les images préparées (retour d'arrière-plan, mémoire) : on vérifie qu'un lutin a encore des pixels, sinon on les refait
+function winterSpritesOk() {
+  try { const c = SPR.soldier[0], d = c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data; return d[3] > 0; } catch (e) { return true; }
+}
+function winterHeal() { if (typeof SPR !== 'undefined' && winterAtlas.complete && winterAtlas.naturalWidth && !winterSpritesOk()) { if (typeof WHITE !== 'undefined') WHITE.clear(); winterAtlas.onload(); if (typeof DIAG !== 'undefined') DIAG.errs.push('images refaites'); } }
+setInterval(winterHeal, 2000);
+addEventListener('pageshow', winterHeal); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(winterHeal, 100); });
 
 function winterLine(x0, y0, x1, y1, color, width) {
   ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
