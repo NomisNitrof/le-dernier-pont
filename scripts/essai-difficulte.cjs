@@ -1,16 +1,17 @@
 // Mesure de la difficulté au pilote automatique : victoires, lutins restants, coups reçus, annulés et lutins perdus.
 // Usage : node scripts/essai-difficulte.cjs [dossier du jeu] [parties par cas] [routes] [étapes, 0 à 5] [pilotes]
+// Tirages à graine fixe : le même code redonne le même résultat. À 30 parties, un écart de victoires de moins de 5 ou 6 peut n'être que du hasard.
 // Exemple : node scripts/essai-difficulte.cjs . 10 cime3,foret3 4 immobile,humain,habile
 const {chromium}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');
-const root=path.resolve(process.argv[2]||'.'),N=+process.argv[3]||12,routes=(process.argv[4]||'cime3,cime1,foret3,neige3,glace3').split(','),stages=(process.argv[5]||'4').split(',').map(Number);
-(async()=>{const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0]));fs.existsSync(f)&&fs.statSync(f).isFile()?(r.setHeader('content-type',{'.html':'text/html','.js':'text/javascript','.css':'text/css'}[path.extname(f)]||'application/octet-stream'),r.end(fs.readFileSync(f))):(r.statusCode=404,r.end())}).listen(0);
+const root=path.resolve(process.argv[2]||'.'),N=+process.argv[3]||30,routes=(process.argv[4]||'cime3,cime1,foret3,neige3,glace3').split(','),stages=(process.argv[5]||'4').split(',').map(Number);
+(async()=>{const srv=http.createServer((q,r)=>{const f=path.resolve(root,'.'+decodeURIComponent(q.url.split('?')[0]));f.startsWith(root+path.sep)&&fs.existsSync(f)&&fs.statSync(f).isFile()?(r.setHeader('content-type',{'.html':'text/html','.js':'text/javascript','.css':'text/css'}[path.extname(f)]||'application/octet-stream'),r.end(fs.readFileSync(f))):(r.statusCode=404,r.end())}).listen(0,'127.0.0.1');
 const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>console.log('ERR',e.message));
-await p.goto(`http://localhost:${srv.address().port}/aventure.html?h=noel`);await p.waitForTimeout(500);
+await p.goto(`http://127.0.0.1:${srv.address().port}/aventure.html?h=noel`);await p.waitForTimeout(500);
 await p.evaluate(()=>{
  persist=()=>{};showEnd=()=>{};sfx=()=>{};window.st={};let src='autre';
  const L=loseSoldiers,O=obstacleHit,Ru=stepRule;
  loseSoldiers=(k,h)=>{const s=st[src]=st[src]||{coups:0,annules:0,perdus:0};const n=S.n;L(k,h);s.coups++;if(S.n===n)s.annules++;s.perdus+=n-S.n};
- obstacleHit=k=>{src='obstacle';const n=S.lost,s=st.obstacle=st.obstacle||{coups:0,annules:0,perdus:0},c=s.coups;O(k);if(s.coups===c){s.coups++;s.annules++}src='autre'};
+ obstacleHit=k=>{src='obstacle';const s=st.obstacle=st.obstacle||{coups:0,annules:0,perdus:0},c=s.coups;O(k);if(s.coups===c){s.coups++;s.annules++}src='autre'};
  stepRule=d=>{src='regle';Ru(d);src='autre'};
  window.prof=k=>{const s=freshSave();for(const r of ROUTES)s.stage[r.id]=5;for(const r of ROUTES)if(!r.world)s.stage[r.id]=6;for(const q in s.keys)s.keys[q]=2;
   const P={fort:{l:45,g:11,w:3,e:600,c:200,t:3},normal:{l:24,g:6,w:2,e:160,c:40,t:1}}[k];
@@ -31,7 +32,7 @@ await p.evaluate(()=>{
   const o={win:S.over&&S.over.why==='win',n:Math.max(0,S.n),pct:Math.min(1,S.scroll/S.L),st:JSON.parse(JSON.stringify(st)),lost:S.lost};S.mg.forEach(m=>m.el.remove());mode='menu';return o};
 });
 for(const r of routes)for(const sg of stages)for(const pr of ['fort','normal'])for(const bot of (process.argv[6]||'immobile,humain,habile').split(',')){
- const o=await p.evaluate(([r,sg,pr,bot,N])=>{const a=[];for(let i=0;i<N;i++)a.push(run(r,sg,pr,bot));return a},[r,sg,pr,bot,N]);
+ const o=await p.evaluate(([r,sg,pr,bot,N])=>{let g=1;Math.random=()=>{g=g+0x6D2B79F5|0;let t=Math.imul(g^g>>>15,1|g);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};const a=[];for(let i=0;i<N;i++)a.push(run(r,sg,pr,bot));return a},[r,sg,pr,bot,N]);
  const m=f=>(o.reduce((s,x)=>s+f(x),0)/N).toFixed(1),q=(k,f)=>m(x=>(x.st[k]||{})[f]||0);
- console.log(`${r} e${sg+1} ${pr.padEnd(6)} ${bot.padEnd(8)} gagne ${(100*m(x=>+x.win)).toFixed(0)}% avance ${m(x=>100*x.pct)}% fin ${m(x=>x.n)} | `+['regle','obstacle','autre'].map(k=>`${k}: ${q(k,'coups')} coups, ${q(k,'annules')} annulés, −${q(k,'perdus')}`).join(' | '))}
+ console.log(`${r} e${sg+1} ${pr.padEnd(6)} ${bot.padEnd(8)} gagne ${o.filter(x=>x.win).length}/${N} avance ${m(x=>100*x.pct)}% fin ${m(x=>x.n)} | `+['regle','obstacle','autre'].map(k=>`${k}: ${q(k,'coups')} coups, ${q(k,'annules')} annulés, −${q(k,'perdus')}`).join(' | '))}
 await b.close();srv.close()})();

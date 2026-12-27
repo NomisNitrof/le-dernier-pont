@@ -167,7 +167,7 @@ function bestObstacle() {
   S.o.push(o);
   if ((ob.kind === 'bar' || ob.kind === 'row') && Math.random() < PRESS.pair * S.press) {   // sous pression, un second suit de près, à franchir ailleurs
     const p = Object.assign({}, o, {double: true, d: FAR + (ob.kind === 'bar' ? 12 : 18)});
-    if (ob.kind === 'bar') { p.x0 = -o.x1; p.x1 = -o.x0; } else if (!ob.move) p.gx = clamp(o.gx + (o.gx > 0 ? -.7 : .7), -1 + o.g / 2, 1 - o.g / 2);   // rangée mobile : même mouvement, mais elle arrive 2,25 s plus tard, donc son passage est ailleurs
+    if (ob.kind === 'bar') { p.x0 = -o.x1; p.x1 = -o.x0; } else if (ob.move) p.ph = o.ph + Math.PI - 1.1 * 18 / ADV; else p.gx = clamp(o.gx + (o.gx > 0 ? -.7 : .7), -1 + o.g / 2, 1 - o.g / 2);   // rangée mobile : passage à l'opposé au moment où la troupe y arrive, 18 / ADV s après la première
     S.o.push(p);
   }
   return true;
@@ -197,7 +197,7 @@ function bestObsStep(o, dt, R) {
     o.x = Math.sin(o.t * .7 + o.ph) * .6;
     if (Math.abs(near) < 3 && Math.abs(o.x - S.x) < .3 + R * .5 && !airborne()) { if (!(S.jam > 0)) floater(TXT.jam, S.x, S.y + 2, '#b9a6ff'); S.jam = ob.jam; o.hit = true; }
   }
-  if (o.d < -12) { o.dead = true; if (!o.hit && !o.double) S.use.esquive++; }
+  if (o.d < -12) { o.dead = true; if (!o.hit && !o.double) S.use.esquive++; }   // d'une paire, seul le premier compte pour la maîtrise
 }
 function bestObsDraw(o) {
   const ob = o.ob, art = bestArt(), dr = art && art.obs.draw;
