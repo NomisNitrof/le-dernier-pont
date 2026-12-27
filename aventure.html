@@ -234,7 +234,11 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
 <script src="winter.js"></script>
 <script src="adventure.js"></script>
 <script src="zombies.js"></script>
+<script src="acte3-recit.js"></script>
 <script src="acte3.js"></script>
+<script src="acte3-armes.js"></script>
+<script src="acte3-dangers.js"></script>
+<script src="acte3-boss.js"></script>
 <script>
 'use strict';
 /* ---------- constantes de jeu ---------- */
@@ -562,6 +566,7 @@ function addSoldiers(k, x, d) {
   else if (k < 0) loseSoldiers(-k);
 }
 function loseSoldiers(k) {
+  if (S.a3 && S.a3.bas) return;   // pendant la bascule, seuls les souffles comptent
   if (S.shield > 0 || k <= 0) return;
   if (S.egide > 0) { S.egide--; S.use.egide++; S.up = .9; floater('Paré', S.x, S.y + 2, '#9fe8ff'); sfx('pop'); return; }
   if (Math.random() < .08 * SAVE.talents.endurance) { floater('Tenu bon', S.x, S.y + 2, COL.gate); return; }
@@ -589,12 +594,13 @@ function applyBonus(kind, x, d, p) {
 }
 function hurt(z, dmg, src) {
   if (z.type === 'blinde' && src === 'boule') { dmg *= MON.blinde.armor; if (S.p.length < 200) S.p.push({x: z.x, d: z.d, vx: rnd(-.6, .6), vy: 1.2, h: 1.1, t: 0, life: .25, color: '#cfe6ff'}); }
-  if (z.lecon && src !== 'cognee') dmg *= .06;   // leçon de l'allié : seule la nouvelle arme compte
+  if (S.a3 && !((dmg = a3Hurt(z, dmg, src)) > 0)) return;   // troisième acte : leçons, fantômes, boss
   if (z.m && !((dmg = bestHurt(z, dmg, src)) > 0)) return;
   z.hp -= dmg; z.flash = .08;
   if (z.hp <= 0 && !z.dead) {
     z.dead = true; S.kills++;
     if (z.type === 'bete') bestDeath(z);
+    if (S.a3) a3Mort(z);
     S.xp += (z.type === 'boss' ? 40 : HEAVY[z.type] ? 3 : z.type === 'mini' ? .25 : 1 / TUNE.crowd) * (1 + S.q);
     if (z.type === 'explosif') {   // il emporte ses voisins ; trop près, la troupe aussi
       const m = MON.explosif; explode(z.x, z.d, m.rx, m.rd, z.max * 3, 'boom');
@@ -606,7 +612,7 @@ function hurt(z, dmg, src) {
     if (z.type === 'boss') {
       S.boss = null; S.shake = .6; sfx('boom');
       if (z.def.final) { for (const o of S.z) if (!o.dead) { o.dead = true; S.kills++; splat(o.x, o.d, COL.toxic, 3); }
-        S.fin = {d: 46}; S.ep.length = 0; for (const k of ['g', 'o', 'c']) S[k] = S[k].filter(e => (e.d != null ? e.d : e.d0) < 44); /* rien derrière l'arche */ S.banner = {text: z.def.name + TXT.bossDown, sub: 'Passe l\u2019arche !', t: 2.2}; }
+        S.fin = {d: 46}; S.ep.length = 0; for (const k of ['g', 'o', 'c']) S[k] = S[k].filter(e => (e.d != null ? e.d : e.d0) < 44); /* rien derrière l'arche */ S.banner = {text: z.def.name + TXT.bossDown, sub: S.a3 ? 'Rejoins le feu !' : 'Passe l\u2019arche !', t: 2.2}; }
       else { addSoldiers(6, z.x, z.d); S.banner = {text: z.def.name + TXT.bossDown, sub: '+6 renforts', t: 2};
         if (S.endless) { const lap = Math.floor(S.scroll / S.L) + 1, bd = STAGE_BOSS[lap % 2 ? 2 : 5]; S.bosses.push(Object.assign({}, bd, {final: false, dist: (lap + .8) * S.L, hpMul: STAGE_BOSS[5].hpMul * (1 + .35 * lap)})); } }
     }
@@ -869,6 +875,7 @@ function step(dt) {
     if (o.k === 'trou') { stepTrou(o, dt, R); continue; }
     if (o.k === 'esc') { escStep(o, dt); continue; }
     if (o.k === 'wo') { bestObsStep(o, dt, R); continue; }
+    if (o.k === 'a3') { a3ObsStep(o, dt, R); continue; }
     if (o.k === 'log') {
       o.d -= ADV * dt;
       if (!o.hit && o.d <= S.y + .8 && o.d > S.y - .8 && S.x + R > o.x0 && S.x - R < o.x1 && !airborne()) { o.hit = true; splat(S.x, o.d, '#ffffff', 8); obstacleHit(2); }
@@ -1186,6 +1193,7 @@ const ZLOOK = {mini: 'walker', lanceur: 'walker', explosif: 'runner', blinde: 'b
 function zset(z) { if (z.look && z.type !== 'boss') return SPR[z.look][0]; const t = ZLOOK[z.type]; if (t) return SPR[t][t === 'walker' ? Math.floor(z.tint * 3) % 3 : 0];
   return z.type === 'boss' ? SPR.boss[z.def.spr] : z.type === 'walker' ? SPR.walker[Math.floor(z.tint * 3) % 3] : SPR[z.type][0]; }
 function drawZombie(z, dead) {
+  if (S.a3 && a3Bete(z, dead)) return;
   if (z.m && bestDraw(z, dead)) return;
   // les guirlandes pâlissent à mesure que le sapin perd ses points de vie
   const s = sc(z.d), X = px(z.x, s), Y = py(s), u = half * CH * s * z.size * 1.1, k = u / 100;
@@ -1311,17 +1319,17 @@ function drawObstacle(o) {
     return;
   }
   if (o.x == null) return;
-  const s = sc(o.d0), Y = py(s), u = half * .34 * s, cols = S.a3 ? ['#3b3134', '#2c3a36', '#33323c'] : ['#e04848', '#3fae5a', '#ffc21a'];   // monde écroulé : feux éteints, une seule fenêtre vert pâle
+  const s = sc(o.d0), Y = py(s), u = half * .34 * s, cols = ['#e04848', '#3fae5a', '#ffc21a'];
   for (let i = 2; i >= 0; i--) {
     const X = px(o.x - o.dir * i * .44, s), w = u * 1.15, h = u * .62;
     ctx.drawImage(SHADOW, X - w * .7, Y - u * .12, w * 1.4, u * .3);
     rr(ctx, X - w / 2, Y - h - u * .16, w, h, u * .1); ctx.fillStyle = cols[i]; ctx.fill(); ctx.lineWidth = Math.max(1.5, 3 * s); ctx.strokeStyle = OUT; ctx.stroke();
-    ctx.fillStyle = S.a3 ? (i === 1 ? '#cfe0c8' : '#10151c') : '#fff6d8'; ctx.fillRect(X - w * .3, Y - h - u * .04, w * .22, h * .38); if (S.a3) ctx.fillStyle = '#10151c'; ctx.fillRect(X + w * .08, Y - h - u * .04, w * .22, h * .38);
+    ctx.fillStyle = '#fff6d8'; ctx.fillRect(X - w * .3, Y - h - u * .04, w * .22, h * .38); ctx.fillRect(X + w * .08, Y - h - u * .04, w * .22, h * .38);
     rr(ctx, X - w * .56, Y - h - u * .28, w * 1.12, u * .16, u * .06); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.stroke();
     for (const e of [-1, 1]) disc(ctx, X + e * w * .28, Y - u * .12, u * .14, '#1b1f29', Math.max(1, 2 * s));
     if (i === 0) {
       rr(ctx, X + o.dir * w * .22 - u * .09, Y - h - u * .62, u * .18, u * .36, u * .04); ctx.fillStyle = '#1b1f29'; ctx.fill(); ctx.stroke();
-      if (!S.a3) ctx.drawImage(GLOW_WARM, X + o.dir * w * .5 - u * .4, Y - h * .7 - u * .4, u * .8, u * .8);
+      ctx.drawImage(GLOW_WARM, X + o.dir * w * .5 - u * .4, Y - h * .7 - u * .4, u * .8, u * .8);
     }
   }
 }
@@ -1526,7 +1534,7 @@ function draw() {
   }
   if (S) {
     const items = [];
-    for (const o of S.o) { if (o.k === 'train') drawWarn(o); items.push([o.k === 'log' || o.k === 'wo' ? o.d : o.d0, 4, o]); }
+    for (const o of S.o) { if (o.k === 'train') (S.a3 ? a3Voie : drawWarn)(o); items.push([o.k === 'log' || o.k === 'wo' ? o.d : o.d0, 4, o]); }
     for (const g of S.g) items.push([g.d, 0, g]);
     for (const c of S.c) items.push([c.d, 1, c]);
     for (const z of S.z) if (z.d < FAR + 2) items.push([z.d, 2, z]);
@@ -1538,7 +1546,7 @@ function draw() {
     let squadDone = false;
     for (const it of items) {
       if (!squadDone && it[0] < S.y) { drawBullets(); drawSquad(); squadDone = true; }
-      if (it[1] === 7) (S.a3 ? a3Feu : drawFinish)(it[2]); else if (it[1] === 0) drawGate(it[2]); else if (it[1] === 1) drawCrate(it[2]); else if (it[1] === 2) drawZombie(it[2]); else if (it[1] === 4) drawObstacle(it[2]); else if (it[1] === 5) drawPickup(it[2]); else if (it[1] === 6) drawWall(it[2]); else { it[2].z.d = it[2].d; ctx.globalAlpha = 1 - it[2].t / 1.4; drawZombie(it[2].z, true); ctx.globalAlpha = 1; }
+      if (it[1] === 7) (S.a3 ? a3Feu : drawFinish)(it[2]); else if (it[1] === 0) drawGate(it[2]); else if (it[1] === 1) drawCrate(it[2]); else if (it[1] === 2) drawZombie(it[2]); else if (it[1] === 4) (S.a3 ? a3Obstacle : drawObstacle)(it[2]); else if (it[1] === 5) drawPickup(it[2]); else if (it[1] === 6) drawWall(it[2]); else { it[2].z.d = it[2].d; ctx.globalAlpha = 1 - it[2].t / 1.4; drawZombie(it[2].z, true); ctx.globalAlpha = 1; }
     }
     if (!squadDone) { drawBullets(); drawSquad(); }
     drawWeapons();
@@ -1603,15 +1611,15 @@ function hud() {
   $('vK').textContent = S.kills;
   const pct = S.endless ? S.scroll / S.L % 1 : S.fin && S.bosses.length ? 1 : Math.min(1, S.scroll / S.L);
   $('fill').style.width = pct * 100 + '%';
-  $('time').textContent = S.endless ? TXT.endless + ' · ' + Math.round(S.scroll) + ' m' : (S.a3 ? 'Tronçon 1' : 'Étape ' + (S.stage + 1)) + ' · ' + Math.floor(pct * 100) + ' %';
-  const arms = RES[S.route.res].n + ' ' + S.got + '   Ratés ' + Math.round(S.miss * 100) + ' %   ' + Object.keys(WEAPON).filter(k => S.w[k]).map(k => WEAPON[k].split(' ')[0] + ' ' + '\u25cf'.repeat(S.w[k]) + '\u25cb'.repeat(3 - S.w[k])).join('   ') + (S.a3 && S.a3.cogN ? '   ' + a3T().arme + ' ' + '\u25cf'.repeat(S.a3.cogN) + '\u25cb'.repeat(3 - S.a3.cogN) : '');
+  $('time').textContent = S.endless ? TXT.endless + ' · ' + Math.round(S.scroll) + ' m' : (S.a3 ? 'Tronçon ' + (S.a3.tr + 1) : 'Étape ' + (S.stage + 1)) + ' · ' + Math.floor(pct * 100) + ' %';
+  const arms = RES[S.route.res].n + ' ' + S.got + '   Ratés ' + Math.round(S.miss * 100) + ' %   ' + Object.keys(WEAPON).filter(k => S.w[k]).map(k => WEAPON[k].split(' ')[0] + ' ' + '\u25cf'.repeat(S.w[k]) + '\u25cb'.repeat(3 - S.w[k])).join('   ') + (S.a3 ? a3Hud() : '');
   if ($('arms').textContent !== arms) $('arms').textContent = arms;
   $('boss').classList.toggle('on', !!S.boss);
   if (S.boss) { $('bossName').textContent = S.boss.def.name; $('bossFill').style.width = Math.max(0, S.boss.hp / S.boss.max * 100) + '%'; }
 }
 function start(routeId, stage) {
   const route = A3.on ? A3.route : ROUTES.find(r => r.id === routeId) || ROUTES[0];
-  if (A3.on) stage = 2;   // palier d'ennemis : hordes, essaims et explosifs
+  if (A3.on) stage = a3Sec().stage;   // palier d'ennemis du tronçon
   if (stage == null) stage = Math.min(SAVE.stage[route.id], STAGES - 1);
   if (!A3.on && !stageOpen(route, stage)) { showMeta(); return; }
   document.querySelectorAll('.mg').forEach(e => e.remove());
@@ -1620,7 +1628,7 @@ function start(routeId, stage) {
   $('menu').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = false; $('bJump').hidden = false; $('slots').hidden = false;
   $('routeLabel').textContent = route.name + ' · ' + (S.endless ? TXT.endless.toLowerCase() : 'étape ' + (stage + 1));
   if (S.a3) $('routeLabel').textContent = a3T().titre;
-  $('terrainLabel').textContent = S.a3 ? 'Vide et verglas' : TXT.terrain[route.like || route.id]; $('lK').textContent = TXT.killedShort;
+  $('terrainLabel').textContent = S.a3 ? a3T().lieu : TXT.terrain[route.like || route.id]; $('lK').textContent = TXT.killedShort;
   // repères de la barre : record, verrous, boss
   $('bar').querySelectorAll('.mk').forEach(e => e.remove());
   const mark = (f, cls) => { const m = document.createElement('span'); m.className = 'mk ' + cls; m.style.left = f * 100 + '%'; $('bar').appendChild(m); };
@@ -1631,7 +1639,7 @@ function setPause(on) {
   if (mode !== 'play' && mode !== 'pause') return;
   mode = on ? 'pause' : 'play'; last = 0; $('pause').hidden = !on; document.body.dataset.mode = mode;
 }
-$('bAgain').onclick = () => start(S.route.id, S.over.next);
+$('bAgain').onclick = () => a3Encore() || start(S.route.id, S.over.next);
 $('bMap').onclick = () => showMeta();
 $('bPause').onclick = () => setPause(true); $('bResume').onclick = () => setPause(false);
 $('bSound').onclick = () => { muted = !muted; $('bSound').setAttribute('aria-pressed', String(!muted)); $('bSound').style.opacity = muted ? .5 : 1; };
@@ -1956,7 +1964,7 @@ function boot(saved) {
   try { local = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) {}
   SAVE = mergeSave(local);
   if (saved && saved.v === 1 && (saved.txp || 0) > SAVE.txp) SAVE = mergeSave(saved);
-  if (A3.on) SAVE = a3Save();
+  if (A3.on) { a3Lire(); SAVE = a3Save(); }
   resize(); addEventListener('resize', resize);
   new ResizeObserver(resize).observe($('app'));
   window.claude?.hot?.snapshot(() => SAVE);

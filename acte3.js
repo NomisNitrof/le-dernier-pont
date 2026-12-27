@@ -1,13 +1,26 @@
-/* Troisième acte, « le monde écroulé ». Premier tronçon : le vide derrière la troupe, le verglas, Aubin et sa cognée.
+/* Troisième acte, « le monde écroulé » : six tronçons sur une seule route, sans retour.
+   Ce fichier porte la charpente : réglages, progression de l'essai, écrans, vide, verglas et décor.
+   acte3-recit.js : textes et portraits ; acte3-armes.js : alliés, leçons et armes ; acte3-dangers.js : glace mince, torrents, train, wagons ; acte3-boss.js : Guetteur, Dormeur, bascule.
    Ne s'active qu'avec ?acte3 dans l'adresse (ou window.ACTE3_DIRECT) : sans cela, le jeu ne change pas.
-   L'essai utilise un joueur déjà équipé et n'écrit jamais dans la vraie sauvegarde.
+   L'essai utilise un joueur déjà équipé et n'écrit jamais dans la vraie sauvegarde ; sa progression a sa propre clé.
    Distances en unités de route (la troupe va de 0 à YMAX = 26), durées en secondes. */
 const A3 = {
   on: /[?&]acte3/.test(location.search) || !!window.ACTE3_DIRECT,
-  L: 800,              // longueur du tronçon (100 s, dont une quinzaine de leçon)
+  L: 800,              // longueur d'un tronçon (100 s, dont une quinzaine de leçon)
   M: 800,              // résistance de base des ennemis, la même pour tout l'acte
-  usure: .9,           // force restante des anciennes armes au tronçon 1
   voile: .2,           // assombrissement (plafond de l'acte : 0,35)
+  tr: 0,               // tronçon en cours, de 0 à 5
+  /* Un tronçon. arme : celle que l'allié rencontré au feu précédent apprend ici. Un allié n'apparaît donc jamais au milieu d'une course. usure : force restante du tir ; armes : celle des anciennes armes spéciales ; stage : palier d'ennemis du moteur ;
+     every, haut : écart ajouté au vide (secondes entre deux montées, hauteur) ; verglas : écart entre deux plaques ;
+     haz : dangers propres et leur poids, hazT : secondes entre deux ; mince : [longueur, écart] des plaques de glace fragile ; fant : part de fantômes. */
+  secs: [
+    {arme: null, usure: .9, armes: .9, stage: 2, run: .16, bru: .05, logP: .6, every: 0, haut: 0, verglas: [6, 9]},
+    {arme: 'cognee', usure: .8, armes: .8, stage: 2, run: .22, bru: .04, logP: .85, every: -1, haut: 0, verglas: null, mince: [[44, 70], [18, 30]], haz: {trou: 1}, hazT: [7, 10]},
+    {arme: 'pigne', usure: .75, armes: .75, stage: 2, run: .14, bru: .09, logP: 1, every: -1, haut: 1, verglas: null, haz: {etroit: 3, large: 2}, hazT: [7, 10], boss: 'guetteur'},
+    {arme: 'guirlande', usure: .65, armes: .65, stage: 3, run: .18, bru: .06, logP: .2, every: -2, haut: 1, verglas: null, fant: .4},
+    {arme: 'vapeur', usure: .6, armes: .55, stage: 3, run: .16, bru: .1, logP: 1, every: -2, haut: 2, verglas: null, haz: {wagon: 1}, hazT: [4.5, 6.5]},
+    {arme: 'rallumage', usure: .6, armes: .5, stage: 3, run: .18, bru: .08, logP: .5, every: -4, haut: 3, verglas: [12, 18], mince: [[34, 48], [60, 90]], haz: {etroit: 2, large: 1, wagon: 1}, hazT: [9, 13], fant: .15, boss: 'dormeur'},
+  ],
   vide: {
     repos: -8,         // le bord au repos, visible sous la troupe
     premiere: 7,       // première alerte
@@ -16,34 +29,31 @@ const A3 = {
     suit: [6, 8], max: 24,   // la ligne se place toujours devant la troupe : rester loin devant ne met pas à l'abri
     niveaux: {doux: {n: 'Doux', every: 26, haut: [6, 7]}, prevu: {n: 'Prévu', every: 20, haut: [7, 11]}, dur: {n: 'Dur', every: 14, haut: [11, 15]}},
   },
-  glace: {rappel: 40, frein: 4, every: [6, 9], w: [.34, .6], len: [14, 24], breche: .45},
-  cognee: {portee: 62, aller: 90, retour: 52, r: .15},
-  route: {id: 'ecroule', act: 3, like: 'village', res: 'vestige', mul: 1, run: .16, bru: .05, logP: .6, name: 'La rue de verglas', txt: ''},
+  glace: {rappel: 40, frein: 4, w: [.34, .6], len: [14, 24], breche: .45},
+  route: {id: 'ecroule', act: 3, like: 'village', res: 'vestige', mul: 1, run: .16, bru: .05, logP: .6, name: 'Le monde écroulé', txt: ''},
+  prix: [0, 60, 120],  // Vestiges pour porter une arme d'allié au niveau 2, puis 3
+  cle: 'nuit-sapins-acte3-essai',
   niveau: 'prevu',
 };
-const A3_TXT = {
-  noel: {titre: 'La rue de verglas', depart: ['Barnabé', 'Oh. Le plancher est chaud. Ce n’est pas le poêle, je l’ai vérifié deux fois. On s’en va.'],
-    usure: ['Barnabé', 'La neige te fond dans les moufles. Ce n’est pas toi. C’est tout le reste.'],
-    allie: 'Aubin', arme: 'Cognée', rencontre: 'Si on t’a appelé par ton prénom dans la futaie, ce n’était pas moi. Moi, j’appelais mon frère.',
-    lecon: 'Elle part droit et revient où tu es. Han. Alors place-toi pour le retour, pas pour l’aller.',
-    reussite: 'Deux fois le même arbre, en un seul geste. Copeau n’a jamais su faire ça.', acquise: 'Garde-la. Moi, je marche à côté.',
-    fin: 'Trois cents cernes, et ça tombe en une fois. Han. Marche.', echec: 'Tu es tombé du bon côté. Le côté où il reste du sol.', unit: 'lutins', perdus: 'Pris par le vide'},
-  zombies: {titre: 'La route de verglas', depart: ['Marchal', 'Le sol chauffe sous le camp. On lève tout. Personne ne revient en arrière. Reçu ?'],
-    usure: ['Marchal', 'Les munitions prennent l’eau. Ça tirera moins fort. Bref. On avance.'],
-    allie: 'Rachid', arme: 'Lame', rencontre: 'Odile en a compté onze aux crochets. On était douze. Dis-lui que je suis descendu tout seul.',
-    lecon: 'La lame part droit et revient où tu es. Place-toi pour le retour, pas pour l’aller.',
-    reussite: 'À l’aller et au retour. À la scierie, on appelait ça une bonne journée.', acquise: 'Garde-la. Je marche à côté.',
-    fin: 'La scierie était là depuis mon grand-père. Elle est tombée d’un coup. Avance.', echec: 'Tu es tombé du bon côté. Celui où il reste de la route.', unit: 'survivants', perdus: 'Pris par le vide'},
-};
-const a3T = () => A3_TXT[SKIN.id] || A3_TXT.noel;
-const A3_FACE = {
-  noel: '<rect width="96" height="96" fill="#22303f"/><circle cx="74" cy="66" r="34" fill="#ffc24d" opacity=".28"/><path d="M14 98q3-22 24-27h20q21 5 24 27z" fill="#4a3a2c"/><path d="M30 42 13 33l14 20zM66 42l17-9-14 20z" fill="#d9a67e"/><path d="M34 36q0-10 14-10t14 10v18q-3 14-14 17q-11-3-14-17z" fill="#ecc09a"/><path d="M33 52q4 6 15 4q11 2 15-4q2 22-15 36q-17-14-15-36z" fill="#a9763f"/><path d="M52 56q8 0 11-4q2 20-13 34z" fill="#3a2a22"/><path d="M42 61q6 3 12 0" fill="none" stroke="#5a2f22" stroke-width="2" stroke-linecap="round"/><path d="M31 38q-2-26 16-28q14-1 18 28q-17-8-34 0z" fill="#33504a"/><path d="M47 10q16-6 26 8q-9-2-14 4z" fill="#26403b"/><path d="M30 34q18-8 36 0v6q-18-8-36 0z" fill="#8a5a34"/><circle cx="41.500" cy="46" r="2.300" fill="#20160f"/><circle cx="54.500" cy="46" r="2.300" fill="#20160f"/><path d="M37 42l8 1M59 42l-8 1" stroke="#7a5230" stroke-width="2.400" stroke-linecap="round"/><path d="M48 46v7l-2 1" fill="none" stroke="#c58d66" stroke-width="2" stroke-linecap="round"/><path d="M80 96 70 50" stroke="#7a5230" stroke-width="5" stroke-linecap="round"/><path d="M62 52l18-6q8 6 6 16l-9-4-11 5z" fill="#cfdde2" stroke="#17242b" stroke-width="1.500"/>',
-  zombies: '<rect width="96" height="96" fill="#263238"/><circle cx="74" cy="66" r="34" fill="#ffc24d" opacity=".22"/><path d="M12 98q3-24 26-29h20q23 5 26 29z" fill="#7a4b2a"/><path d="M40 60h16v12q-8 5-16 0z" fill="#9a6b4a"/><path d="M33 38q0-14 15-14t15 14v12q-3 15-15 18q-12-3-15-18z" fill="#bd8a62"/><path d="M33 48q5 7 15 5q10 2 15-5q1 16-15 22q-16-6-15-22z" fill="#2a2320"/><path d="M43 58q5 2 10 0" stroke="#8a4a3a" stroke-width="2" fill="none"/><path d="M30 36q0-20 18-20t18 20z" fill="#e0912f"/><path d="M27 34h42v5H27z" fill="#b56f1e"/><circle cx="41.500" cy="44" r="2.200" fill="#1a1210"/><circle cx="54.500" cy="44" r="2.200" fill="#1a1210"/><circle cx="78" cy="70" r="15" fill="#b9c6cc" stroke="#17242b" stroke-width="3" stroke-dasharray="4 3"/><circle cx="78" cy="70" r="4" fill="#17242b"/>',
-};
+const a3All = () => A3_TXT[SKIN.id] || A3_TXT.noel;
+const a3T = () => a3All().secs[A3.tr];
+const a3L = () => a3All().secs[A3.tr - 1];   // l'allié rencontré au feu précédent : c'est lui qui donne la leçon de ce tronçon
+const a3Sec = () => A3.secs[A3.tr];
+const A3_ARMES = ['cognee', 'pigne', 'guirlande', 'vapeur', 'rallumage'];
+const a3Nom = i => a3All().secs[i].arme;
 function a3Face(who) {   // Barnabé et Marchal ont déjà leur portrait dans le jeu
-  if (who === a3T().allie) return A3_FACE[SKIN.id] || A3_FACE.noel;
+  const i = a3All().secs.findIndex((x, k) => k < 5 && x.allie === who);
+  if (i >= 0) return (A3_FACE[SKIN.id] || A3_FACE.noel)[i];
   const st = guideStory('base'); return st ? guidePortrait(st, 0) : '';
 }
+
+/* ---------- progression de l'essai : sa propre clé, jamais la vraie sauvegarde ---------- */
+const a3Neuf = () => ({v: 1, fait: 0, vest: 0, arm: {}, def: [0, 0, 0, 0, 0, 0], coeurs: 0});
+let A3P = a3Neuf();
+function a3Lire() { try { const p = JSON.parse(localStorage.getItem(A3.cle)); if (p && p.v === 1) A3P = Object.assign(a3Neuf(), p); } catch (e) {} A3.tr = Math.min(5, A3P.fait); }
+function a3Ecrire() { try { localStorage.setItem(A3.cle, JSON.stringify(A3P)); } catch (e) {} }
+// une arme apprise dans un tronçon précédent est toujours là, même si on a sauté ce tronçon ; elle garde le niveau de l'ancienne arme moins un
+const a3Niv = i => A3P.arm[A3_ARMES[i]] || 2;
 
 /* ---------- départ, sauvegarde d'essai ---------- */
 function a3Save() {   // joueur qui a fini les quatre mondes
@@ -54,12 +64,13 @@ function a3Save() {   // joueur qui a fini les quatre mondes
   for (const r in s.stage) s.stage[r] = STAGES;
   Object.assign(s.talents, {endurance: 2, sacoche: 1, ressort: 1});
   Object.assign(s.use, {boule: 9000, missile: 1200, laser: 200, bomb: 250, onde: 150, eclair: 250, egide: 80, brasier: 150, esquive: 0, collecte: 200});
-  s.stage.ecroule = 0; s.res.vestige = 0;
+  s.stage.ecroule = 0; s.res.vestige = A3P.vest;
   return s;
 }
 function a3Setup() {   // appelé au démarrage de la page, quand les tables du jeu existent
   if (!A3.on) return;
   MESURE.on = false; document.body.dataset.acte3 = '1';
+  const bas = document.createElement('div'); bas.id = 'a3noir'; bas.hidden = true; $('app').appendChild(bas);
   RES.vestige = {n: 'Vestiges', c: '#cdb98a', w: 2};
   RES_SPR.vestige = mk(24, 24, 3, g => {
     g.lineWidth = 1.5; g.strokeStyle = OUT;
@@ -72,33 +83,51 @@ function a3Setup() {   // appelé au démarrage de la page, quand les tables du 
   const p = document.createElement('div'); p.className = 'panel'; p.id = 'a3intro'; p.hidden = true; $('app').appendChild(p);
   p.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.vide) { A3.niveau = b.dataset.vide; a3Intro(); } else start('ecroule', 0);
+    if (b.dataset.vide) A3.niveau = b.dataset.vide;
+    else if (b.dataset.tr) A3.tr = +b.dataset.tr;
+    else if (b.dataset.arme) { const i = +b.dataset.arme, n = a3Niv(i); if (n < 3 && A3P.vest >= A3.prix[n]) { A3P.vest -= A3.prix[n]; A3P.arm[A3_ARMES[i]] = n + 1; a3Ecrire(); sfx('up'); } }
+    else { start('ecroule', 0); return; }
+    a3Intro();
   });
 }
 function a3Bulle(who, text) {
   return '<div class="guide"><svg class="guide-face" viewBox="0 0 96 96" aria-hidden="true">' + a3Face(who) + '</svg><span class="guide-say"><b>' + who + '</b><span>' + text + '</span></span></div>';
 }
+const A3_REGLES = [
+  ['<b>Le vide monte.</b> Le sol se fissure jusqu’à une ligne rouge : avance au-delà avant qu’il tombe.', '<b>Le verglas glisse.</b> Sur les plaques sombres, la troupe dérape.'],
+  ['<b>La glace claire est mince.</b> Elle casse si tu restes plus d’une seconde et demie en place.', '<b>Les trous</b> se contournent ou se sautent.'],
+  ['<b>Torrent étroit :</b> saute-le. <b>Torrent large :</b> passe par le gué de planches, le courant te pousse.', '<b>Un gardien</b> attend au bout. Il est de pierre tant qu’il te regarde.'],
+  ['<b>Le train ne siffle plus.</b> Son reflet passe d’abord, le vrai suit à la même hauteur.', '<b>Les passagers verts</b> sont intouchables de loin.'],
+  ['<b>Tu marches sur les toits des wagons.</b> Saute chaque vide entre deux toits.', '<b>Le vide monte plus souvent.</b>'],
+  ['<b>Tous les dangers reviennent,</b> et tes cinq alliés se battent avec toi.', '<b>Ce qui dort au bout souffle par couloirs :</b> quitte ceux qui s’éclairent.'],
+];
 function a3Intro() {
-  const T = a3T(), N = A3.vide.niveaux;
-  $('a3intro').innerHTML = '<p class="a3-eyebrow">Troisième acte · tronçon 1</p><h2>' + T.titre + '</h2>' + a3Bulle(T.depart[0], T.depart[1])
-    + '<ul class="a3-how"><li><b>Le vide monte.</b> Le sol se fissure jusqu’à une ligne rouge : avance au-delà avant qu’il tombe.</li>'
-    + '<li><b>Le verglas glisse.</b> Sur les plaques sombres, la troupe dérape.</li>'
-    + '<li><b>Tes armes faiblissent.</b> Elles sont à ' + Math.round(A3.usure * 100) + ' %. Quelqu’un t’en apprendra une autre.</li></ul>'
+  const T = a3T(), N = A3.vide.niveaux, i = A3.tr, u = a3Sec(), armes = A3_ARMES.slice(0, Math.max(0, i - 1));
+  $('a3intro').innerHTML = '<div class="a3-trs" role="group" aria-label="Tronçon">' + A3.secs.map((_, k) => '<button type="button" data-tr="' + k + '" aria-pressed="' + (k === i) + '"' + (k < A3P.fait ? ' class="fait"' : '') + ' aria-label="Tronçon ' + (k + 1) + (k < A3P.fait ? ', franchi' : '') + '">' + (k + 1) + '</button>').join('') + '</div>'
+    + '<h2>' + T.titre + '</h2>' + a3Bulle(T.depart[0], T.depart[1])
+    + '<ul class="a3-how">' + A3_REGLES[i].map(x => '<li>' + x + '</li>').join('')
+    + '<li><b>Tes anciennes armes sont à ' + Math.round(u.usure * 100) + ' %.</b>' + (i ? ' ' + a3L().allie + ' va t’en apprendre une autre : ' + a3L().arme.toLowerCase() + '.' : '') + '</li></ul>'
+    + (armes.length ? '<div class="a3-atelier"><span>Atelier : ' + A3P.vest + ' Vestiges</span><div>' + armes.map((_, k) => { const n = a3Niv(k), prix = A3.prix[n]; return '<button type="button" data-arme="' + k + '"' + (n > 2 || A3P.vest < prix ? ' disabled' : '') + '><b>' + a3Nom(k) + '</b> niv. ' + n + (n < 3 ? '<small>' + prix + ' pour le niv. ' + (n + 1) + '</small>' : '<small>au maximum</small>') + '</button>'; }).join('') + '</div></div>' : '')
     + '<div class="a3-niv" role="group" aria-label="Force du vide"><span>Le vide</span>' + Object.keys(N).map(k => '<button type="button" data-vide="' + k + '" aria-pressed="' + (k === A3.niveau) + '">' + N[k].n + '</button>').join('') + '</div>'
     + '<button type="button" class="big" id="a3go">Partir</button>';
-  $('a3intro').hidden = false; $('menu').hidden = true;
+  $('a3intro').hidden = false; $('menu').hidden = true; $('a3noir').hidden = true; $('a3say').hidden = true;
 }
 function a3Init() {   // complète l'état créé par newGame
-  const lv = A3.vide.niveaux[A3.niveau];
-  S.L = A3.L; S.M = A3.M; S.dark = A3.voile; S.endless = false; S.bosses = []; S.nextObs = 16; S.nextGate = 5;
-  S.dmg *= A3.usure; S.p0 *= A3.usure; for (const k in S.wm) S.wm[k] *= A3.usure;
-  S.a3 = {lv, v: {ph: 'calme', t: A3.vide.premiere, edge: A3.vide.repos, haut: 0, next: 0, tick: 0, n: 0, ok: 0, touche: false}, ice: [], nextIce: 5,
-    falls: [], perdus: 0, le: {ph: 'avant', t: 0, ok: 0, wave: 0}, cog: null, cogT: 0, cogN: 0, fauches: 0, ax: 1.5, say: 0, q: [], dernier: false};
-  $('a3intro').hidden = true; $('a3say').hidden = true; $('arms').style.visibility = '';
-  a3Say(a3T().usure[0], a3T().usure[1], 4.5);
+  const u = a3Sec(), base = A3.vide.niveaux[A3.niveau], aide = 1 + .1 * Math.min(3, Math.max(0, A3P.def[A3.tr] - 2));   // après trois défaites au même tronçon, le vide ralentit de 10 % par défaite
+  const lv = {every: Math.max(11, base.every + u.every) * aide, haut: [base.haut[0] + u.haut, base.haut[1] + u.haut]};
+  S.L = A3.L; S.M = A3.M; S.dark = A3.voile + A3.tr * .02; S.endless = false; S.bosses = []; S.nextObs = 16; S.nextGate = 5;
+  if (u.boss) S.bosses = [Object.assign({dist: A3BOSS[u.boss].dist, name: a3T().boss}, A3BOSS[u.boss].def)];
+  const plein = S.dmg; S.dmg *= u.usure; S.p0 *= u.usure; for (const k in S.wm) S.wm[k] *= u.armes / u.usure;
+  S.a3 = {tr: A3.tr, u, lv, v: {ph: 'calme', t: A3.vide.premiere, edge: A3.vide.repos, haut: 0, next: 0, tick: 0, n: 0, ok: 0, touche: false, recul: 0}, ice: [], nextIce: u.verglas ? 5 : 1e9,
+    falls: [], perdus: 0, le: {ph: u.arme ? 'avant' : 'finie', t: 0, ok: 0}, force: plein / S.dmg, arm: {}, at: {}, n: {}, say: 0, q: [], cog: null, plants: [], guir: null, jet: 0, amis: [], mark: null,
+    mince: [], nextMince: 40, fr: {x: 0, y: 0, still: 0}, nextHaz: 12, trains: 0, bas: null, etapes: 0};
+  for (let i = 0; i < A3.tr - 1; i++) { S.a3.arm[A3_ARMES[i]] = a3Niv(i); S.a3.at[A3_ARMES[i]] = 2 + i * .8; }
+  Object.assign(S.route, {run: u.run, bru: u.bru, logP: u.logP});
+  $('a3intro').hidden = true; $('a3say').hidden = true; $('a3noir').hidden = true; $('arms').style.visibility = '';
+  if (A3.tr) a3Say(a3L().allie, a3L().fin, 4.5); else a3Say(a3T().usure[0], a3T().usure[1], 4.5);
 }
 function a3Say(who, text, t) { S.a3.q.push({who, text, t}); }
-const a3Quiet = () => !!S.a3 && (S.a3.le.ph === 'approche' || S.a3.le.ph === 'rencontre' || S.a3.le.ph === 'lecon');
+const a3Quiet = () => !!S.a3 && (!!S.a3.bas || S.a3.le.ph === 'approche' || S.a3.le.ph === 'lecon');
 // ni train ni brèche quand le vide monte ou va monter : les deux esquives se contrediraient
 const a3Danger = s => S.a3.v.ph !== 'calme' || S.a3.v.t < s;
 const a3Slip = () => { if (!S.a3 || airborne()) return false; for (const p of S.a3.ice) if (S.y > p.d && S.y < p.d + p.len && Math.abs(S.x - p.x) < p.w) return true; return false; };
@@ -106,12 +135,14 @@ const a3Slip = () => { if (!S.a3 || airborne()) return false; for (const p of S.
 /* ---------- simulation ---------- */
 function a3Step(dt) {
   const a = S.a3;
+  if (a.tr && !a.mot && a.le.ph === 'finie' && S.scroll > S.L * .5 && !S.boss) { a.mot = 1; a3Say(a3T().usure[0], a3T().usure[1], 4.5); }
   // bulles
   if (a.say > 0) { a.say -= dt; if (a.say <= 0) { $('a3say').hidden = true; $('arms').style.visibility = ''; } }
   if (a.say <= 0 && a.q.length) { const m = a.q.shift(); a.say = m.t; $('a3say').innerHTML = a3Bulle(m.who, m.text); $('a3say').hidden = false; $('arms').style.visibility = 'hidden'; }
   for (const f of a.falls) f.t += dt; if (a.falls.length) a.falls = a.falls.filter(f => f.t < 1.6);
   if (a3Quiet()) { S.nextGate += dt; S.nextObs += dt; S.nextCrate += dt; }
-  a3Glace(dt); a3Vide(dt); a3Lecon(dt); a3Cognee(dt);
+  for (const z of S.z) if (!z.vu3) a3Neuve(z);
+  a3Glace(dt); a3Dangers(dt); a3Vide(dt); if (!a.bas) { a3Lecon(dt); a3Armes(dt); } a3Boss(dt);
 }
 function a3Glace(dt) {
   const a = S.a3, G = A3.glace;
@@ -120,7 +151,7 @@ function a3Glace(dt) {
   a.sur = a3Slip();
   if (a.sur && !S.seen.verglas) { S.seen.verglas = 1; floater('Verglas !', S.x, S.y + 6, '#d8e4e6'); }
   if ((a.nextIce -= dt) > 0 || S.fin || a3Quiet()) return;
-  a.nextIce = rnd(G.every[0], G.every[1]);
+  a.nextIce = rnd(a.u.verglas[0], a.u.verglas[1]);
   const w = rnd(G.w[0], G.w[1]), len = rnd(G.len[0], G.len[1]), x = rnd(-.95 + w, .95 - w);
   a.ice.push({x, w, len, d: FAR, seed: Math.floor(rnd(0, 90))});
   // une brèche au bout de la plaque : on glisse vers elle, on la contourne ou on la saute
@@ -133,7 +164,7 @@ function a3Vide(dt) {
   if (v.ph === 'calme') {
     v.edge = V.repos;
     const reste = (S.L - S.scroll) / ADV;
-    if (S.fin && S.fin.d < 70 || reste < 9 || a3Quiet()) { v.t = Math.max(v.t, 1.5); return; }
+    if (S.fin && S.fin.d < 70 || (!S.bosses.length && reste < 9) || a3Quiet() || a3Large()) { v.t = Math.max(v.t, 1.5); return; }
     if (v.t <= 0) {
       v.ph = 'alerte'; v.t = V.alerte; v.next = a.lv.every; v.n++; v.touche = false;
       v.haut = Math.max(v.n === 1 ? 7 : rnd(a.lv.haut[0], a.lv.haut[1]), Math.min(V.max, S.y + rnd(V.suit[0], V.suit[1])));
@@ -155,6 +186,7 @@ function a3Vide(dt) {
     const k = clamp(v.t / V.retrait, 0, 1); v.edge = V.repos + (v.haut - V.repos) * k * k;
     if (v.t <= 0) { v.ph = 'calme'; v.t = Math.max(6, v.next); }
   }
+  if (v.recul > 0) { v.recul -= dt; v.edge = Math.max(V.repos, v.edge - 10 * Math.min(1, v.recul * 1.5)); }   // la vapeur le repousse
   if (v.ph === 'montee' || v.ph === 'tenue') {
     if (S.y < v.edge) { if ((v.tick -= dt) <= 0) { v.tick = V.rythme; v.touche = true; a3Tombe(V.perte); } }
     else v.tick = Math.max(v.tick, V.grace);
@@ -168,76 +200,32 @@ function a3Tombe(k) {
   S.n -= k; S.lost += k; S.a3.perdus += k; S.shake = .3; S.flash = .16; floater('\u2212' + k, S.x, S.y + 2, COL.danger); sfx('hit');
   for (let i = 0; i < k; i++) S.a3.falls.push({x: S.x + rnd(-.12, .12), d: S.a3.v.edge, t: -i * .1, r: rnd(-4, 4), vx: rnd(-.1, .1)});
 }
-function a3Lecon(dt) {
-  const a = S.a3, le = a.le, T = a3T(); le.t += dt;
-  if (le.ph === 'avant') { if (a.v.n >= 1 && a.v.ph === 'calme') { le.ph = 'approche'; le.t = 0; } return; }
-  if (le.ph === 'approche') {   // plus rien n'arrive ; dès que la piste s'éclaircit, l'allié entre
-    if (le.t > 7 || (le.t > 1.5 && !S.z.some(z => !z.dead))) { le.ph = 'rencontre'; le.t = 0; a3Say(T.allie, T.rencontre, 5); sfx('up'); }
-    return;
-  }
-  a.ax += ((a.ax > 0 ? squadR() + .2 : 0) - a.ax) * Math.min(1, dt * 1.6);
-  if (le.ph === 'rencontre') {
-    if (le.t > 5) {
-      le.ph = 'lecon'; le.t = 0; le.next = 0; a.cogN = Math.max(1, S.w.bomb - 1); a.cogT = 1.6;
-      a3Say(T.allie, T.lecon, 5.5); S.banner = {text: T.arme, sub: 'Elle revient où tu te places', t: 2.8}; S.up = .9;
-    }
-    return;
-  }
-  if (le.ph !== 'lecon') return;
-  if ((le.next -= dt) <= 0 && le.t < 14) {   // deux colonnes : une en face, une de l'autre côté
-    le.next = 4.6; le.x = S.x > 0 ? -.55 : .55;
-    const hp = S.n * S.dmg * (3 + 1.2 * a.cogN) * 1.5;
-    for (const [x, d] of [[S.x, 60], [S.x, 66], [le.x, 48], [le.x, 54], [le.x, 60]])
-      S.z.push({type: 'walker', x: clamp(x + rnd(-.04, .04), -.9, .9), d: S.y + d, wob: rnd(0, 6), flash: 0, tint: Math.random(), hp: x === le.x ? hp * .6 : hp, max: hp, spd: 1.5, r: .055, size: 1, bite: 0, lecon: 1});
-  }
-  if (le.ok >= 3 || le.t > 17) {
-    le.ph = 'finie'; a.v.t = Math.max(3.5, Math.min(a.v.t, 5));
-    for (const z of S.z) if (z.lecon) z.lecon = 0;
-    a3Say(T.allie, T.acquise, 3.5); S.banner = {text: T.arme + ' acquise', sub: le.ok >= 3 ? 'Trois retours réussis' : '', t: 2}; sfx('win');
-  }
-}
-function a3Cognee(dt) {
-  const a = S.a3, C = A3.cognee; if (!a.cogN) return;
-  const c = a.cog, F = S.n * S.dmg * (3 + 1.2 * a.cogN);
-  if (!c) {
-    if ((a.cogT -= dt) <= 0 && S.z.some(z => !z.dead && z.d > S.y + 3 && z.d < S.y + C.portee)) a.cog = {x: S.x, d: S.y + 2, x0: S.x, back: false, seen: new Set(), rot: 0, n: 0};
-    return;
-  }
-  const d0 = c.d; c.rot += dt * 16;
-  if (!c.back) { c.d += C.aller * dt; if (c.d >= S.y + C.portee) { c.back = true; c.seen.clear(); } }
-  else {   // elle vise l'endroit où se trouve la troupe maintenant
-    const T = Math.max(.02, (c.d - S.y) / C.retour); c.x += (S.x - c.x) * Math.min(1, dt / T); c.d -= C.retour * dt;
-  }
-  const lo = Math.min(d0, c.d) - 1.5, hi = Math.max(d0, c.d) + 1.5;
-  for (const z of S.z) if (!z.dead && !c.seen.has(z) && z.mode !== 'hidden' && z.d > lo && z.d < hi && Math.abs(z.x - c.x) < C.r + z.r) {
-    c.seen.add(z); hurt(z, F, 'cognee'); splat(z.x, z.d, '#ffc24d', 3); if (c.back) c.n++;
-  }
-  if (c.back && c.d <= S.y + 1.5) {
-    if (c.n) {
-      a.fauches += c.n;
-      if (a.le.ph === 'lecon') { a.le.ok++; floater('Retour ' + a.le.ok + ' / 3', S.x, S.y + 5, '#ffc24d'); if (a.le.ok === 1) { a.q.length = 0; a.say = Math.min(a.say, .01); a3Say(a3T().allie, a3T().reussite, 4); } }
-      else if (c.n > 2) floater('Retour ×' + c.n, S.x, S.y + 5, '#ffc24d');
-    }
-    a.cog = null; a.cogT = Math.max(.5, 3.4 - .4 * a.cogN - 1.8); sfx('pick');   // 1,8 s : durée moyenne d'un aller-retour
-  }
-}
-
 /* ---------- fin du tronçon ---------- */
 function a3Settle() {
-  const v = S.got; SAVE.res.vestige += v; SAVE.runs++;
+  const v = S.got, win = S.over ? S.over.why !== 'dead' : S.n > 0; A3P.vest += v; SAVE.res.vestige = A3P.vest; SAVE.runs++;
+  if (win) { A3P.fait = Math.max(A3P.fait, A3.tr + 1); A3P.def[A3.tr] = 0; } else A3P.def[A3.tr]++;
+  a3Ecrire();
   return {res: v, xp: Math.round(S.xp), pct: Math.min(1, S.scroll / S.L)};
 }
 function a3End() {
   if (!S || !S.over) return;
   mode = 'end'; document.body.dataset.mode = mode;
-  const T = a3T(), a = S.a3, win = S.over.why === 'win', r = S.over.r;
-  S.over.next = 0;
-  $('endTitle').textContent = win ? 'Le feu tient' : TXT.dead; $('endTitle').style.color = win ? COL.slicker : COL.danger;
-  $('endText').textContent = win ? 'Le premier tronçon est franchi. Derrière, il n’y a plus de rue.' : a.perdus > S.lost / 2 ? 'Le vide a pris plus de la moitié des tiens. Avance dès que le sol tremble.' : 'La troupe est tombée à ' + Math.round(r.pct * 100) + ' % du tronçon.';
-  $('endGuide').innerHTML = a3Bulle(a.cogN ? T.allie : T.depart[0], a.cogN ? (win ? T.fin : T.echec) : T.usure[1]).replace('class="guide"', 'class="guide end"');
-  $('endTally').innerHTML = [['Montées évitées', a.v.ok + ' sur ' + a.v.n], [T.perdus, a.perdus], ['Autres pertes', S.lost - a.perdus], ['Fauchés au retour', a.fauches], ['Vestiges', '+' + r.res]].map(x => '<span>' + x[0] + '</span><b>' + x[1] + '</b>').join('');
-  $('endMast').textContent = ''; $('bAgain').textContent = win ? 'Rejouer' : 'Réessayer'; $('bAgain').style.display = ''; $('bMap').textContent = 'Changer le vide';
+  const T = a3T(), a = S.a3, k = S.over.why, win = k !== 'dead', r = S.over.r, B = a3All().bascule;
+  const titre = k === 'bascule' ? 'Fin du troisième acte' : win ? 'Le feu tient' : TXT.dead;
+  $('endTitle').textContent = titre; $('endTitle').style.color = win ? COL.slicker : COL.danger;
+  $('endText').textContent = k === 'bascule' ? B.suite : win ? T.tombe + ' ' + T.arrive : a.perdus > S.lost / 2 ? 'Le vide a pris plus de la moitié des tiens. Avance dès que le sol tremble.' : S.bosses.length && S.bossI ? 'La troupe est tombée devant ' + T.boss.replace(/^L[ea] |^L’/, m => m.toLowerCase()) + '.' : 'La troupe est tombée à ' + Math.round(r.pct * 100) + ' % du tronçon.';
+  $('endGuide').innerHTML = k === 'bascule' ? (A3P.coeurs ? a3Bulle(a3All().secs[4].allie, B.chaleur) : '') : (win ? a3Bulle(T.allie, T.rencontre) : A3.tr === 5 ? a3Bulle(T.allie, T.echec) : A3.tr ? a3Bulle(a3L().allie, a3L().echec) : a3Bulle(T.usure[0], T.usure[1])).replace('class="guide"', 'class="guide end"');
+  const L = [['Montées évitées', a.v.ok + ' sur ' + a.v.n], [a3All().perdus, a.perdus], ['Autres pertes', S.lost - a.perdus], ['Vestiges', '+' + r.res]];
+  if (k === 'bascule') L.splice(0, 3, ['Encore debout à la bascule', a.bas.n0], ['Souffles esquivés', a.bas.ok], ['Cœurs gagnés pour la suite', '+' + A3P.coeurs]);
+  $('endTally').innerHTML = L.map(x => '<span>' + x[0] + '</span><b>' + x[1] + '</b>').join('');
+  $('endMast').textContent = '';
+  S.over.next = 0; S.over.suite = win && A3.tr < 5;
+  $('bAgain').textContent = S.over.suite ? 'Tronçon ' + (A3.tr + 2) : k === 'bascule' ? 'Rejouer' : 'Réessayer'; $('bAgain').style.display = ''; $('bMap').textContent = 'Les tronçons';
   $('end').hidden = false; $('hud').hidden = true; $('bJump').hidden = true; $('slots').hidden = true; $('a3say').hidden = true;
+}
+function a3Encore() {   // bouton principal de l'écran de fin : le tronçon suivant passe par sa fiche
+  if (!S || !S.a3 || !S.over || !S.over.suite) return false;
+  A3.tr++; showMeta(); return true;
 }
 
 /* ---------- décor provisoire ---------- */
@@ -302,11 +290,7 @@ function a3Sol(t) {
 }
 function a3Over() {   // par-dessus la troupe : l'allié, la cognée, puis le vide
   const a = S.a3, v = a.v, t = MotionFX.time;
-  if (a.le.ph !== 'avant' && a.le.ph !== 'approche') a3Allie(clamp(S.x + a.ax * (S.x > .45 ? -1 : 1), -1.4, 1.4));
-  if (a.le.ph === 'lecon' && a.cog && Math.abs(S.x - a.le.x) > .2) {   // où se placer pour le retour
-    const s = sc(S.y), X = px(a.le.x, s), Y = py(s), r = half * .2 * s; ctx.save(); ctx.globalAlpha = .6 + .3 * Math.sin(S.t * 10); ctx.strokeStyle = '#ffc24d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(X, Y, r, r * .32, 0, 0, 7); ctx.stroke(); ctx.restore();
-  }
-  if (a.cog) a3DrawCognee(a.cog);
+  a3Allies(); a3DessinArmes(); a3OverDangers();
   // le vide
   const s = sc(v.edge), Y = py(s), n = 18, pts = [], roll = Math.floor(S.scroll / 40), f = S.scroll / 40 - roll, jag = half * .075;
   for (let i = 0; i <= n; i++) { const j = winterNoise(i * 3 + roll) * (1 - f) + winterNoise(i * 3 + roll + 1) * f; pts.push([W * (i / n) , Y + (j - .35) * jag * (i % 2 ? 1 : -1) + (i % 2 ? jag * .35 : 0)]); }
@@ -341,35 +325,6 @@ function a3Ruines(Y, t) {   // l'ancien monde, en contrebas : toits, clocher, sa
     ctx.fillStyle = '#0b0c12'; if (i % 4 !== 3) ctx.fillRect(-u * .09, u * .05, u * .18, u * .18);
     ctx.restore();
   }
-}
-let a3Spr = null, a3SprSrc = null;
-function a3Allie(x) {
-  if (a3SprSrc !== SPR.soldier) {   // le lutin du jeu, assombri et plus grand, en attendant son vrai dessin
-    a3SprSrc = SPR.soldier;
-    a3Spr = SPR.soldier.map(im => mk(120, 150, 2, g => { g.drawImage(im, 0, 0, 120, 150); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(52,40,26,.5)'; g.fillRect(0, 0, 120, 150); }));
-  }
-  const s = sc(S.y + .5), X = px(x, s), Y = py(s), u = half * CH * s * 1.28, hop = S.jump > 0 ? Math.sin(Math.PI * (1 - S.jump / S.jumpT)) : 0, r = half * .34 * s;
-  ctx.drawImage(GLOW_WARM, X - r, Y - u * .55 - r, r * 2, r * 2);
-  ctx.drawImage(SHADOW, X - u * .42, Y - u * .11, u * .84, u * .24);
-  MotionFX.pose(a3Spr[Math.floor(S.t * 8) & 3], X, Y, u, S.t * 9, 0, hop * u);
-  ctx.fillStyle = '#ffc24d'; ctx.beginPath(); ctx.arc(X + u * .3, Y - u * .5 - hop * u, Math.max(2.500, u * .05), 0, 7); ctx.fill();
-  if (S.a3.le.ph === 'rencontre') { ctx.textAlign = 'center'; ctx.font = `17px ${FD}`; ctx.lineWidth = 4; ctx.strokeStyle = OUT; const nx = clamp(X, 40, W - 40); ctx.strokeText(a3T().allie, nx, Y - u * 1.55); ctx.fillStyle = '#ffc24d'; ctx.fillText(a3T().allie, nx, Y - u * 1.55); }
-}
-function a3DrawCognee(c) {
-  const lift = half * CH * .6;
-  ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = '#ffc24d';
-  for (let i = 1; i <= 5; i++) { const e = c.back ? 1 : -1, a = sc(Math.max(S.y, c.d + e * i * 2.4)), b = sc(Math.max(S.y, c.d + e * (i - 1) * 2.4)), X = px(c.x, a), X2 = px(c.x, b); ctx.globalAlpha = (6 - i) * .12; ctx.lineWidth = Math.max(2, 16 * a); ctx.beginPath(); ctx.moveTo(X, py(a) - lift * a); ctx.lineTo(X2, py(b) - lift * b); ctx.stroke(); }
-  ctx.globalAlpha = 1;
-  const s = sc(c.d), X = px(c.x, s), Y = py(s) - lift * s, u = Math.max(17, half * .24 * s);
-  ctx.fillStyle = 'rgba(10,14,22,.35)'; ctx.beginPath(); ctx.ellipse(X, py(s), u * .6, u * .16, 0, 0, 7); ctx.fill();
-  ctx.drawImage(GLOW_WARM, X - u * 1.3, Y - u * 1.3, u * 2.6, u * 2.6);
-  ctx.translate(X, Y); ctx.rotate(c.rot); ctx.strokeStyle = OUT; ctx.lineJoin = 'round';
-  if (SKIN.id === 'zombies') { ctx.beginPath(); for (let i = 0; i < 24; i++) { const r = u * (i % 2 ? .5 : .66), q = i / 24 * 6.283; ctx.lineTo(Math.cos(q) * r, Math.sin(q) * r); } ctx.closePath(); ctx.fillStyle = '#cfdde2'; ctx.lineWidth = 2; ctx.fill(); ctx.stroke(); ctx.fillStyle = OUT; ctx.beginPath(); ctx.arc(0, 0, u * .14, 0, 7); ctx.fill(); }
-  else {
-    ctx.lineWidth = u * .2; ctx.beginPath(); ctx.moveTo(0, u * .7); ctx.lineTo(0, -u * .6); ctx.stroke(); ctx.strokeStyle = '#b27a42'; ctx.lineWidth = u * .12; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-u * .1, -u * .62); ctx.lineTo(u * .3, -u * .74); ctx.quadraticCurveTo(u * .62, -u * .38, u * .3, -u * .02); ctx.lineTo(-u * .1, -u * .2); ctx.closePath(); ctx.fillStyle = '#e3eef1'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.500, u * .06); ctx.fill(); ctx.stroke();
-  }
-  ctx.restore();
 }
 function a3Feu(f) {   // la fin du tronçon : un grand feu au bord de la piste, pas une arche
   const s = sc(f.d), Y = py(s);
