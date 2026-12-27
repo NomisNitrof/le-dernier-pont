@@ -132,6 +132,10 @@ Un seul jeu, deux apparences : Noël (lutins et sapins) et zombies (survivants e
 - `zombies.js` porte le décor du pont et tous les textes de la version zombies (`applyZombieSkin`). Les textes de Noël sont dans `TXT` et les tables de `aventure.html`.
 - Reste aux couleurs de Noël dans la version zombies : icônes de ressources, caisses, bûches, escarpements enneigés, carte.
 
+### Objets de Noël
+
+`objets-noel.js` remplace, dans l'habillage Noël d'`aventure.html`, les dessins des cadeaux, de la bûche, de l'escarpement, du petit train et des quatre premières icônes par les images de `assets/noel/`. Les règles et les tailles de collision ne changent pas. Si une image manque, le dessin d'origine reste.
+
 ## Foule
 
 `TUNE.crowd` (2) multiplie le nombre de petits ennemis et divise d'autant leur résistance, leur expérience et leur morsure. Un tir qui élimine un ennemi garde son reste de force et touche le suivant. Le compteur d'éliminations est dans l'entête.
