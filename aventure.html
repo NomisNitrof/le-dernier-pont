@@ -231,6 +231,7 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
 <script src="betes/cime.js"></script>
 <script src="animations.js"></script>
 <script src="winter.js"></script>
+<script src="heros.js"></script>
 <script src="adventure.js"></script>
 <script src="zombies.js"></script>
 <script>
@@ -1247,16 +1248,18 @@ function drawSquad() {
     ctx.save(); ctx.strokeStyle = '#bff4ff'; ctx.fillStyle = 'rgba(160,235,255,.10)'; ctx.lineWidth = 1.5 + S.egide;
     ctx.beginPath(); ctx.ellipse(X0, Y0 - u * s0 * .45, rw * 1.05, u * s0 * .95, 0, Math.PI, 0); ctx.lineTo(X0 + rw * 1.05, Y0); ctx.lineTo(X0 - rw * 1.05, Y0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
   }
+  const hero = heroImage(), foot = hero ? heroFormation(pts, R) : S.y - R * 9;   // foot : profondeur du dernier rang, au-dessus du compteur
   pts.sort((a, b) => b.d - a.d);
   const hop = S.jump > 0 ? Math.sin(Math.PI * (1 - S.jump / S.jumpT)) : 0;
   for (const q of pts) {
     const ss = sc(q.d), X = px(q.x, ss), Y = py(ss), uu = u * ss, k = uu / 100, lift = hop * uu * 1.15;
     ctx.drawImage(SHADOW, X - uu * .42 * (1 - hop * .3), Y - uu * .11, uu * .84 * (1 - hop * .3), uu * .24);
     const recoil = reduced ? 0 : Math.max(0, 1 - (1 / S.rate - S.shot) / .16);
-    MotionFX.pose(SPR.soldier[hop ? 0 : Math.floor(S.t * 9 + q.i * 1.7) & 3], X, Y, uu, S.t * 11 + q.i * 1.7, recoil, lift);
+    if (q.hero) drawHero(hero, X, Y, uu, S.t * 11, recoil, lift);
+    else MotionFX.pose(SPR.soldier[hop ? 0 : Math.floor(S.t * 9 + q.i * 1.7) & 3], X, Y, uu, S.t * 11 + q.i * 1.7, recoil, lift);
     if (hop > 0 && !reduced) { ctx.strokeStyle = `rgba(245,255,255,${(1-hop)*.6})`;ctx.lineWidth=1.3;ctx.beginPath();ctx.ellipse(X,Y,uu*(.25+hop*.3),uu*(.06+hop*.07),0,0,7);ctx.stroke(); }
   }
-  const sB = sc(S.y - R * 9), X = px(S.x, sc(S.y)), Y = py(sB) + 30 * sB, t = String(S.n);
+  const sB = sc(foot), X = px(S.x, sc(S.y)), Y = py(sB) + 30 * sB, t = String(S.n);
   ctx.font = `21px ${FD}`; ctx.textAlign = 'center';
   const tw = ctx.measureText(t).width + 22;
   rr(ctx, X - tw / 2, Y - 20, tw, 28, 14); ctx.fillStyle = COL.slicker; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
