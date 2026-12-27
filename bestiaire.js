@@ -82,7 +82,7 @@ function bestDeath(z) {
   const m = z.m;
   if (m.split) bestBrood(z, m.split.n, m.split.type);
   if (m.brood) bestBrood(z, m.brood.n, m.brood.type);
-  if (m.burst) { explode(z.x, z.d, m.burst.rx, m.burst.rd, z.max * .4, 'boom'); if (z.d - S.y < 9 && Math.abs(z.x - S.x) < squadR() + m.burst.rx) loseSoldiers(m.burst.cost + Math.floor(2 * S.q)); }
+  if (m.burst) { explode(z.x, z.d, m.burst.rx, m.burst.rd, z.max * .4, 'boom'); if (z.d - S.y < 9 && Math.abs(z.x - S.x) < squadR() + m.burst.rx) loseSoldiers(m.burst.cost + Math.floor(2 * qCost())); }
 }
 function bestTouch(z, R) {
   if (z.d <= S.y + .6 && z.d > S.y - 1.5 && Math.abs(z.x - S.x) < R + z.r) { z.dead = true; splat(z.x, z.d, '#ffffff', 4); loseSoldiers(z.bite); }
@@ -104,7 +104,7 @@ function bestStep(z, dt, fz, R) {
     if (z.mode === 'walk' && near <= z.stop) { z.mode = 'aim'; z.a = 0; }
     if (z.mode === 'aim') {
       z.a += dt * fz / m.aim;
-      if (z.a >= 1) { S.ep.push({x: z.x, d: z.d, x0: z.x, d0: z.d, tx: S.x, cost: 1 + Math.floor(2 * S.q)}); z.mode = 'charge'; z.spd = m.charge; }
+      if (z.a >= 1) { S.ep.push({x: z.x, d: z.d, x0: z.x, d0: z.d, tx: S.x, cost: 1 + Math.floor(2 * qCost())}); z.mode = 'charge'; z.spd = m.charge; }
       return true;
     }
     return false;
@@ -113,7 +113,7 @@ function bestStep(z, dt, fz, R) {
     const tx = clamp(S.x + z.dir * (R + .24), -.95, .95);
     z.x += clamp(tx - z.x, -.32 * dt, .32 * dt); z.d = S.y + 2.5;
     z.a += dt * fz / m.leech.every; z.life -= dt;
-    if (z.a >= 1) { z.a = 0; loseSoldiers(1 + Math.floor(2 * S.q)); }
+    if (z.a >= 1) { z.a = 0; loseSoldiers(1 + Math.floor(2 * qCost())); }
     if (z.life <= 0) { z.dead = true; splat(z.x, z.d, '#bfe6ff', 5); }
     return true;
   }
@@ -238,7 +238,7 @@ function bestBoss(z, dt, fz) {
   if (k === 'split') every(6.5, () => kids(3 + final, 'runner'));
   if (k === 'brood') { const at = [.75, .5, .25]; while (z.bi < at.length && z.hp / z.max <= at[z.bi]) { z.bi++; kids(3 + final, 'mini'); } }
   if (k === 'thrower') {
-    if (z.mode === 'aim') { v = 0; z.a += dt * fz / 1.2; if (z.a >= 1) { z.mode = 'walk'; for (const o of final ? [-.3, 0, .3] : [0]) S.ep.push({x: z.x, d: z.d, x0: z.x, d0: z.d, tx: clamp(S.x + o, -.9, .9), cost: 1 + Math.floor(2 * S.q)}); } }
+    if (z.mode === 'aim') { v = 0; z.a += dt * fz / 1.2; if (z.a >= 1) { z.mode = 'walk'; for (const o of final ? [-.3, 0, .3] : [0]) S.ep.push({x: z.x, d: z.d, x0: z.x, d0: z.d, tx: clamp(S.x + o, -.9, .9), cost: 1 + Math.floor(2 * qCost())}); } }
     else every(4.5, () => { if (z.d - S.y > 12) { z.mode = 'aim'; z.a = 0; } });
   }
   if (k === 'sleeper' || k === 'leech') every(k === 'leech' ? 8 : 6, () => { if (z.d - S.y > 10) kids(1, 'bete'); });
