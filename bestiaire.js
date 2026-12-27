@@ -164,7 +164,13 @@ function bestObstacle() {
   if (ob.kind === 'row') { o.g = ob.gap; o.gx = rnd(-1 + o.g / 2, 1 - o.g / 2); o.ph = rnd(0, 6.28); }
   if (ob.kind === 'patch') { o.ph = rnd(0, 6.28); o.x = 0; }
   if (ob.kind === 'gust') { o.d = S.y; o.side = Math.random() < .5 ? -1 : 1; o.mode = 'warn'; sfx('whistle'); }
-  S.o.push(o); return true;
+  S.o.push(o);
+  if ((ob.kind === 'bar' || ob.kind === 'row') && Math.random() < PRESS.pair * S.press) {   // sous pression, un second suit de près, ouvert ailleurs
+    const p = Object.assign({}, o, {d: FAR + (ob.kind === 'bar' ? 12 : 18)});
+    if (ob.kind === 'bar') { p.x0 = -o.x1; p.x1 = -o.x0; } else p.gx = clamp(o.gx + (o.gx > 0 ? -.7 : .7), -1 + o.g / 2, 1 - o.g / 2);
+    S.o.push(p);
+  }
+  return true;
 }
 function bestObsStep(o, dt, R) {
   const ob = o.ob, near = o.d - S.y; o.t += dt;
