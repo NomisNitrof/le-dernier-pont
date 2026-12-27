@@ -80,6 +80,8 @@ d'éléments de décor distincts. Le menu s'adapte à l'ordinateur et au mobile.
 - `winter.js`, `winter.css`, `animations.js`, `animations.css`, `visual.css` : rendu
   de Noël et styles communs aux éditions. Conserver ces fichiers et `assets/`
   à côté d'`aventure.html` pour jouer.
+- `heros.js`, `assets/heros/` : le héros de la troupe (Noël). Il marche devant, pompon allumé,
+  et gagne une cape puis un outil par nouveau monde ouvert. Dessin seulement, aucune règle.
 - `assets/adventure-map.png` : illustration originale ; prompt dans
   [ADVENTURE-ART.md](assets/ADVENTURE-ART.md).
 
