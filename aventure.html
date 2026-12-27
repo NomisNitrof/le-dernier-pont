@@ -252,7 +252,7 @@ const YMAX = 26, JUMP = .72;          // avancée maximale de la troupe, durée 
 const MISS0 = .25, MISS_MIN = .05;   // part des boules de neige qui ratent, au départ et au mieux
 // textes qui changent avec l'habillage (zombies.js les remplace)
 const TXT = {tiers: ['Boules de neige', 'Boules givrées', 'Boules de glace', 'Boules d’étoile', 'Boules de comète'], tierUp: 'La troupe tire plus fort', unit: 'lutins', unitShort: 'lutins', killed: 'Sapins éteints', killedShort: 'Éteints', dead: 'La troupe est dispersée', horde: 'La forêt charge !', bossDown: ' est éteint',
-  bossHint: 'Éteins-le avant qu\u2019il arrive', routeDone: 'Le Roi des forêts est éteint sur cette route.', blizzard: 'Blizzard !', gel: 'Gel',
+  endless: 'Sans fin', bossHint: 'Éteins-le avant qu\u2019il arrive', routeDone: 'Le Roi des forêts est éteint sur cette route.', blizzard: 'Blizzard !', gel: 'Gel',
   storm: 'Tempête !', stormL: '\u2190 La tempête se lève, vent à gauche', stormR: 'La tempête se lève, vent à droite \u2192',
   base: 'L\u2019atelier de Noël', chefRole: 'Gardien de l\u2019atelier', chefTitle: 'Ton lutin-chef', workshop: 'L\u2019atelier des merveilles', armHint: 'À découvrir dans les cadeaux bleus',
   mon: {mini: ['Pommes de pin !', 'Un essaim de petits rapides'], explosif: ['Sapin pétard', 'Éteins-le de loin : il explose'], lanceur: ['Sapin lanceur', 'Esquive ses tirs ou vise-le d\u2019abord'], blinde: ['Sapin givré', 'Les boules glissent dessus : sors les armes']},
@@ -376,6 +376,8 @@ function newGame(route, stage) {
     w: Object.assign({}, SAVE.weapons), wt: {missile: 0, laser: 0, bomb: 0, onde: 2, eclair: 1, egide: 0}, egide: SAVE.weapons.egide, wave: null, bolt: null, laserOn: 0, crateN: 0,
     shot: 0, spawn: 0, nextGate: 5, nextCrate: 9, bossI: 0, boss: null,
     scroll: 0, shake: 0, flash: 0, banner: null, hordeOn: false, over: null};
+  S.endless = SAVE.stage[route.id] >= STAGES && stage === STAGES - 1;   // route terminée : la dernière étape ne finit plus, un boss revient à chaque tour
+  if (S.endless && bd) S.bosses = [Object.assign({dist: .8 * L}, bd, {final: false})];
   if (route.terrain === 'tempete') S.storm = {i: 0, peak: 0, t: 0, next: STORM.first, dir: 1};   // terrain tempête : voir STORM
 }
 const airborne = () => S.jump > .1 && S.jump < S.jumpT - .1;
@@ -600,7 +602,8 @@ function hurt(z, dmg, src) {
       S.boss = null; S.shake = .6; sfx('boom');
       if (z.def.final) { for (const o of S.z) if (!o.dead) { o.dead = true; S.kills++; splat(o.x, o.d, COL.toxic, 3); }
         S.fin = {d: 46}; S.ep.length = 0; for (const k of ['g', 'o', 'c']) S[k] = S[k].filter(e => (e.d != null ? e.d : e.d0) < 44); /* rien derrière l'arche */ S.banner = {text: z.def.name + TXT.bossDown, sub: 'Passe l\u2019arche !', t: 2.2}; }
-      else { addSoldiers(6, z.x, z.d); S.banner = {text: z.def.name + TXT.bossDown, sub: '+6 renforts', t: 2}; }
+      else { addSoldiers(6, z.x, z.d); S.banner = {text: z.def.name + TXT.bossDown, sub: '+6 renforts', t: 2};
+        if (S.endless) { const lap = Math.floor(S.scroll / S.L) + 1, bd = STAGE_BOSS[lap % 2 ? 2 : 5]; S.bosses.push(Object.assign({}, bd, {final: false, dist: (lap + .8) * S.L, hpMul: STAGE_BOSS[5].hpMul * (1 + .35 * lap)})); } }
     }
   }
 }
@@ -610,7 +613,7 @@ function step(dt) {
   if (S.over) return;
   S.t += dt; S.scroll += ADV * dt;
   S.ql = S.scroll / QREF;
-  const q = S.q = (S.stage + Math.min(1, S.scroll / S.L)) / STAGES * 1.5, p = Math.min(1, q);   // q : avancée sur toute la route (0 à 1,5)
+  const q = S.q = (S.stage + (S.endless ? S.scroll / S.L : Math.min(1, S.scroll / S.L))) / STAGES * 1.5, p = Math.min(1, q);   // q : avancée sur toute la route (0 à 1,5)
   if (S.storm) stepStorm(dt);
 
   // déplacement
@@ -1589,9 +1592,9 @@ function hud() {
   $('vR').textContent = S.rate.toFixed(1);
   $('vD').textContent = S.dmg.toFixed(1);
   $('vK').textContent = S.kills;
-  const pct = S.fin && S.bosses.length ? 1 : Math.min(1, S.scroll / S.L);
+  const pct = S.endless ? S.scroll / S.L % 1 : S.fin && S.bosses.length ? 1 : Math.min(1, S.scroll / S.L);
   $('fill').style.width = pct * 100 + '%';
-  $('time').textContent = 'Étape ' + (S.stage + 1) + ' · ' + Math.floor(pct * 100) + ' %';
+  $('time').textContent = S.endless ? TXT.endless + ' · ' + Math.round(S.scroll) + ' m' : 'Étape ' + (S.stage + 1) + ' · ' + Math.floor(pct * 100) + ' %';
   const arms = RES[S.route.res].n + ' ' + S.got + '   Ratés ' + Math.round(S.miss * 100) + ' %   ' + Object.keys(WEAPON).filter(k => S.w[k]).map(k => WEAPON[k].split(' ')[0] + ' ' + '\u25cf'.repeat(S.w[k]) + '\u25cb'.repeat(3 - S.w[k])).join('   ');
   if ($('arms').textContent !== arms) $('arms').textContent = arms;
   $('boss').classList.toggle('on', !!S.boss);
@@ -1605,12 +1608,12 @@ function start(routeId, stage) {
   newGame(route, stage); mode = 'play';
   noter('depart', {route: route.id, etape: stage + 1, niveau: SAVE.lvl, parties: SAVE.runs}); last = 0; document.body.dataset.mode = mode; document.body.dataset.route = route.id;
   $('menu').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = false; $('bJump').hidden = false; $('slots').hidden = false;
-  $('routeLabel').textContent = route.name + ' · étape ' + (stage + 1);
+  $('routeLabel').textContent = route.name + ' · ' + (S.endless ? TXT.endless.toLowerCase() : 'étape ' + (stage + 1));
   $('terrainLabel').textContent = TXT.terrain[route.like || route.id]; $('lK').textContent = TXT.killedShort;
   // repères de la barre : record, verrous, boss
   $('bar').querySelectorAll('.mk').forEach(e => e.remove());
   const mark = (f, cls) => { const m = document.createElement('span'); m.className = 'mk ' + cls; m.style.left = f * 100 + '%'; $('bar').appendChild(m); };
-  if (S.bosses.length) mark(S.bosses[0].dist / S.L, '');
+  if (S.bosses.length && !S.endless) mark(S.bosses[0].dist / S.L, '');
   renderSlots(); audioInit();
 }
 function setPause(on) {
@@ -1736,7 +1739,7 @@ const SAVE_KEY = 'nuit-sapins-aventure-v1';
 function freshSave() {
   return {v: 1, lvl: 1, xp: 0, pts: 0, txp: 0, runs: 0, w2: 0, res: {bois: 0, cristal: 0, ruban: 0, etoile: 0, resine: 0, braise: 0, ombre: 0, plume: 0}, gear: {force: 0, cadence: 0, precision: 0, troupe: 0},
     weapons: {missile: 0, laser: 0, bomb: 0, egide: 0, brasier: 0, onde: 0, eclair: 0}, keys: {hache: 0, cle: 0, patins: 0, piolet: 0, lanterne: 0, bottes: 0, pioche: 0, corde: 0}, talents: {endurance: 0, oeil: 0, sacoche: 0, glaneur: 0, erudit: 0, ressort: 0},
-    use: {boule: 0, missile: 0, laser: 0, bomb: 0, onde: 0, eclair: 0, egide: 0, brasier: 0, esquive: 0, collecte: 0}, best: {}, done: {},
+    use: {boule: 0, missile: 0, laser: 0, bomb: 0, onde: 0, eclair: 0, egide: 0, brasier: 0, esquive: 0, collecte: 0}, best: {}, done: {}, far: {},
     stage: Object.fromEntries(ROUTES.map(r => [r.id, 0]))};   // stage : nombre d'étapes franchies par route
 }
 let SAVE = freshSave();
@@ -1803,10 +1806,11 @@ function settle(why) {
   if (first) s.stage[rt.id]++;
   const prog = (k + (win ? 1 : pct)) / STAGES, rec = prog > (s.best[rt.id] || 0); if (rec) s.best[rt.id] = prog;
   if (s.stage[rt.id] >= STAGES) s.done[rt.id] = 1;
+  const dist = Math.round(S.scroll), far = !!S.endless && dist > (s.far[rt.id] || 0); if (far) s.far[rt.id] = dist;
   s.runs++;
   const mast = Object.keys(MAST).filter(m => mastLevel(m) > before[m]).map(m => MAST[m].n + ' niv. ' + mastLevel(m));
   persist();
-  return {xp, res, ups, rec, pct, mast, first};
+  return {xp, res, ups, rec, pct, mast, first, dist, far};
 }
 function showEnd() {
   if (!S || !S.over) return;   // retour à la carte avant la fin du délai
@@ -1814,15 +1818,16 @@ function showEnd() {
   const o = S.over, r = o.r, rt = S.route, key = KEYS[rt.key], k = S.stage, win = o.why === 'win', last = k === STAGES - 1;
   const next = win && !last ? k + 1 : k, need = STAGE_LOCK[next], locked = win && !last && SAVE.keys[rt.key] < need, c = costOf('keys', rt.key);
   o.next = next;
-  $('endTitle').textContent = win ? (last ? 'Route terminée' : 'Étape ' + (k + 1) + ' réussie') : TXT.dead;
+  $('endTitle').textContent = win ? (last ? 'Route terminée' : 'Étape ' + (k + 1) + ' réussie') : S.endless ? r.dist + ' m' : TXT.dead;
   $('endTitle').style.color = win ? COL.slicker : COL.danger;
   $('endText').textContent = win && last ? TXT.routeDone
     : locked ? 'L\u2019étape ' + (next + 1) + ' demande : ' + key.n + ' niv. ' + need + '. Elle se fabrique à l\u2019atelier avec des ' + RES[key.cost[0]].n.toLowerCase() + ' et des ' + RES[key.cost[1]].n.toLowerCase() + (c ? ' (' + c.n + ' de chaque), à ramasser sur d\u2019autres routes.' : '.')
     : win ? (r.first ? 'L\u2019étape ' + (next + 1) + ' est ouverte.' : 'Étape déjà franchie : tu rapportes quand même ton butin.')
+    : S.endless ? (r.far ? 'Nouveau record sur cette route. ' : 'Record sur cette route : ' + SAVE.far[rt.id] + ' m. ') + 'Tout ce que tu as ramassé est gardé.'
     : 'Rien n\u2019est perdu : tout ce que tu as ramassé est gardé. Passe à l\u2019atelier, puis retente l\u2019étape.';
-  $('endGuide').innerHTML = guideEnd(rt, k, win);
-  const rows = [['Étape', (k + 1) + ' sur ' + STAGES], ['Expérience', '+' + r.xp], [RES[rt.res].n, '+' + r.res], [TXT.killed, S.kills]];
-  if (!win) rows.splice(1, 0, ['Distance', Math.round(r.pct * 100) + ' %']);
+  $('endGuide').innerHTML = S.endless ? '' : guideEnd(rt, k, win);
+  const rows = [S.endless ? [TXT.endless, r.dist + ' m'] : ['Étape', (k + 1) + ' sur ' + STAGES], ['Expérience', '+' + r.xp], [RES[rt.res].n, '+' + r.res], [TXT.killed, S.kills]];
+  if (!win && !S.endless) rows.splice(1, 0, ['Distance', Math.round(r.pct * 100) + ' %']);
   if (r.ups) rows.push(['Niveau', SAVE.lvl + ' (+' + r.ups + ' talent' + (r.ups > 1 ? 's' : '') + ')']);
   $('endTally').innerHTML = rows.map(x => '<span>' + x[0] + '</span><b>' + x[1] + '</b>').join('');
   $('endMast').textContent = r.mast.length ? 'Maîtrise gagnée : ' + r.mast.join(', ') : '';

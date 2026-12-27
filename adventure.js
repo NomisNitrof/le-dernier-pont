@@ -71,14 +71,14 @@ function renderMap(){
   $('routeCard').innerHTML=guideHTML(r,cur,done,locked)+`<div class="route-eyebrow">${art&&art.name?art.name:'Expédition '+e.number}<span>${e.difficulty}</span></div><h3>${r.name}</h3><p>${r.txt}</p>`
     +`<div class="resource-reward">${ico(r.res)}<div><small>Ressource de la région</small><b>${RES[r.res].n}</b></div></div>`
     +`<div class="route-progress">Étapes franchies <b>${Math.min(done,STAGES)} sur ${STAGES}</b></div>`
-    +`<div class="stage-row" role="group" aria-label="Choisir une étape">${Array.from({length:STAGES},(_,i)=>`<button type="button" class="stage-chip${i<done?' done':''}${i===cur?' on':''}${STAGE_BOSS[i]?' boss':''}" data-stage="${i}" ${i>done?'disabled':''} aria-pressed="${i===cur}" aria-label="Étape ${i+1}${STAGE_BOSS[i]?', boss':''}${i<done?', franchie':i>done?', pas encore ouverte':''}"><b>${i+1}</b><small>${i<done?'✓ Fait':STAGE_BOSS[i]?'◇ Boss':i===cur?'Choisie':i>done?'À venir':'Ouverte'}</small></button>`).join('')}</div>`
+    +`<div class="stage-row" role="group" aria-label="Choisir une étape">${Array.from({length:STAGES},(_,i)=>`<button type="button" class="stage-chip${i<done?' done':''}${i===cur?' on':''}${STAGE_BOSS[i]?' boss':''}" data-stage="${i}" ${i>done?'disabled':''} aria-pressed="${i===cur}" aria-label="Étape ${i+1}${STAGE_BOSS[i]?', boss':''}${i<done?', franchie':i>done?', pas encore ouverte':''}"><b>${done>=STAGES&&i===STAGES-1?'∞':i+1}</b><small>${done>=STAGES&&i===STAGES-1?'Sans fin':i<done?'✓ Fait':STAGE_BOSS[i]?'◇ Boss':i===cur?'Choisie':i>done?'À venir':'Ouverte'}</small></button>`).join('')}</div>`
     +(locked?`<div class="route-lock"><b>Étape ${cur+1} · Verrouillée</b>${key.n} niv. ${need} : à fabriquer à l’atelier avec des ${RES[key.cost[0]].n.toLowerCase()} et des ${RES[key.cost[1]].n.toLowerCase()}</div>`
-      :`<div class="route-lock open"><b>Étape ${cur+1}${STAGE_BOSS[cur]?' · Boss':''}</b>${cur<done?'Déjà franchie : à rejouer pour du butin':'Environ une minute et demie'}</div>`)
+      :`<div class="route-lock open"><b>${done>=STAGES&&cur===STAGES-1?'Route terminée':'Étape '+(cur+1)+(STAGE_BOSS[cur]?' · Boss':'')}</b>${done>=STAGES&&cur===STAGES-1?'Sans fin : jusqu’où tiendras-tu ?'+(SAVE.far[r.id]?' Record : '+SAVE.far[r.id]+' m':''):cur<done?'Déjà franchie : à rejouer pour du butin':'Environ une minute et demie'}</div>`)
     +`<p class="dim">${SAVE.runs===0?'Chaque essai rapporte de l’expérience et des ressources. Reviens à l’atelier pour aller plus loin.':'Tes ressources et ton expérience sont gardées, même si la troupe est dispersée.'}</p>`
 ;
   // le bouton central de la barre du bas lance l'étape choisie ; verrouillée, il mène au magasin
   const go=$('bGo');go.setAttribute('aria-disabled',String(locked&&tab==='carte'));go.classList.toggle('locked',locked&&tab==='carte');
-  $('navGo').textContent=tab!=='carte'?'Carte':locked?'Clé manquante':'Partir · étape '+(cur+1);
+  $('navGo').textContent=tab!=='carte'?'Carte':locked?'Clé manquante':done>=STAGES&&cur===STAGES-1?'Partir · sans fin':'Partir · étape '+(cur+1);
   go.setAttribute('aria-label',tab!=='carte'?'Retour à la carte':locked?'Clé manquante : ouvrir le magasin':e.verb+', étape '+(cur+1));
 }
 function itemMark(text){
