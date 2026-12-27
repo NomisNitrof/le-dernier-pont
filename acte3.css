@@ -1,0 +1,19 @@
+/* Troisième acte : panneau de départ et bulles pendant la partie (acte3.js) */
+#a3say{position:absolute;left:12px;right:12px;top:118px;max-width:420px;margin:0 auto;pointer-events:none;z-index:3}
+#a3say[hidden]{display:none}
+#a3say .guide-say{background:#061826e6}
+#a3say .guide-say>span{font-size:15px}
+#a3say .guide,#a3intro .guide{cursor:default}
+#a3intro{background:linear-gradient(#0f1830cc,#0b0c12f2);justify-content:center;gap:12px;overflow-y:auto;z-index:4}
+#a3intro h2{color:var(--slicker);font-size:32px}
+.a3-eyebrow{margin:0;font:700 14px/1 var(--body);color:#b9cbd4}
+#a3intro .guide{max-width:400px}
+#a3intro .guide-say>span{font-size:15px}
+.a3-how{list-style:none;margin:0;padding:0;max-width:400px;display:flex;flex-direction:column;gap:7px;text-align:left;font-size:16px;line-height:1.25}
+.a3-how b{color:#ffe2a3}
+.a3-niv{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px}
+.a3-niv button{font:700 15px var(--body);color:var(--paper);background:rgba(244,239,226,.1);border:1px solid rgba(244,239,226,.3);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+.a3-niv button[aria-pressed=true]{background:#d8e4e6;color:#0c1220;border-color:#d8e4e6}
+body[data-acte3] #end{justify-content:safe center;overflow-y:auto;gap:10px;padding:14px 22px}
+body[data-acte3] #a3intro{justify-content:safe center}
+@media(max-height:640px){body[data-acte3] #end .tally{font-size:16px;padding-block:8px}body[data-acte3] #end .endbtns{gap:8px}}

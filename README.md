@@ -194,3 +194,11 @@ Aux étapes 3 et 6 de ces routes, le boss est la version géante du monstre de l
 ### Sans fin
 
 Quand une route est terminée, sa sixième étape devient « sans fin » (`S.endless`) : plus d'arche, la difficulté continue de monter et un boss revient à chaque tour, jusqu'à la perte de la troupe. Le record de distance par route est gardé dans `SAVE.far`.
+
+## Troisième acte (essai)
+
+`aventure.html?acte3` ouvre directement le premier tronçon du monde écroulé, avec un joueur déjà équipé. Sans ce paramètre, le jeu ne change pas, et l'essai n'écrit jamais dans la sauvegarde. `&h=zombies` pour l'autre habillage.
+
+- `acte3.js` : réglages (`A3`), textes, vide (`a3Vide`), verglas (`a3Glace`), leçon et cognée (`a3Lecon`, `a3Cognee`), décor provisoire. `acte3.css` : panneau de départ et bulles.
+- Le vide : alerte de 2 s, montée, tenue, retrait. La ligne rouge se place toujours devant la troupe, pour que rester loin devant ne mette pas à l'abri. L'écu, le bouclier et l'endurance ne protègent pas du vide.
+- `aventure.html` ne contient que des points d'accroche (`S.a3`, `A3.on`).
