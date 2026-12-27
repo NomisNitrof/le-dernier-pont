@@ -1,15 +1,15 @@
 /* Troisième acte : les alliés, leurs leçons et leurs cinq armes. Elles partent seules ; le maniement consiste à se placer.
-   n : niveau (1 à 3). Force de référence : a3F(), la troupe entière avant l'usure des anciennes armes. */
-const A3W = {
-  cognee: {portee: 62, aller: 90, retour: 52, r: .15, coup: n => 3 + 1.2 * n, delai: n => Math.max(.5, 3.4 - .4 * n - 1.8)},   // 1,8 s : durée moyenne d'un aller-retour
-  pigne: {delai: n => 11 - n, tient: n => 4 + n, loin: 44, attire: 34, vite: .85, rx: .34, rd: 9, eclat: n => 8 + 4 * n, large: .75},
-  guirlande: {delai: n => 10 - n, annonce: 1, tient: n => 3 + .7 * n, devant: 22, demi: .52, brule: n => .8 + .3 * n},
-  vapeur: {delai: n => 8 - .8 * n, porte: 17, demi: .5, seuil: 3, patience: 3.5, pousse: n => 20 + 6 * n, coup: n => 5 + 2 * n, revele: 4},
-  rallumage: {delai: 3, cible: 5, portee: 62, max: n => n, vie: n => 5 + n, feu: .6},
+   Une seule arme par tronçon : celle de l'allié choisi. Force de référence : a3F(), la troupe entière avant l'usure des anciennes armes. */
+const A3W = {   // n : niveau de l'allié, de 1 à 5
+  cognee: {portee: 80, aller: 105, retour: 66, r: n => .13 + .02 * n, coup: n => 4.5 + 1.8 * n, delai: n => 3.4 - .4 * n, max: 2},   // aux hauts niveaux, deux cognées en l'air
+  pigne: {delai: n => 11 - n, tient: n => 4 + n, loin: 44, attire: 34, vite: .85, rx: n => .31 + .03 * n, rd: 9, eclat: n => 12 + 6 * n, large: .75},
+  guirlande: {delai: n => 10 - n, annonce: 1, tient: n => 3 + .7 * n, devant: 16, demi: n => .49 + .03 * n, brule: n => 1.2 + .45 * n},
+  vapeur: {delai: n => 8 - .8 * n, porte: n => 22 + 4 * n, demi: .5, seuil: 3, patience: 3.5, pousse: n => 20 + 6 * n, coup: n => 7.5 + 3 * n, revele: 4},
+  rallumage: {delai: n => (8 - n) / n, cible: 5, portee: 62, max: n => n, vie: n => 5 + n, feu: .9},
 };
 const a3F = () => S.n * S.dmg * S.a3.force;
 const a3Vivants = f => S.z.filter(z => !z.dead && z.mode !== 'hidden' && f(z));
-const a3Hud = () => A3_ARMES.map((k, i) => S.a3.arm[k] ? '   ' + a3Nom(i) + ' ' + '\u25cf'.repeat(S.a3.arm[k]) + '\u25cb'.repeat(3 - S.a3.arm[k]) : '').join('');
+const a3Hud = () => A3_ARMES.map((k, i) => S.a3.arm[k] ? '   ' + a3Nom(i) + ' ' + '\u25cf'.repeat(S.a3.arm[k]) + '\u25cb'.repeat(5 - S.a3.arm[k]) : '').join('');
 
 /* ---------- leçon : l'allié rencontré au feu précédent, le terrain qui se vide, trois réussites ---------- */
 // ce qui arrive pendant la leçon : [écart à la troupe ou côté opposé, distance], et la vie en part de force
@@ -26,12 +26,12 @@ function a3Reussite() {
   if (le.ok === 1) { a.q.length = 0; a.say = Math.min(a.say, .01); a3Say(T.allie, T.reussite, 4); }
 }
 function a3Lecon(dt) {
-  const a = S.a3, le = a.le, arme = a.u.arme; if (!arme || le.ph === 'finie') return;
+  const a = S.a3, le = a.le, arme = a.arme; if (!arme || le.ph === 'finie') return;
   const T = a3L(); le.t += dt;
   if (le.ph === 'avant') { if (le.t > 5) { le.ph = 'approche'; le.t = 0; } return; }
   if (le.ph === 'approche') {   // plus rien n'arrive ; dès que la piste s'éclaircit, la leçon commence
     if (le.t > 7 || (le.t > 1.5 && !S.z.some(z => !z.dead))) {
-      le.ph = 'lecon'; le.t = 0; le.next = 0; a.arm[arme] = a3Niv(a.tr - 1); a.at[arme] = 1.6;
+      le.ph = 'lecon'; le.t = 0; le.next = 0; a.arm[arme] = a.nv; a.at[arme] = 1.6;
       a3Say(T.allie, T.lecon, 5.5); S.banner = {text: T.arme, sub: T.geste, t: 2.8}; S.up = .9;
     }
     return;
@@ -56,30 +56,31 @@ function a3Armes(dt) {
 }
 const A3_TIR = {
   cognee(dt, n, a) {
-    const C = A3W.cognee, c = a.cog, F = a3F() * C.coup(n);
-    if (!c) {
-      if ((a.at.cognee -= dt) <= 0 && S.z.some(z => !z.dead && z.d > S.y + 3 && z.d < S.y + C.portee)) a.cog = {x: S.x, d: S.y + 2, back: false, seen: new Set(), rot: 0, n: 0};
-      return;
-    }
+    const C = A3W.cognee, F = a3F() * C.coup(n);
+    if ((a.at.cognee -= dt) <= 0 && a.cogs.length < (a.le.ph === 'lecon' ? 1 : C.max) && S.z.some(z => !z.dead && z.d > S.y + 3 && z.d < S.y + C.portee)) { a.cogs.push({x: S.x, d: S.y + 2, back: false, seen: new Set(), rot: 0, n: 0}); a.at.cognee = C.delai(n); }
+    for (const c of a.cogs) A3_TIR.vol(dt, n, a, c, C, F);
+    if (a.cogs.length) a.cogs = a.cogs.filter(c => !c.fini);
+  },
+  vol(dt, n, a, c, C, F) {   // une cognée en l'air
     const d0 = c.d; c.rot += dt * 16;
     if (!c.back) { c.d += C.aller * dt; if (c.d >= S.y + C.portee) { c.back = true; c.seen.clear(); } }
     else {   // elle vise l'endroit où se trouve la troupe maintenant
       const T = Math.max(.02, (c.d - S.y) / C.retour); c.x += (S.x - c.x) * Math.min(1, dt / T); c.d -= C.retour * dt;
     }
     const lo = Math.min(d0, c.d) - 1.5, hi = Math.max(d0, c.d) + 1.5;
-    for (const z of S.z) if (!z.dead && !c.seen.has(z) && z.mode !== 'hidden' && z.d > lo && z.d < hi && Math.abs(z.x - c.x) < C.r + z.r) {
+    for (const z of S.z) if (!z.dead && !c.seen.has(z) && z.mode !== 'hidden' && z.d > lo && z.d < hi && Math.abs(z.x - c.x) < C.r(n) + z.r) {
       c.seen.add(z); hurt(z, F, 'cognee'); splat(z.x, z.d, '#ffc24d', 3); if (c.back) c.n++;
     }
     if (c.back && c.d <= S.y + 1.5) {
-      if (c.n) { if (a.le.ph === 'lecon' && a.u.arme === 'cognee') a3Reussite(); else if (c.n > 2) floater('Retour ×' + c.n, S.x, S.y + 5, '#ffc24d'); }
-      a.cog = null; a.at.cognee = C.delai(n); sfx('pick');
+      if (c.n) { if (a.le.ph === 'lecon' && a.arme === 'cognee') a3Reussite(); else if (c.n > 2) floater('Retour ×' + c.n, S.x, S.y + 5, '#ffc24d'); }
+      c.fini = true; sfx('pick');
     }
   },
   // la pigne reste où on l'a posée, attire tout ce qui passe, puis éclate
   pigne(dt, n, a) {
     const P = A3W.pigne;
     if ((a.at.pigne -= dt) <= 0 && a3Vivants(z => z.type !== 'boss' && z.d > S.y + 20 && z.d < S.y + P.loin + P.attire).length > 2) {
-      a.at.pigne = a.le.ph === 'lecon' && a.u.arme === 'pigne' ? 4.4 : P.delai(n); a.plants.push({x: clamp(S.x, -.8, .8), d: S.y + P.loin, t: P.tient(n), x0: S.x, d0: S.y}); sfx('jump');
+      a.at.pigne = a.le.ph === 'lecon' && a.arme === 'pigne' ? 4.4 : P.delai(n); a.plants.push({x: clamp(S.x, -.8, .8), d: S.y + P.loin, t: P.tient(n), x0: S.x, d0: S.y}); sfx('jump');
     }
     for (const p of a.plants) {
       p.d -= ADV * dt; p.t -= dt;
@@ -88,9 +89,9 @@ const A3_TIR = {
         if (z.d < p.d + 3) z.d = Math.min(p.d + 3, z.d + (z.spd + ADV) * dt);   // il ne dépasse pas la lumière
       }
       if (p.t <= 0 || p.d < S.y + 5) {
-        p.dead = true; let k = 0; S.ex.push({x: p.x, d: p.d, t: 0, rx: P.rx}); S.shake = Math.max(S.shake, .2); sfx('boom');
-        for (const z of S.z) if (!z.dead && Math.abs(z.x - p.x) < P.rx + z.r && Math.abs(z.d - p.d) < P.rd) { hurt(z, a3F() * P.eclat(n), 'pigne'); k++; }
-        if (k > 2) { if (a.le.ph === 'lecon' && a.u.arme === 'pigne') { if (Math.abs(p.x - S.x) > .3) a3Reussite(); else floater('Écarte-toi d’elle', S.x, S.y + 5, '#ffe2a3'); } else floater('Attirés ×' + k, p.x, p.d + 3, '#ffc24d'); }
+        p.dead = true; let k = 0; S.ex.push({x: p.x, d: p.d, t: 0, rx: P.rx(n)}); S.shake = Math.max(S.shake, .2); sfx('boom');
+        for (const z of S.z) if (!z.dead && Math.abs(z.x - p.x) < P.rx(n) + z.r && Math.abs(z.d - p.d) < P.rd) { hurt(z, a3F() * P.eclat(n), 'pigne'); k++; }
+        if (k > 2) { if (a.le.ph === 'lecon' && a.arme === 'pigne') { if (Math.abs(p.x - S.x) > .3) a3Reussite(); else floater('Écarte-toi d’elle', S.x, S.y + 5, '#ffe2a3'); } else floater('Attirés ×' + k, p.x, p.d + 3, '#ffc24d'); }
       }
     }
     if (a.plants.length) a.plants = a.plants.filter(p => !p.dead);
@@ -99,32 +100,33 @@ const A3_TIR = {
   guirlande(dt, n, a) {
     const G = A3W.guirlande, g = a.guir;
     if (!g) {
-      if ((a.at.guirlande -= dt) <= 0 && a3Vivants(z => z.d > S.y + 14 && z.d < S.y + 60).length > 2) a.guir = {t: -G.annonce, x: S.x, d: S.y + G.devant, vus: new Set()};
+      if ((a.at.guirlande -= dt) <= 0 && a3Vivants(z => z.d > S.y + 14 && z.d < S.y + 40).length > 2) a.guir = {t: -G.annonce, x: S.x, d: S.y + G.devant, vus: new Set()};
       return;
     }
     g.t += dt;
     if (g.t < 0) { g.x = S.x; g.d = S.y + G.devant; return; }
     if (!g.tendue) { g.tendue = 1; sfx('laser'); }
     const dps = a3F() * S.rate * G.brule(n);
-    for (const z of S.z) if (!z.dead && z.mode !== 'hidden' && Math.abs(z.x - g.x) < G.demi + z.r && z.d < g.d + 2.5 && z.d > g.d - 3) {
+    for (const z of S.z) if (z.fant && z.d > g.d - 3 && z.d < g.d + 24) z.vu = .3;   // ses ampoules montrent les fantômes qui approchent
+    for (const z of S.z) if (!z.dead && z.mode !== 'hidden' && Math.abs(z.x - g.x) < G.demi(n) + z.r && z.d < g.d + 2.5 && z.d > g.d - 3) {
       if (z.type !== 'boss') z.d = Math.max(z.d, g.d + .3) + (z.spd + ADV) * dt * .98;
       hurt(z, dps * dt, 'guirlande'); g.vus.add(z); if (S.p.length < 200 && Math.random() < .12) splat(z.x, z.d, '#ffc24d', 1);
     }
     if (g.t > G.tient(n)) {
-      if (g.vus.size > 3) { if (a.le.ph === 'lecon' && a.u.arme === 'guirlande') a3Reussite(); else floater('Retenus ×' + g.vus.size, g.x, g.d, '#ffc24d'); }
-      a.guir = null; a.at.guirlande = a.le.ph === 'lecon' && a.u.arme === 'guirlande' ? .4 : G.delai(n) - 2;
+      if (g.vus.size > 2) { if (a.le.ph === 'lecon' && a.arme === 'guirlande') a3Reussite(); else floater('Retenus ×' + g.vus.size, g.x, g.d, '#ffc24d'); }
+      a.guir = null; a.at.guirlande = a.le.ph === 'lecon' && a.arme === 'guirlande' ? .4 : G.delai(n) - 2;
     }
   },
   // la vapeur attend qu'ils soient tout près : plus la troupe s'avance, plus elle en prend
   vapeur(dt, n, a) {
     const V = A3W.vapeur; if (a.jet > 0) a.jet -= dt;
     if ((a.at.vapeur -= dt) > 0) return;
-    const pres = a3Vivants(z => z.d > S.y - 1 && z.d < S.y + V.porte && Math.abs(z.x - S.x) < V.demi + z.r);
+    const pres = a3Vivants(z => z.d > S.y - 1 && z.d < S.y + V.porte(n) && Math.abs(z.x - S.x) < V.demi + z.r);
     if (pres.length < V.seuil && !(pres.length && a.at.vapeur < -V.patience)) return;
-    a.jet = .7; a.at.vapeur = a.le.ph === 'lecon' && a.u.arme === 'vapeur' ? 2.2 : V.delai(n); a.v.recul = 2; S.shake = Math.max(S.shake, .2); sfx('laser'); sfx('boom');
+    a.jet = .7; a.at.vapeur = a.le.ph === 'lecon' && a.arme === 'vapeur' ? 2.2 : V.delai(n); a.v.recul = 2; S.shake = Math.max(S.shake, .2); sfx('laser'); sfx('boom');
     for (const z of S.z) if (z.fant) z.vu = z.d < S.y + 70 ? V.revele : z.vu;
     for (const z of pres) { if (z.type !== 'boss') z.d += V.pousse(n); hurt(z, a3F() * V.coup(n), 'vapeur'); }
-    if (a.le.ph === 'lecon' && a.u.arme === 'vapeur') { if (pres.length > 2) a3Reussite(); } else if (pres.length > 2) floater('Repoussés ×' + pres.length, S.x, S.y + 6, '#ffc24d');
+    if (a.le.ph === 'lecon' && a.arme === 'vapeur') { if (pres.length > 2) a3Reussite(); } else if (pres.length > 2) floater('Repoussés ×' + pres.length, S.x, S.y + 6, '#ffc24d');
   },
   // le rallumage cercle d'or un ennemi : vaincu à temps, il se retourne et combat pour la troupe
   rallumage(dt, n, a) {
@@ -146,7 +148,7 @@ const A3_TIR = {
 };
 function a3Mort(z) {   // appelé à la mort d'un ennemi
   const a = S.a3; if (z !== a.mark) return;
-  a.mark = null; a.at.rallumage = A3W.rallumage.delai;
+  a.mark = null; a.at.rallumage = A3W.rallumage.delai(a.nv);
   a.amis.push({x: z.x, d: z.d, t: A3W.rallumage.vie(a.arm.rallumage), wob: 0, z, gros: HEAVY[z.type] ? 1.7 : 1}); floater('Rallumé', z.x, z.d + 3, '#ffc24d'); sfx('up');
   if (a.le.ph === 'lecon') a3Reussite();
 }
@@ -169,22 +171,19 @@ function a3Allie(i, x, d, nom) {
   else { const k = u / 100, y = Y - hop * u; ctx.drawImage(SPR.walker[0][f].lit, X - 60 * k, y - 142 * k, 120 * k, 150 * k); }   // Pivoine : un petit sapin allumé
   if (nom) { ctx.textAlign = 'center'; ctx.font = `17px ${FD}`; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = OUT; const nx = clamp(X, 50, W - 50); ctx.strokeText(nom, nx, Y - u * 1.55); ctx.fillStyle = '#ffc24d'; ctx.fillText(nom, nx, Y - u * 1.55); }
 }
-function a3Allies() {
-  const a = S.a3, R = squadR(), sep = a.bas ? a.bas.sep : 0;
-  for (let i = a.tr - 1; i >= 0; i--) {
-    const e = i % 2 ? -1 : 1, rang = i >> 1, bord = R + .15 + rang * .04;
-    let x = S.x + e * bord, d = S.y + .5 - rang * 3.2;
-    if (Math.abs(x) > 1.12) { x = S.x - e * bord * .5; d = S.y - 3.4 - rang * 2; }   // au bord de la piste, il passe derrière
-    if (sep) { x += (-1.55 + i * .12 - x) * sep; d += (5 + i * 5 - d) * sep; }                       // la bascule : le sol les sépare de la troupe
-    a3Allie(i, clamp(x, -1.6, 1.4), d, a.le.ph === 'lecon' && i === a.tr - 1 && a.le.t < 5 ? a3L().allie : '');
-  }
+function a3Allies() {   // l'allié choisi marche au flanc de la troupe ; les autres mènent le traîneau et attendent au feu
+  const a = S.a3, i = a.al, sep = a.bas ? a.bas.sep : 0; if (i < 0) return;
+  let x = S.x + squadR() + .17, d = S.y + .5; if (x > 1.12) x = S.x - squadR() - .17;
+  if (a.flanc == null) a.flanc = x - S.x; a.flanc += (x - S.x - a.flanc) * .12; x = S.x + a.flanc;   // il change de côté en marchant
+  if (sep) { x += (-1.5 - x) * sep; d += (9 - d) * sep; }                       // la bascule : le premier souffle l'emporte du côté du train
+  a3Allie(i, clamp(x, -1.6, 1.4), d, a.le.ph === 'lecon' && a.le.t < 5 || S.t < 3.5 ? a3L().allie : '');
 }
-function a3DrawCognee(c) {
+function a3DrawCognee(c, n = 1) {
   const lift = half * CH * .6;
   ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = '#ffc24d';
   for (let i = 1; i <= 5; i++) { const e = c.back ? 1 : -1, a = sc(Math.max(S.y, c.d + e * i * 2.4)), b = sc(Math.max(S.y, c.d + e * (i - 1) * 2.4)), X = px(c.x, a), X2 = px(c.x, b); ctx.globalAlpha = (6 - i) * .12; ctx.lineWidth = Math.max(2, 16 * a); ctx.beginPath(); ctx.moveTo(X, py(a) - lift * a); ctx.lineTo(X2, py(b) - lift * b); ctx.stroke(); }
   ctx.globalAlpha = 1;
-  const s = sc(c.d), X = px(c.x, s), Y = py(s) - lift * s, u = Math.max(17, half * .24 * s);
+  const s = sc(c.d), X = px(c.x, s), Y = py(s) - lift * s, u = Math.max(17, half * .24 * s) * (.92 + .09 * n);
   ctx.fillStyle = 'rgba(10,14,22,.35)'; ctx.beginPath(); ctx.ellipse(X, py(s), u * .6, u * .16, 0, 0, 7); ctx.fill();
   ctx.drawImage(GLOW_WARM, X - u * 1.3, Y - u * 1.3, u * 2.6, u * 2.6);
   ctx.translate(X, Y); ctx.rotate(c.rot); ctx.strokeStyle = OUT; ctx.lineJoin = 'round';
@@ -197,18 +196,18 @@ function a3DrawCognee(c) {
 }
 function a3DessinArmes() {
   const a = S.a3, t = MotionFX.time;
-  if (a.le.ph === 'lecon' && a.u.arme === 'cognee' && a.cog && Math.abs(S.x - a.le.x) > .2) {   // où se placer pour le retour
+  if (a.le.ph === 'lecon' && a.arme === 'cognee' && a.cogs.length && Math.abs(S.x - a.le.x) > .2) {   // où se placer pour le retour
     const s = sc(S.y), r = half * .2 * s; ctx.save(); ctx.globalAlpha = .6 + .3 * Math.sin(S.t * 10); ctx.strokeStyle = '#ffc24d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(px(a.le.x, s), py(s), r, r * .32, 0, 0, 7); ctx.stroke(); ctx.restore();
   }
   for (const p of a.plants) {   // la pigne : une petite lumière et le cercle où elle éclatera
-    const s = sc(p.d), X = px(p.x, s), Y = py(s), u = half * .2 * s, k = .5 + .5 * Math.sin(t * (p.t < 1.2 ? 26 : 8)), r = A3W.pigne.rx * half * s;
+    const s = sc(p.d), X = px(p.x, s), Y = py(s), u = half * .2 * s, k = .5 + .5 * Math.sin(t * (p.t < 1.2 ? 26 : 8)), r = A3W.pigne.rx(a.nv) * half * s;
     ctx.save(); ctx.globalAlpha = .5 + .4 * k; ctx.strokeStyle = '#ffc24d'; ctx.lineWidth = Math.max(1.5, 3 * s); ctx.beginPath(); ctx.ellipse(X, Y, r, r * .3, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
     ctx.drawImage(GLOW_WARM, X - u * 2.4, Y - u * 2.6, u * 4.8, u * 4.8);
     ctx.fillStyle = '#8a5a2c'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, 2 * s); ctx.beginPath(); ctx.ellipse(X, Y - u * .5, u * .34, u * .5, 0, 0, 7); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = '#ffd98a'; ctx.beginPath(); for (let i = -1; i < 2; i++) { ctx.moveTo(X - u * .3, Y - u * (.5 + i * .26)); ctx.quadraticCurveTo(X, Y - u * (.34 + i * .26), X + u * .3, Y - u * (.5 + i * .26)); } ctx.stroke(); ctx.restore();
   }
   const g = a.guir; if (g) {
-    const G = A3W.guirlande, s = sc(g.d), Y = py(s) - half * .1 * s, xa = px(clamp(g.x - G.demi, -1.1, 1.1), s), xb = px(clamp(g.x + G.demi, -1.1, 1.1), s), on = g.t >= 0;
+    const G = A3W.guirlande, s = sc(g.d), Y = py(s) - half * .1 * s, xa = px(clamp(g.x - G.demi(a.nv), -1.1, 1.1), s), xb = px(clamp(g.x + G.demi(a.nv), -1.1, 1.1), s), on = g.t >= 0;
     ctx.save(); ctx.globalAlpha = on ? 1 : .5 + .4 * Math.sin(S.t * 18); ctx.strokeStyle = on ? '#22303a' : '#ffc24d'; ctx.lineWidth = Math.max(1.5, 3.5 * s); if (!on) ctx.setLineDash([8, 6]);
     const dip = half * .07 * s, at = k => Y + Math.sin(Math.PI * k) * dip; ctx.beginPath(); for (let i = 0; i <= 12; i++) { const k = i / 12, X = xa + (xb - xa) * k; i ? ctx.lineTo(X, at(k)) : ctx.moveTo(X, at(k)); } ctx.stroke(); ctx.setLineDash([]);
     if (on) for (let i = 0; i < 9; i++) { const k = (i + .5) / 9, X = xa + (xb - xa) * k, r = half * .05 * s; ctx.drawImage(GLOW_WARM, X - r * 2.4, at(k) - r * 2.4, r * 4.8, r * 4.8); ctx.fillStyle = '#ffc24d'; ctx.beginPath(); ctx.arc(X, at(k) + r * .4, r * .5, 0, 7); ctx.fill(); }
@@ -216,9 +215,9 @@ function a3DessinArmes() {
   }
   if (a.jet > 0) {   // la vapeur
     const k = 1 - a.jet / .7; ctx.save(); ctx.globalAlpha = .75 * (1 - k); ctx.fillStyle = '#eef3ea';
-    for (let i = 0; i < 16; i++) { const d = S.y + (1 + winterNoise(i) * A3W.vapeur.porte) * (.3 + .9 * k), s = sc(d), r = half * (.09 + .13 * k) * s; ctx.beginPath(); ctx.arc(px(S.x + (winterNoise(i + 30) - .5) * 2 * A3W.vapeur.demi, s), py(s) - r * (.6 + k), r, 0, 7); ctx.fill(); } ctx.restore();
+    for (let i = 0; i < 16; i++) { const d = S.y + (1 + winterNoise(i) * A3W.vapeur.porte(a.nv)) * (.3 + .9 * k), s = sc(d), r = half * (.09 + .13 * k) * s; ctx.beginPath(); ctx.arc(px(S.x + (winterNoise(i + 30) - .5) * 2 * A3W.vapeur.demi, s), py(s) - r * (.6 + k), r, 0, 7); ctx.fill(); } ctx.restore();
   } else if (a.arm.vapeur && a.at.vapeur <= 0 && !a.bas) {   // prête : la zone où ils doivent entrer
-    ctx.save(); ctx.globalAlpha = .16 + .08 * Math.sin(S.t * 7); ctx.fillStyle = '#ffc24d'; quad(clamp(S.x - A3W.vapeur.demi, -1.1, 1.1), clamp(S.x + A3W.vapeur.demi, -1.1, 1.1), S.y + A3W.vapeur.porte, S.y + 1); ctx.restore();
+    ctx.save(); ctx.globalAlpha = .16 + .08 * Math.sin(S.t * 7); ctx.fillStyle = '#ffc24d'; quad(clamp(S.x - A3W.vapeur.demi, -1.1, 1.1), clamp(S.x + A3W.vapeur.demi, -1.1, 1.1), S.y + A3W.vapeur.porte(a.nv), S.y + 1); ctx.restore();
   }
   if (a.mark) {
     const z = a.mark, s = sc(z.d), X = px(z.x, s), Y = py(s), r = half * (.13 + z.r) * s; ctx.save(); ctx.strokeStyle = '#ffc24d'; ctx.lineWidth = Math.max(2, 4 * s); ctx.beginPath(); ctx.ellipse(X, Y, r, r * .36, 0, 0, 7); ctx.stroke();
@@ -231,5 +230,5 @@ function a3DessinArmes() {
     if (m.cible && !m.cible.dead && Math.abs(m.cible.x - m.x) < .3) { const c = sc(m.cible.d); ctx.globalAlpha = .5 + .3 * Math.sin(S.t * 30); ctx.strokeStyle = '#ffd98a'; ctx.beginPath(); ctx.moveTo(X, Y - u * .7); ctx.lineTo(px(m.cible.x, c), py(c) - half * .12 * c); ctx.stroke(); }
     ctx.restore();
   }
-  if (a.cog) a3DrawCognee(a.cog);
+  for (const c of a.cogs) a3DrawCognee(c, a.nv);
 }

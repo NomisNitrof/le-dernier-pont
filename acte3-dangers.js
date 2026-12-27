@@ -14,7 +14,7 @@ function a3Neuve(z) {   // chaque ennemi qui apparaît
 }
 function a3Hurt(z, dmg, src) {
   const a = S.a3;
-  if (z.lecon && src !== z.lecon) dmg *= .06;   // leçon de l'allié : seule la nouvelle arme compte
+  if (z.lecon && src !== z.lecon) dmg *= .008;   // leçon de l'allié : seule la nouvelle arme compte
   if (z.fant && z.mode === 'hidden') return 0;
   return z.type === 'boss' ? a3BossHurt(z, dmg) : dmg;
 }
@@ -31,7 +31,7 @@ function a3Dangers(dt) {
     if (sur && !S.seen.mince) { S.seen.mince = 1; S.banner = {text: 'Glace mince', sub: 'Ne reste pas en place', t: 2.4}; }
     if (!sur || Math.abs(S.x - f.x) > D.mince.zx || Math.abs(S.y - f.y) > D.mince.zy) { f.x = S.x; f.y = S.y; f.still = 0; }
     else if ((f.still += dt) > D.mince.tient + D.mince.alerte) {
-      f.still = 0; S.shake = .4; splat(S.x, S.y, '#d8e4e6', 10); sfx('boom'); floater('Crac !', S.x, S.y + 3, '#f0e6b8'); loseSoldiers(D.mince.cout);
+      f.still = 0; S.shake = .4; splat(S.x, S.y, '#d8e4e6', 10); sfx('boom'); floater('Crac !', S.x, S.y + 3, '#f0e6b8'); a3Tombe(a3Cout(D.mince.cout), S.y);
       S.o.push({k: 'trou', d: S.y, d0: S.y, x: S.x, w: .24, seed: 7, hit: true}); a.casse = (a.casse || 0) + 1;
     }
     a.crac = clamp((f.still - D.mince.tient) / D.mince.alerte, 0, 1);
@@ -41,7 +41,7 @@ function a3Dangers(dt) {
   const devant = d => S.o.some(o => o.k !== 'train' && o.d > FAR - d) || S.g.some(g => g.d > FAR - 14);
   if (devant(20)) { a.nextHaz = .6; return; }
   let r = Math.random() * Object.values(u.haz).reduce((x, y) => x + y, 0), g; for (const k in u.haz) { g = k; if ((r -= u.haz[k]) <= 0) break; }
-  if (g === 'large' && (S.boss || S.nextGate - S.t < 3)) g = 'etroit';
+  if (g === 'large' && S.boss) g = 'etroit'; else if (g === 'large' && S.nextGate - S.t < 3) { a.nextHaz = .8; return; }
   a.nextHaz = rnd(u.hazT[0], u.hazT[1]) * (S.boss ? 1.6 : 1); S.nextObs = Math.max(S.nextObs, S.t + 2.6);
   if (g === 'trou') { spawnTrou(); return; }
   const o = {k: 'a3', g, d: FAR, d0: FAR, len: D[g].len, seed: Math.floor(rnd(0, 90))};
@@ -50,10 +50,10 @@ function a3Dangers(dt) {
 }
 function a3ObsStep(o, dt, R) {
   o.d -= ADV * dt; o.d0 = o.d; const D = A3D[o.g], dans = S.y > o.d + .4 && S.y < o.d + o.len - .5;
-  if (dans && o.g !== 'large' && !o.hit && !airborne()) { o.hit = true; if (o.g === 'wagon') { a3Tombe(D.cout, S.y); } else { splat(S.x, S.y, '#b9c3b4', 12); obstacleHit(D.cout); } }
+  if (dans && o.g !== 'large' && !o.hit && !airborne()) { o.hit = true; if (o.g !== 'wagon') splat(S.x, S.y, '#b9c3b4', 12); a3Tombe(a3Cout(D.cout), S.y); }
   if (o.g === 'large' && dans) {
     const dv = o.dir * D.pousse * dt; S.tx = clamp(S.tx + dv, -.88, .88); if (drag) drag.tx = clamp(drag.tx + dv, -.88, .88);   // le courant pousse aussi le point d'appui du doigt
-    if (!airborne() && Math.abs(S.x - o.gue) > D.gue && (o.tick -= dt) <= 0) { o.tick = D.rythme; splat(S.x, S.y, '#b9c3b4', 12); loseSoldiers(o.hit ? 1 : D.cout); o.hit = true; }
+    if (!airborne() && Math.abs(S.x - o.gue) > D.gue && (o.tick -= dt) <= 0) { o.tick = D.rythme; splat(S.x, S.y, '#b9c3b4', 12); a3Tombe(o.hit ? 2 : a3Cout(D.cout), S.y); o.hit = true; }
   }
   if (!S.seen[o.g] && o.d < S.y + 55) { S.seen[o.g] = 1; S.banner = {etroit: {text: 'Torrent', sub: 'Saute-le', t: 2.4}, large: {text: 'Torrent large', sub: 'Passe par le gué de planches', t: 2.8}, wagon: {text: 'Plus de toit !', sub: 'Saute d’un wagon à l’autre', t: 2.4}}[o.g]; }
   if (o.d + o.len < -14) { o.dead = true; if (!o.hit) S.use.esquive++; }

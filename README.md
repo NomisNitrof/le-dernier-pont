@@ -80,6 +80,8 @@ d'éléments de décor distincts. Le menu s'adapte à l'ordinateur et au mobile.
 - `winter.js`, `winter.css`, `animations.js`, `animations.css`, `visual.css` : rendu
   de Noël et styles communs aux éditions. Conserver ces fichiers et `assets/`
   à côté d'`aventure.html` pour jouer.
+- `heros.js`, `assets/heros/` : le héros de la troupe (Noël). Il avance au centre, entouré par les lutins, pompon allumé,
+  et gagne une cape puis un outil par nouveau monde ouvert. Dessin seulement, aucune règle.
 - `assets/adventure-map.png` : illustration originale ; prompt dans
   [ADVENTURE-ART.md](assets/ADVENTURE-ART.md).
 
@@ -201,8 +203,11 @@ Quand une route est terminée, sa sixième étape devient « sans fin » (`S.end
 
 ## Troisième acte (essai)
 
-`aventure.html?acte3` ouvre directement le premier tronçon du monde écroulé, avec un joueur déjà équipé. Sans ce paramètre, le jeu ne change pas, et l'essai n'écrit jamais dans la sauvegarde. `&h=zombies` pour l'autre habillage.
+`aventure.html?acte3` ouvre le monde écroulé, six tronçons, avec un joueur aux statistiques maximales (`&moyen` : joueur moyen ; `&h=zombies` : autre habillage). Sans ce paramètre, le jeu ne change pas. L'essai n'écrit jamais dans la sauvegarde : sa progression a sa propre clé (`A3.cle`).
 
-- `acte3.js` : réglages (`A3`), textes, vide (`a3Vide`), verglas (`a3Glace`), leçon et cognée (`a3Lecon`, `a3Cognee`), décor provisoire. `acte3.css` : panneau de départ et bulles.
-- Le vide : alerte de 2 s, montée, tenue, retrait. La ligne rouge se place toujours devant la troupe, pour que rester loin devant ne mette pas à l'abri. L'écu, le bouclier et l'endurance ne protègent pas du vide.
-- `aventure.html` ne contient que des points d'accroche (`S.a3`, `A3.on`).
+- `acte3.js` : réglages (`A3`), fiche de départ et choix de l'allié, progression, vide, verglas, décor. `acte3.css` : fiche, bulles, scènes.
+- `acte3-recit.js`, `acte3-scenes.js` : textes, portraits, arrivée de chaque allié au feu.
+- `acte3-armes.js` : l'allié choisi, sa leçon et son arme (niveaux 1 à 5, `A3W`).
+- `acte3-dangers.js` : glace mince, torrents, wagons, train muet, fantômes (`A3D`).
+- `acte3-boss.js` : le Guetteur, le Dormeur et la bascule vers le quatrième acte (`A3BOSS`).
+- `python scripts/essai-acte3.py <dossier>` : page autonome pour l'essai.
