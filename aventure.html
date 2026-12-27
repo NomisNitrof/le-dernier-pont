@@ -1248,8 +1248,7 @@ function drawSquad() {
     ctx.save(); ctx.strokeStyle = '#bff4ff'; ctx.fillStyle = 'rgba(160,235,255,.10)'; ctx.lineWidth = 1.5 + S.egide;
     ctx.beginPath(); ctx.ellipse(X0, Y0 - u * s0 * .45, rw * 1.05, u * s0 * .95, 0, Math.PI, 0); ctx.lineTo(X0 + rw * 1.05, Y0); ctx.lineTo(X0 - rw * 1.05, Y0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
   }
-  const hero = heroImage();   // le héros prend la place d'un lutin et marche devant, sinon la troupe le cache
-  if (hero && pts.length) { pts[0].hero = true; pts[0].x = S.x; if (shown > 1) pts[0].d = S.y + R * 9 + HERO_LEAD; }
+  const hero = heroImage(), foot = hero ? heroFormation(pts, R) : S.y - R * 9;   // foot : profondeur du dernier rang, au-dessus du compteur
   pts.sort((a, b) => b.d - a.d);
   const hop = S.jump > 0 ? Math.sin(Math.PI * (1 - S.jump / S.jumpT)) : 0;
   for (const q of pts) {
@@ -1260,7 +1259,7 @@ function drawSquad() {
     else MotionFX.pose(SPR.soldier[hop ? 0 : Math.floor(S.t * 9 + q.i * 1.7) & 3], X, Y, uu, S.t * 11 + q.i * 1.7, recoil, lift);
     if (hop > 0 && !reduced) { ctx.strokeStyle = `rgba(245,255,255,${(1-hop)*.6})`;ctx.lineWidth=1.3;ctx.beginPath();ctx.ellipse(X,Y,uu*(.25+hop*.3),uu*(.06+hop*.07),0,0,7);ctx.stroke(); }
   }
-  const sB = sc(S.y - R * 9), X = px(S.x, sc(S.y)), Y = py(sB) + 30 * sB, t = String(S.n);
+  const sB = sc(foot), X = px(S.x, sc(S.y)), Y = py(sB) + 30 * sB, t = String(S.n);
   ctx.font = `21px ${FD}`; ctx.textAlign = 'center';
   const tw = ctx.measureText(t).width + 22;
   rr(ctx, X - tw / 2, Y - 20, tw, 28, 14); ctx.fillStyle = COL.slicker; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
