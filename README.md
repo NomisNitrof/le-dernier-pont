@@ -189,7 +189,9 @@ Ouverts ensemble quand les quatre premières routes sont terminées (`w2Open`). 
 
 ### Pression : la difficulté qui suit le joueur
 
-`PRESS`, `pressInit`, `pressTick` dans `aventure.html`, nouveaux mondes seulement. Si la troupe est bien plus forte que l'étape (`PRESS.fort`), la pression va de 1 à 3 : elle monte tant que personne ne tombe, redescend à chaque perte. Elle ne change pas les points de vie : rochers en salve dont l'ombre suit la troupe avant de se figer, obstacles plus serrés ou doublés, ennemis plus vifs, coups plus lourds. Une charge de cloche n'arrête que `PRESS.bell` lutins sur un rocher ou un obstacle, et la maîtrise Esquive plafonne à 60 % (`dodgeChance`). Avec une troupe de force ordinaire, la pression reste à 0.
+`PRESS`, `pressInit`, `pressTick` dans `aventure.html`, nouveaux mondes seulement. Si la troupe est bien plus forte que l'étape (`PRESS.fort`), la pression va de 1 à 3 : elle monte tant que personne ne tombe, redescend à chaque perte. Elle ne change pas les points de vie : rochers en salve dont l'ombre suit la troupe avant de se figer, obstacles plus serrés ou doublés, ennemis plus vifs, coups plus lourds. Une charge de cloche n'arrête que `PRESS.bell` lutins sur un rocher ou un obstacle, et la maîtrise Esquive plafonne à 60 % (`dodgeChance`). La force est mesurée au départ de l'étape seulement, mode sans fin compris : une troupe ordinaire reste à 0, même si elle grossit en route.
+
+Les règles de chaque monde se durcissent aussi (12 % par cran) : la glace cède plus vite, le froid monte plus vite, les embuscades sortent plus près. `node scripts/essai-difficulte.cjs` rejoue des parties au pilote automatique, troupe forte ou ordinaire, pour comparer deux réglages (Playwright requis).
 
 ### Guides et histoire
 

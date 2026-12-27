@@ -258,7 +258,7 @@ const TXT = {tiers: ['Boules de neige', 'Boules givrées', 'Boules de glace', 'B
   base: 'L\u2019atelier de Noël', chefRole: 'Gardien de l\u2019atelier', chefTitle: 'Ton lutin-chef', workshop: 'L\u2019atelier des merveilles', armHint: 'À découvrir dans les cadeaux bleus',
   mon: {mini: ['Pommes de pin !', 'Un essaim de petits rapides'], explosif: ['Sapin pétard', 'Éteins-le de loin : il explose'], lanceur: ['Sapin lanceur', 'Esquive ses tirs ou vise-le d\u2019abord'], blinde: ['Sapin givré', 'Les boules glissent dessus : sors les armes']},
   terrain: {bois: 'Bûches à sauter', village: 'Train et tempête', lac: 'Glisse et trous d\u2019eau', mont: 'Escarpements à sauter'},
-  bete: ['Nouvel ennemi', 'Observe-le avant d’approcher'], jam: 'Tir enrayé', press: ['La route se défend', 'Tu avances trop bien : elle frappe plus fort'],
+  bete: ['Nouvel ennemi', 'Observe-le avant d’approcher'], jam: 'Tir enrayé', press: ['La route se défend', 'Ta troupe est forte : elle frappe plus fort'],
   rule: {foret: ['Embuscade !', 'Ils sortent des arbres, sur les côtés'], neige: ['Le froid mord', 'Passe sur les feux pour te réchauffer'], glace: ['La glace cède', 'Ne reste pas en place'], cime: ['Chutes de pierres', 'Écarte-toi de l’ombre'], warm: 'Réchauffés', crack: 'Crac !', coldBar: 'Froid'},
   worlds: {base: 'Vallée', foret: 'Forêt', neige: 'Neige', glace: 'Glace', cime: 'Cime'},
   w2: {name: 'Quatre mondes', locked: 'Termine les quatre routes', title: 'Chaque chemin continue', text: 'Tu as éteint la vallée. Au bout de chaque route, un monde s’ouvre : forêt, neige, glace, cime. Chacun a son ingrédient, et une arme qu’on ne fabrique qu’avec lui.', go: 'Voir les mondes'}};
@@ -294,6 +294,7 @@ const RULE = {
    Une troupe bien plus forte que l'étape fait naître la pression ; sans perte elle monte (jusqu'à 3), chaque perte la fait redescendre d'un cran,
    sans repasser sous son niveau de départ moins un.
    Elle ne touche pas aux points de vie : rochers en salve qui suivent la troupe, obstacles resserrés ou doublés, ennemis plus vifs, coups plus lourds.
+   La force est mesurée au départ seulement : une troupe ordinaire qui grossit en route garde l'avantage qu'elle a gagné.
    À 0, tout est comme avant. */
 const PRESS = {
   fort: 4,        // puissance de départ / palier de l'étape : au-dessus, la pression commence à 1 (2 au double) et peut monter à 3 ; en dessous, elle reste à 0
@@ -313,13 +314,13 @@ function pressInit(st) {
   const k = S.route.world ? st.n * st.rate * st.dmg / S.M / PRESS.fort : 0;
   S.pmax = k >= 1 ? 3 : 0;
   S.press = k >= 1 ? Math.min(2, 1 + Math.floor(Math.log2(k))) : 0; S.pmin = Math.max(0, S.press - 1); S.calm = 0; S.plost = 0;
+  if (S.press) S.banner = {text: TXT.press[0], sub: TXT.press[1], t: 2.4};
 }
 function pressTick(dt) {
   if (!S.pmax) return;
   if (S.lost > S.plost) { S.plost = S.lost; S.calm = 0; S.press = Math.max(S.pmin, S.press - 1); return; }
   if ((S.calm += dt) < PRESS.every || S.press >= S.pmax) return;
   S.calm = 0; S.press++;
-  if (S.press > 1 && !S.seen.press) { S.seen.press = 1; S.banner = {text: TXT.press[0], sub: TXT.press[1], t: 2.4}; }
 }
 const heavy = k => Math.max(k, Math.min(Math.round(k * (1 + PRESS.cost * S.press)), Math.floor(S.n * PRESS.share)));   // coût d'un rocher ou d'un obstacle
 // maîtrise Esquive : 10 % par niveau jusqu'à 5, puis 2 % ; à 10 % jusqu'au bout, plus aucun obstacle ne comptait
@@ -362,9 +363,10 @@ function stepRule(dt) {
       if (k.x == null) {   // le premier et le troisième visent la troupe, le deuxième l'endroit où elle s'enfuit
         const dir = Math.abs(S.tx - S.x) > .04 ? Math.sign(S.tx - S.x) : S.x > 0 ? -1 : 1;
         k.x = clamp(S.x + (k.k === 1 ? dir * .45 : rnd(-.1, .1)), -.85, .85);
+        k.aim = k.k === 1 ? 0 : PRESS.aim * S.press; k.press = S.press;   // fixés ici : si la pression change en cours de chute, une ombre figée le reste ; celle qui coupe la fuite ne suit pas
       }
-      if (k.t < PRESS.aim * S.press) k.x = clamp(k.x + clamp(S.x - k.x, -PRESS.aimV * dt, PRESS.aimV * dt), -.85, .85);   // puis l'ombre se fige : c'est le moment de s'écarter
-      k.lock = k.t >= PRESS.aim * S.press;
+      if (k.t < k.aim) k.x = clamp(k.x + clamp(S.x - k.x, -PRESS.aimV * dt, PRESS.aimV * dt), -.85, .85);   // puis l'ombre se fige : c'est le moment de s'écarter
+      k.lock = k.t >= k.aim;
       if (k.t >= R.fall) { k.dead = true; S.shake = .45; explode(k.x, S.y + 1, .22, 5, hpAt(S.q) * 3, 'boom'); if (Math.abs(k.x - S.x) < R.r + squadR() * .6) loseSoldiers(heavy(R.cost[i]), true); }
     }
     ru.rocks = ru.rocks.filter(k => !k.dead);
@@ -401,7 +403,7 @@ function drawRule() {
     if (k.x == null) continue;
     const u = k.t / RULE.cime.fall, s = sc(S.y + 1), X = px(k.x, s), Y = py(s), r = RULE.cime.r * half * s;
     ctx.save(); ctx.globalAlpha = .25 + .45 * u; ctx.fillStyle = '#12060a'; ctx.beginPath(); ctx.ellipse(X, Y, r * (.4 + .6 * u), r * .3 * (.4 + .6 * u), 0, 0, 7); ctx.fill();
-    ctx.globalAlpha = 1; ctx.strokeStyle = '#ff6b5a'; ctx.lineWidth = S.press && k.lock ? 4 : 2; if (!S.press || !k.lock) ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.ellipse(X, Y, r, r * .3, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = 1; ctx.strokeStyle = '#ff6b5a'; ctx.lineWidth = k.press && k.lock ? 4 : 2; if (!k.press || !k.lock) ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.ellipse(X, Y, r, r * .3, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
     const ry = Y - (1 - u * u) * H * .75, rr = r * .55;
     ctx.fillStyle = '#5b5560'; ctx.strokeStyle = '#1a1418'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X - rr, ry); ctx.lineTo(X - rr * .4, ry - rr); ctx.lineTo(X + rr * .7, ry - rr * .7); ctx.lineTo(X + rr, ry + rr * .2); ctx.lineTo(X + rr * .2, ry + rr * .8); ctx.lineTo(X - rr * .8, ry + rr * .6); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
