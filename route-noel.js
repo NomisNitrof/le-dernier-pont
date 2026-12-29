@@ -1,0 +1,175 @@
+/* Route et bordures illustrées de l'habillage Noël : matière de piste en perspective, congères, poteaux, lanternes et guirlandes.
+   Dessin seulement. À charger après le script principal ; tant qu'une image manque, l'ancien dessin reste. */
+(() => {
+  if (SKIN.id !== 'noel') return;
+  const DIR = 'assets/acte1/', IMG = {}, TEX = {}, SPRITE = {};
+  const MATIERES = ['neige', 'glace', 'dalles'];
+  const HAUT = {lanterne: 190, poteau: 190, congere: 110, buches: 120, rocher: 120};   // hauteur des images réduites
+  const BORD = 1.34;       // demi-largeur de la bande peinte : la piste va jusqu'à 1, la congère au-delà
+  const PAS = 46;          // longueur de route couverte par une image de matière
+  const TW = 1024, TH = 1024, NIV = 4;   // niveaux réduits : évitent le scintillement au loin
+
+  // une bande de matière : la piste, son ombre de bord et la congère qui la longe, fondue vers le décor
+  function matiere(n) {
+    const c = document.createElement('canvas'); c.width = TW; c.height = TH;
+    const g = c.getContext('2d'), X = x => (x / BORD + 1) / 2 * TW, a = X(-1.06), b = X(1.06);
+    g.drawImage(IMG[n], a, 0, b - a, TH);
+    if (n !== 'glace') {   // neige de nuit sous la lune : plus claire et plus bleue que la photo de matière
+      g.globalCompositeOperation = 'screen'; g.fillStyle = '#26364e'; g.fillRect(a, 0, b - a, TH);
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = '#d6e8ff'; g.fillRect(a, 0, b - a, TH); g.globalCompositeOperation = 'source-over';
+    }
+    const neige = IMG.neige;
+    for (const e of [-1, 1]) {
+      const x0 = e < 0 ? 0 : X(1.03), w = X(BORD) - X(1.03);
+      g.save(); g.beginPath(); g.rect(x0, 0, w, TH); g.clip();
+      g.drawImage(neige, neige.width * .36, 0, neige.width * .28, neige.height, x0, 0, w, TH);
+      const q = g.createLinearGradient(X(e * 1.03), 0, X(e * BORD), 0);   // volume : creux sombre, crête claire, retombée
+      q.addColorStop(0, 'rgba(38,66,104,.62)'); q.addColorStop(.12, 'rgba(120,156,196,.2)'); q.addColorStop(.36, 'rgba(250,253,255,.78)');
+      q.addColorStop(.55, 'rgba(226,238,250,.5)'); q.addColorStop(1, 'rgba(70,104,150,.5)');
+      g.fillStyle = q; g.fillRect(x0, 0, w, TH); g.restore();
+    }
+    for (const e of [-1, 1]) {   // ombre portée de la congère sur la piste
+      const q = g.createLinearGradient(X(e * 1.04), 0, X(e * .84), 0); q.addColorStop(0, 'rgba(24,48,86,.5)'); q.addColorStop(1, 'rgba(24,48,86,0)');
+      g.fillStyle = q; g.fillRect(Math.min(X(e * 1.04), X(e * .84)), 0, X(1.04) - X(.84), TH);
+    }
+    // bord extérieur irrégulier ; l'irrégularité boucle avec l'image
+    g.globalCompositeOperation = 'destination-out';
+    for (const e of [-1, 1]) for (let y = 0; y < TH; y += 4) {
+      const t = y / TH * Math.PI * 2, r = 1.17 + .03 * Math.sin(t * 2 + e) + .018 * Math.sin(t * 5 + 2 * e);
+      const q = g.createLinearGradient(X(e * r), 0, X(e * (r + .13)), 0); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(.5, 'rgba(0,0,0,.4)'); q.addColorStop(1, '#000');
+      g.fillStyle = q; g.fillRect(e < 0 ? 0 : X(r), y, e < 0 ? X(-r) : TW - X(r), 4);
+    }
+    const out = [];
+    for (let i = 0; i < NIV; i++) {   // chaque niveau répète ses premières lignes en bas : une bande peut enjamber le raccord
+      const w = TW >> i, h = TH >> i, m = document.createElement('canvas'); m.width = w; m.height = h + 48;
+      const k = m.getContext('2d'); k.imageSmoothingQuality = 'high';
+      k.drawImage(i ? out[i - 1].c : c, 0, 0, i ? out[i - 1].w : TW, i ? out[i - 1].h : TH, 0, 0, w, h);
+      k.drawImage(m, 0, 0, w, 48, 0, h, w, 48); out.push({c: m, w, h});
+    }
+    return out;
+  }
+  function preparer(n) {
+    if (HAUT[n]) { const i = IMG[n], h = HAUT[n], w = h * i.naturalWidth / i.naturalHeight; SPRITE[n] = {c: mk(w, h, 2, g => g.drawImage(i, 0, 0, w, h)), r: w / h}; }
+    else if (IMG.neige) for (const m of MATIERES) if (IMG[m] && (!TEX[m] || m === n)) TEX[m] = matiere(m);
+  }
+  for (const n of [...MATIERES, ...Object.keys(HAUT)]) { const i = new Image(); i.onload = () => { IMG[n] = i; preparer(n); }; i.src = DIR + n + '.webp'; }
+  // iOS peut vider les canevas en arrière-plan
+  const vide = c => { try { return !c.getContext('2d').getImageData(c.width >> 1, c.height * .6 | 0, 1, 1).data[3]; } catch (e) { return false; } };
+  const soigner = () => {
+    if (TEX.neige && vide(TEX.neige[0].c)) { for (const m of MATIERES) delete TEX[m]; for (const m of MATIERES) if (IMG[m] && !TEX[m]) TEX[m] = matiere(m); }
+    if (SPRITE.congere && vide(SPRITE.congere.c)) Object.keys(HAUT).forEach(n => IMG[n] && preparer(n));
+  };
+  setInterval(soigner, 2000); addEventListener('pageshow', soigner);
+
+  const pret = () => TEX.neige && TEX.glace && TEX.dalles && Object.keys(HAUT).every(n => SPRITE[n]);
+  const lieu = () => S ? S.route.like || S.route.id : 'village';
+  const ech = d => 1 / (1 + d * K);          // comme sc(), sans l'arrêt à -10 : la piste va jusqu'au bas de l'écran
+  const fond = () => (1 / ((H - hor) / (base - hor)) - 1) / K - 1.5;
+
+  function piste(niveaux, scroll) {
+    const y0 = Math.round(py(sc(FAR)) * DPR) / DPR, k = base - hor;   // bandes calées sur les pixels de l'écran, sans recouvrement : pas de peigne sur les bords
+    for (let y = y0; y < H;) {
+      const pas = Math.max(1, Math.round((y < y0 + 60 ? 1 : y < y0 + 200 ? 1.5 : 2) * DPR)) / DPR;
+      const s = (y - hor) / k, s1 = (y + pas - hor) / k, d = (1 / s - 1) / K, d1 = (1 / s1 - 1) / K;
+      const part = (d - d1) / PAS, large = 2 * BORD * half * s;
+      let n = 0; while (n < NIV - 1 && (part * TH / (1 << n) > pas * DPR * 1.5 || TW / (1 << n) > large * DPR * 1.8)) n++;
+      const t = niveaux[n], v = 1 - ((d + scroll) / PAS % 1 + 1) % 1;
+      ctx.drawImage(t.c, 0, v * t.h, t.w, Math.min(46, Math.max(.5, part * t.h)), cx - large / 2, y, large, pas);
+      y += pas;
+    }
+  }
+  function objet(n, X, Y, h, miroir) {
+    const o = SPRITE[n], w = h * o.r;
+    ctx.save(); ctx.translate(X, Y); if (miroir) ctx.scale(-1, 1); ctx.drawImage(o.c, -w / 2, -h * .97, w, h); ctx.restore();
+  }
+  function ombre(X, Y, w) { ctx.drawImage(SHADOW, X - w / 2, Y - w * .13, w, w * .3); }
+  function guirlande(x0, y0, x1, y1, s, d) {
+    // branche de sapin tressée, puis petites ampoules chaudes
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2 + 26 * s, at = q => [(1 - q) * (1 - q) * x0 + 2 * q * (1 - q) * mx + q * q * x1, (1 - q) * (1 - q) * y0 + 2 * q * (1 - q) * my + q * q * y1];
+    ctx.lineCap = 'round';
+    for (const [col, lw] of [['#0d231a', 4.6], ['#24503b', 2.6]]) { ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, lw * s); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke(); }
+    if (s > .5) {
+      ctx.strokeStyle = '#3f7a5a'; ctx.lineWidth = Math.max(.7, 1.1 * s); ctx.beginPath();
+      for (let i = 1; i < 34; i++) { const [x, y] = at(i / 34), e = i % 2 ? 1 : -1, l = 3.4 + 2.6 * winterNoise(i + d); ctx.moveTo(x, y); ctx.lineTo(x + e * l * s, y + (winterNoise(i * 3 + d) - .3) * 5 * s); }
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+    for (let i = 1; i < 6; i++) {
+      const [x, y] = at(i / 6), r = 10 * s; ctx.globalAlpha = reduced ? .75 : .62 + .22 * Math.sin(MotionFX.time * 1.6 + i * 2 + d);
+      ctx.drawImage(GLOW_WARM, x - r, y + 2 * s - r, r * 2, r * 2); ctx.globalAlpha = 1;
+      ctx.fillStyle = '#ffe2a0'; ctx.beginPath(); ctx.arc(x, y + 2 * s, Math.max(.8, 1.7 * s), 0, 7); ctx.fill();
+    }
+  }
+  // ce qui borde chaque route : poteaux reliés ou non, objets posés dans la congère
+  const LIEUX = {
+    bois:    {tex: 'neige',  poteaux: 24, lien: false, pose: ['buches', 'congere', 'rocher', 'congere', 'buches', 'congere']},
+    village: {tex: 'neige',  poteaux: 16, lien: true,  pose: ['congere', 'congere', 'buches', 'congere']},
+    lac:     {tex: 'glace',  poteaux: 28, lien: false, pose: ['congere', 'rocher', 'congere', 'congere']},
+    mont:    {tex: 'dalles', poteaux: 32, lien: false, pose: ['rocher', 'congere', 'rocher', 'rocher', 'congere']},
+  };
+  function bordures(L, scroll) {
+    const bas = fond(), tout = [];
+    const cale = (pas, dec, fn) => { for (let j = Math.floor((scroll + FAR - dec) / pas); ; j--) { const d = j * pas + dec - scroll; if (d < bas) break; if (d <= FAR) fn(d, j); } };
+    for (const e of [-1, 1]) {
+      cale(9, e > 0 ? 4 : 0, (d, j) => tout.push({d, e, n: L.pose[((j * (e > 0 ? 1 : 2) + (e > 0 ? 1 : 0)) % L.pose.length + L.pose.length) % L.pose.length], j}));
+      cale(L.poteaux, 7, (d, j) => tout.push({d, e, n: (j + (e > 0 ? 1 : 0)) % 2 ? 'poteau' : 'lanterne', j}));
+    }
+    tout.sort((a, b) => b.d - a.d);
+    const der = {};
+    for (const o of tout) {
+      const s = ech(o.d), Y = py(s), alea = winterNoise(o.j * 7 + o.e * 3), pot = o.n === 'poteau' || o.n === 'lanterne';
+      ctx.globalAlpha = clamp((FAR - o.d) / 10, 0, 1);
+      if (!pot) {
+        const h = half * ({congere: .13, buches: .17, rocher: .16}[o.n]) * (.8 + .45 * alea) * s, X = px(o.e * (1.24 + .1 * alea), s);
+        ombre(X, Y, h * SPRITE[o.n].r * 1.1); objet(o.n, X, Y, h, alea > .5); continue;
+      }
+      const h = half * .42 * s, X = px(o.e * 1.13, s), haut = Y - h * .9;
+      ombre(X, Y, h * .5);
+      if (o.n === 'lanterne') {   // flaque de lumière sur la neige
+        const r = half * .5 * s, xl = X - o.e * h * .17; ctx.save(); ctx.globalAlpha *= .5; ctx.drawImage(GLOW_WARM, xl - o.e * r * .25 - r, Y - r * .3, r * 2, r * .72); ctx.restore();
+      }
+      if (L.lien) { const p = der[o.e]; if (p) guirlande(p.X, p.haut, X, haut, (p.s + s) / 2, o.j); der[o.e] = {X, haut, s}; }
+      objet(o.n, X - (o.n === 'lanterne' ? o.e * h * .06 : 0), Y, h, o.e > 0);
+      if (o.n === 'lanterne') {
+        const r = h * .42, xl = X - o.e * h * .17, yl = Y - h * .6; ctx.globalAlpha *= reduced ? .75 : .7 + .1 * Math.sin(MotionFX.time * 3 + o.j);
+        ctx.drawImage(GLOW_WARM, xl - r, yl - r, r * 2, r * 2);
+      }
+      ctx.globalAlpha = 1;
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  const vieux = {scene: drawScene, region: drawAdventureRegion, glace: drawGlace, mont: drawMontRoad};
+  drawScene = function () {
+    if (!pret()) return vieux.scene();
+    const L = LIEUX[lieu()] || LIEUX.village, scroll = S ? S.scroll : 0, yf = py(sc(FAR)), t = MotionFX.time;
+    ctx.fillStyle = '#143650'; ctx.fillRect(0, 0, W, H);
+    const region = getAdventureBackdrop(), im = region ? region.image : winterPanorama;
+    if (im.complete && im.naturalWidth) {
+      const x = region ? region.x : 0, w = region ? region.width : im.width, c = Math.round(im.height * .55);
+      ctx.drawImage(im, x, 0, w, c, 0, 0, W, yf); ctx.drawImage(im, x, c, w, im.height - c, 0, yf, W, H - yf);
+    }
+    for (let i = 0; i < 22; i++) MotionFX.spark(winterNoise(i) * W, winterNoise(i + 91) * yf * .72, 1 + winterNoise(i + 2) * 2, i * 2, '#c5fff1');
+    piste(TEX[L.tex], scroll);
+    if (L.tex === 'glace') { ctx.fillStyle = 'rgba(255,255,255,.1)'; quad(.42, .62, FAR, -14); quad(-.7, -.56, FAR, -14); }
+    // la piste s'éclaircit au loin, dans la brume, et se creuse un peu vers le bas
+    let g = ctx.createLinearGradient(0, yf - 8, 0, yf + H * .16); g.addColorStop(0, '#c5e9f000'); g.addColorStop(.12, '#c5e9f055'); g.addColorStop(1, '#c5e9f000');
+    ctx.fillStyle = g; ctx.fillRect(0, yf - 8, W, H * .16 + 8);
+    for (let i = 0; i < 26; i++) {   // éclats de givre fixés au sol
+      const d = ((i * 6.3 - scroll) % 160 + 160) % 160 - 12, s = ech(d); MotionFX.spark(px(winterNoise(i + 20) * 2 - 1, s), py(s), 2.2 * s, i, '#fff');
+    }
+    if (lieu() === 'bois') for (let i = 0; i < 14; i++) {   // lisière : de vrais sapins éteints, derrière les bordures
+      const d = ((i * 12 - scroll) % 168 + 168) % 168 - 8, s = ech(d), u = half * .34 * s, X = px((i % 2 ? 1 : -1) * (1.55 + winterNoise(i) * .3), s);
+      ctx.drawImage(SPR.walker[i % 3][1].off, X - u * .6, py(s) - u * 1.42, u * 1.2, u * 1.5);
+    }
+    bordures(L, scroll);
+  };
+  drawAdventureRegion = function () {
+    if (!pret()) return vieux.region();
+    if (lieu() !== 'mont' || reduced) return;
+    const t = MotionFX.time; ctx.strokeStyle = '#edfcff33'; ctx.lineWidth = .7;
+    for (let i = 0; i < 18; i++) { const y = (winterNoise(i + 11) * H + t * 26) % H, x = (((winterNoise(i + 5) * W - t * 45) % W) + W) % W; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 35, y - 4); ctx.stroke(); }
+  };
+  drawGlace = function (...a) { if (!pret()) vieux.glace(...a); };
+  drawMontRoad = function (...a) { if (!pret()) vieux.mont(...a); };
+})();

@@ -9,10 +9,20 @@ winterAtlas.onload = () => {
   const cuts = WINTER_SKIN.cuts;
   function frames(column, off = false, tint = 0) {
     return [0, 1, 2, 3].map(f => mk(120, 150, 2, g => {
+      if (WINTER_SKIN.lueur && column && !off) {   // halo des bougies : dit de loin quel sapin reste à éteindre
+        const q = g.createRadialGradient(60, 74, 4, 60, 74, 62); q.addColorStop(0, 'rgba(255,214,130,.8)'); q.addColorStop(.5, 'rgba(250,175,80,.34)'); q.addColorStop(1, 'rgba(245,160,60,0)');
+        g.fillStyle = q; g.fillRect(0, 0, 120, 150);
+      }
       g.save(); g.translate(60, 142); g.rotate(SWAY[f] * .003);
       g.drawImage(winterAtlas, cuts[column] * winterAtlas.width, 0, (cuts[column + 1] - cuts[column]) * winterAtlas.width, winterAtlas.height, -54, -142 + (f % 2 ? -1 : 1), 108, 144);
       // éteint ou teinté par un calque, sans ctx.filter : Safari le gère mal selon les versions
       if (off || tint) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = off ? 'rgba(12,18,30,.66)' : tint > 0 ? `rgba(255,200,90,${tint / 160})` : `rgba(120,255,170,${-tint / 160})`; g.fillRect(-60, -150, 120, 160); }
+      if (WINTER_SKIN.lueur && column && !off) {   // flammes des bougies, lisibles même tout petit
+        g.globalCompositeOperation = 'lighter';
+        const feu = (x, y, r) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(255,244,205,1)'); q.addColorStop(.3, 'rgba(255,196,92,.75)'); q.addColorStop(1, 'rgba(255,140,30,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
+        for (const [x, y] of [[-6, -112], [9, -101], [-14, -92], [17, -82], [-3, -84], [-24, -66], [7, -64], [27, -55], [-12, -48], [-34, -42], [17, -38], [36, -34], [-22, -28]]) feu(x, y, 5.2 + (f + x & 1));
+        feu(0, -130, 11);
+      }
       g.restore();
     }));
   }

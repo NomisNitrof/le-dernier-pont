@@ -31,6 +31,8 @@
   --body:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   color-scheme:dark;
 }
+@font-face{font-family:"Grenze";font-weight:600;font-display:swap;src:url('assets/acte1/grenze-600.woff2') format('woff2')}
+html[data-skin=noel]{--display:"Grenze",Georgia,serif}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--night);color:var(--paper);font-family:var(--body);font-size:18px;
@@ -953,7 +955,7 @@ function end(why) {   // why : 'dead' (plus de lutins), 'lock' (verrou sans clé
 /* ---------- rendu ---------- */
 const CH = .27;             // taille d'un personnage, en fraction de la demi-largeur du pont
 const OUT = '#0a0e16';      // couleur des contours
-const FD = '"Bowlby One","Arial Black",Impact,sans-serif', FB = '"Barlow Condensed","Arial Narrow",sans-serif';
+const FD = SKIN.police || '"Bowlby One","Arial Black",Impact,sans-serif', FB = '"Barlow Condensed","Arial Narrow",sans-serif';
 function resize() {
   const r = $('app').getBoundingClientRect();
   DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -1453,14 +1455,22 @@ function drawGate(g) {
     if (h > 26) { ctx.font = `700 ${h * .2}px ${FB}`; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText(small.toUpperCase(), (x0 + x1) / 2, Y - h * .1); }
   }
   // portique
-  const m = ctx.createLinearGradient(0, 0, pw, 0); m.addColorStop(0, '#7c9da5'); m.addColorStop(.4, '#304957'); m.addColorStop(1, '#0e2939');
+  const m = ctx.createLinearGradient(0, 0, pw, 0); const bois = SKIN.lueur, fer = bois ? ['#8a5f3c', '#543620', '#27170e'] : ['#7c9da5', '#304957', '#0e2939']; m.addColorStop(0, fer[0]); m.addColorStop(.4, fer[1]); m.addColorStop(1, fer[2]);
   for (const x of [-1, 0, 1]) {
     const X = px(x, s) - pw / 2;
     ctx.save(); ctx.translate(X, 0); ctx.fillStyle = m; ctx.fillRect(0, Y - h - pw, pw, h + pw); ctx.restore();
     ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, 2 * s); ctx.strokeRect(X, Y - h - pw, pw, h + pw);
   }
-  ctx.fillStyle = '#2b3549'; ctx.fillRect(px(-1, s) - pw / 2, Y - h - pw * 1.6, px(1, s) - px(-1, s) + pw, pw * 1.1);
+  ctx.fillStyle = bois ? '#4a301d' : '#2b3549'; ctx.fillRect(px(-1, s) - pw / 2, Y - h - pw * 1.6, px(1, s) - px(-1, s) + pw, pw * 1.1);
   ctx.strokeRect(px(-1, s) - pw / 2, Y - h - pw * 1.6, px(1, s) - px(-1, s) + pw, pw * 1.1);
+  if (bois) {   // poutre de bois : veines, puis bourrelet de neige
+    const xa = px(-1, s) - pw / 2, wb = px(1, s) - px(-1, s) + pw, yb = Y - h - pw * 1.6;
+    ctx.fillStyle = 'rgba(226,170,112,.28)'; ctx.fillRect(xa, yb + pw * .3, wb, Math.max(.6, pw * .12)); ctx.fillStyle = 'rgba(18,9,4,.4)'; ctx.fillRect(xa, yb + pw * .7, wb, Math.max(.6, pw * .14));
+    ctx.beginPath(); ctx.moveTo(xa - pw * .3, yb + pw * .16);
+    for (let i = 0; i <= 14; i++) ctx.lineTo(xa - pw * .3 + (wb + pw * .6) * i / 14, yb - pw * (.32 + .3 * winterNoise(i + 3)));
+    for (let i = 14; i >= 0; i--) ctx.lineTo(xa - pw * .3 + (wb + pw * .6) * i / 14, yb + pw * (.1 + .34 * winterNoise(i + 40)));
+    ctx.closePath(); ctx.fillStyle = '#e9f3ff'; ctx.fill();
+  }
 }
 const CRATE = {rate: 'CAD', dmg: 'FOR', sol: '+LUT', napalm: 'GEL', acc: 'VIS', missile: 'FLO', laser: 'SOU', bomb: 'BOU', onde: 'OND', eclair: 'ÉCL', egide: 'CLO', brasier: 'BRA'};
 function drawCrate(c) {
@@ -1617,7 +1627,7 @@ function draw() {
     }
     if (S.banner) {
       ctx.globalAlpha = Math.min(1, S.banner.t * 2.5);
-      ctx.font = `${Math.min(42, W * .09)}px ${FD}`; ctx.lineWidth = 7; ctx.strokeStyle = OUT;
+      ctx.font = `${Math.min(42, W * .09)}px ${FD}`; ctx.lineWidth = SKIN.police ? 4 : 7; ctx.strokeStyle = OUT;
       const bannerWidth=ctx.measureText(S.banner.text).width;
       if(bannerWidth>W*.88)ctx.font=`${Math.min(42,W*.09)*W*.88/bannerWidth}px ${FD}`;
       ctx.strokeText(S.banner.text, cx, H * .4); ctx.fillStyle = COL.danger; ctx.fillText(S.banner.text, cx, H * .4);
@@ -2036,5 +2046,6 @@ noter('visite', {niveau: SAVE.lvl, parties: SAVE.runs});
 </script>
 <script src="bestiaire.js"></script>
 <script src="objets-noel.js"></script>
+<script src="route-noel.js"></script>
 </body>
 </html>

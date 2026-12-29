@@ -46,7 +46,7 @@
 .home-nav .nav-side svg{width:26px;height:26px}
 .home-nav .nav-side.on{color:#ffe2a3;border-color:#ffe2a377;background:#e7c58118}
 .home-nav .nav-go{color:#fff0cd;gap:5px;padding:0 6px;margin-top:-18px}
-.home-nav .nav-face{width:74px;height:74px;border-radius:50%;border:3px solid #ffe2a3;background:#143a46 url('assets/elves-firs.png') 2% 18%/auto 330% no-repeat;box-shadow:0 6px 18px #000a,0 0 0 5px #06182a}
+.home-nav .nav-face{width:74px;height:74px;border-radius:50%;border:3px solid #ffe2a3;background:#143a46 url('assets/acte1/personnages.webp') 5.5% 7%/auto 330% no-repeat;box-shadow:0 6px 18px #000a,0 0 0 5px #06182a}
 html[data-skin=zombies] .home-nav .nav-face{background-image:url('assets/survivors-infected.png');background-position:3% 12%;background-size:auto 300%}
 .home-nav .nav-go.locked .nav-face{filter:grayscale(.9) brightness(.6);border-color:#8fa5aa}
 .home-nav .nav-go.locked{color:#b9c9cc}
