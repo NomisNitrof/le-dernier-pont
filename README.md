@@ -187,6 +187,12 @@ Ouverts ensemble quand les quatre premières routes sont terminées (`w2Open`). 
 
 `RULE`, `stepRule`, `drawRule` dans `aventure.html`. Forêt : embuscades sorties des bords. Neige : le froid ralentit le tir, on se réchauffe en passant sur les feux. Glace : la glace cède sous une troupe immobile. Cime : des rochers tombent là où se tient la troupe. Chaque règle se durcit d'une route et d'une étape à l'autre.
 
+### Pression : la difficulté qui suit le joueur
+
+`PRESS`, `pressInit`, `pressTick` dans `aventure.html`, nouveaux mondes seulement. Si la troupe est bien plus forte que l'étape (`PRESS.fort`), la pression va de 1 à 3 : elle monte tant que personne ne tombe, redescend à chaque perte. Elle ne change pas les points de vie : rochers en salve dont l'ombre suit la troupe avant de se figer, obstacles plus serrés ou doublés, ennemis plus vifs, coups plus lourds. Une charge de cloche n'arrête que `PRESS.bell` lutins sur un rocher ou un obstacle, et la maîtrise Esquive plafonne à 60 % (`dodgeChance`). La force est mesurée au départ de l'étape seulement, mode sans fin compris : une troupe ordinaire reste à 0, même si elle grossit en route.
+
+Les règles de chaque monde se durcissent aussi (12 % par cran) : la glace cède plus vite, le froid monte plus vite, les embuscades sortent plus près. `node scripts/essai-difficulte.cjs` rejoue des parties au pilote automatique, troupe forte ou ordinaire, pour comparer deux réglages (Playwright requis).
+
 ### Guides et histoire
 
 `histoire/<id>.js` (`WORLD_STORY`, un fichier pour le monde de départ et un par nouveau monde) : pour chaque habillage, un personnage guide, un portrait par route et ses répliques. `guide.js` les affiche : portrait et bulle en tête de la fiche d'étape sur la carte, une réplique à l'écran de fin. Rien n'est mémorisé, la réplique se déduit de l'avancement.

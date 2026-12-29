@@ -258,7 +258,7 @@ const TXT = {tiers: ['Boules de neige', 'Boules givrées', 'Boules de glace', 'B
   base: 'L\u2019atelier de Noël', chefRole: 'Gardien de l\u2019atelier', chefTitle: 'Ton lutin-chef', workshop: 'L\u2019atelier des merveilles', armHint: 'À découvrir dans les cadeaux bleus',
   mon: {mini: ['Pommes de pin !', 'Un essaim de petits rapides'], explosif: ['Sapin pétard', 'Éteins-le de loin : il explose'], lanceur: ['Sapin lanceur', 'Esquive ses tirs ou vise-le d\u2019abord'], blinde: ['Sapin givré', 'Les boules glissent dessus : sors les armes']},
   terrain: {bois: 'Bûches à sauter', village: 'Train et tempête', lac: 'Glisse et trous d\u2019eau', mont: 'Escarpements à sauter'},
-  bete: ['Nouvel ennemi', 'Observe-le avant d’approcher'], jam: 'Tir enrayé',
+  bete: ['Nouvel ennemi', 'Observe-le avant d’approcher'], jam: 'Tir enrayé', press: ['La route se défend', 'Ta troupe est forte : elle frappe plus fort'],
   rule: {foret: ['Embuscade !', 'Ils sortent des arbres, sur les côtés'], neige: ['Le froid mord', 'Passe sur les feux pour te réchauffer'], glace: ['La glace cède', 'Ne reste pas en place'], cime: ['Chutes de pierres', 'Écarte-toi de l’ombre'], warm: 'Réchauffés', crack: 'Crac !', coldBar: 'Froid'},
   worlds: {base: 'Vallée', foret: 'Forêt', neige: 'Neige', glace: 'Glace', cime: 'Cime'},
   w2: {name: 'Quatre mondes', locked: 'Termine les quatre routes', title: 'Chaque chemin continue', text: 'Tu as éteint la vallée. Au bout de chaque route, un monde s’ouvre : forêt, neige, glace, cime. Chacun a son ingrédient, et une arme qu’on ne fabrique qu’avec lui.', go: 'Voir les mondes'}};
@@ -290,16 +290,51 @@ const RULE = {
   glace: {still: [3.2, 2.7, 2.2], warn: 1.5, zone: .1, cost: [2, 2, 3]},
   cime: {every: [6.5, 5.5, 4.5], fall: 1.7, r: .2, cost: [2, 3, 4]}
 };
+/* ---------- Pression : la difficulté qui suit le joueur, dans les nouveaux mondes seulement ----------
+   Une troupe bien plus forte que l'étape fait naître la pression ; sans perte elle monte (jusqu'à 3), chaque perte la fait redescendre d'un cran,
+   sans repasser sous son niveau de départ moins un.
+   Elle ne touche pas aux points de vie : rochers en salve qui suivent la troupe, obstacles resserrés ou doublés, ennemis plus vifs, coups plus lourds.
+   La force est mesurée au départ seulement : une troupe ordinaire qui grossit en route garde l'avantage qu'elle a gagné.
+   À 0, tout est comme avant. */
+const PRESS = {
+  fort: 4,        // puissance de départ / palier de l'étape : au-dessus, la pression commence à 1 (2 au double) et peut monter à 3 ; en dessous, elle reste à 0
+  every: 12,      // secondes sans perte pour gagner un cran
+  aim: .3,        // secondes pendant lesquelles l'ombre d'un rocher suit la troupe, par cran
+  aimV: .55,      // vitesse de l'ombre qui suit
+  pair: .25,      // chance qu'un obstacle soit doublé, par cran
+  speed: .12,     // vitesse des ennemis, par cran
+  gap: .45,       // secondes entre deux rochers d'une même salve
+  obs: .4,        // obstacles plus rapprochés, par cran
+  cost: 1,        // coût d'un rocher ou d'un obstacle, par cran
+  share: .25,     // mais jamais plus que cette part de la troupe
+  bell: 4,        // lutins qu'une charge de cloche peut sauver sur un rocher ou un obstacle
+  dodge: .2,      // part de la maîtrise Esquive perdue par cran
+};
+function pressInit(st) {
+  const k = S.route.world ? st.n * st.rate * st.dmg / S.M / PRESS.fort : 0;
+  S.pmax = k >= 1 ? 3 : 0;
+  S.press = k >= 1 ? Math.min(2, 1 + Math.floor(Math.log2(k))) : 0; S.pmin = Math.max(0, S.press - 1); S.calm = 0; S.plost = 0;
+  if (S.press) S.banner = {text: TXT.press[0], sub: TXT.press[1], t: 2.4};
+}
+function pressTick(dt) {
+  if (!S.pmax) return;
+  if (S.lost > S.plost) { S.plost = S.lost; S.calm = 0; S.press = Math.max(S.pmin, S.press - 1); return; }
+  if ((S.calm += dt) < PRESS.every || S.press >= S.pmax) return;
+  S.calm = 0; S.press++;
+}
+const heavy = k => Math.max(k, Math.min(Math.round(k * (1 + PRESS.cost * S.press)), Math.floor(S.n * PRESS.share)));   // coût d'un rocher ou d'un obstacle
+// maîtrise Esquive : 10 % par niveau jusqu'à 5, puis 2 % ; à 10 % jusqu'au bout, plus aucun obstacle ne comptait
+const dodgeChance = l => (.1 * Math.min(l, 5) + .02 * Math.max(0, l - 5)) * (1 - PRESS.dodge * S.press);
 function ruleHint(text, sub) { if (!S.seen['rule']) { S.seen['rule'] = 1; S.banner = {text, sub, t: 2.8}; } }
 function stepRule(dt) {
   const w = S.route.world; if (!w || S.over || S.fin) return;
-  const i = S.route.wi, R = RULE[w], hard = 1 + S.stage * .08, ru = S.rule || (S.rule = {t: 3, fires: [], rocks: [], ax: S.x, still: 0});
+  const i = S.route.wi, R = RULE[w], hard = 1 + S.stage * .08 + .12 * S.press, ru = S.rule || (S.rule = {t: 3, fires: [], rocks: [], ax: S.x, still: 0});
   if (w === 'foret') {
     if ((ru.t -= dt) <= 0) {
       ru.t = R.every[i] / hard; ruleHint(TXT.rule.foret[0], TXT.rule.foret[1]);
       const side = Math.random() < .5 ? -1 : 1, n0 = S.z.length;
       for (let k = 0; k < R.n[i]; k++) spawnZombie(S.q, 0, Math.random() < .35 ? 'runner' : 'walker');
-      for (let k = n0; k < S.z.length; k++) { const z = S.z[k]; z.x = side * rnd(1.02, 1.25); z.d = S.y + rnd(26, 52); z.amb = side; }
+      for (let k = n0; k < S.z.length; k++) { const z = S.z[k]; z.x = side * rnd(1.02, 1.25); z.d = S.y + rnd(26, 52) - 4 * S.press; z.amb = side; }
       S.amb = {side, t: 1.2};
     }
     if (S.amb && (S.amb.t -= dt) <= 0) S.amb = null;
@@ -317,14 +352,22 @@ function stepRule(dt) {
     ruleHint(TXT.rule.glace[0], TXT.rule.glace[1]);
     if (Math.abs(S.x - ru.ax) > R.zone) { ru.ax = S.x; ru.still = 0; }
     else if ((ru.still += dt) > R.still[i] / hard + R.warn) {
-      ru.still = 0; ru.ax = S.x + 9; S.shake = .5; explode(S.x, S.y, .2, 4, 0, 'boom'); floater(TXT.rule.crack, S.x, S.y + 2, '#9fe8ff'); if (S.jump <= 0) loseSoldiers(R.cost[i]);
+      ru.still = 0; ru.ax = S.x + 9; S.shake = .5; explode(S.x, S.y, .2, 4, 0, 'boom'); floater(TXT.rule.crack, S.x, S.y + 2, '#9fe8ff'); if (S.jump <= 0) loseSoldiers(heavy(R.cost[i]), true);
     }
     ru.crack = clamp((ru.still - R.still[i] / hard) / R.warn, 0, 1);
   } else if (w === 'cime') {
-    if ((ru.t -= dt) <= 0) { ru.t = R.every[i] / hard * rnd(.8, 1.2); ruleHint(TXT.rule.cime[0], TXT.rule.cime[1]); ru.rocks.push({x: clamp(S.x + rnd(-.1, .1), -.85, .85), t: 0}); }
+    if ((ru.t -= dt) <= 0) { ru.t = R.every[i] / hard * rnd(.8, 1.2); ruleHint(TXT.rule.cime[0], TXT.rule.cime[1]);
+      for (let k = 0; k < 1 + Math.min(2, S.press); k++) ru.rocks.push({x: null, t: -k * PRESS.gap, k}); }   // salve : chaque rocher choisit sa cible quand son ombre apparaît
     for (const k of ru.rocks) {
-      k.t += dt;
-      if (k.t >= R.fall) { k.dead = true; S.shake = .45; explode(k.x, S.y + 1, .22, 5, hpAt(S.q) * 3, 'boom'); if (Math.abs(k.x - S.x) < R.r + squadR() * .6) loseSoldiers(R.cost[i]); }
+      k.t += dt; if (k.t < 0) continue;
+      if (k.x == null) {   // le premier et le troisième visent la troupe, le deuxième l'endroit où elle s'enfuit
+        const dir = Math.abs(S.tx - S.x) > .04 ? Math.sign(S.tx - S.x) : S.x > 0 ? -1 : 1;
+        k.x = clamp(S.x + (k.k === 1 ? dir * .45 : rnd(-.1, .1)), -.85, .85);
+        k.aim = k.k === 1 ? 0 : PRESS.aim * S.press; k.press = S.press;   // fixés ici : si la pression change en cours de chute, une ombre figée le reste ; celle qui coupe la fuite ne suit pas
+      }
+      if (k.t < k.aim) k.x = clamp(k.x + clamp(S.x - k.x, -PRESS.aimV * dt, PRESS.aimV * dt), -.85, .85);   // puis l'ombre se fige : c'est le moment de s'écarter
+      k.lock = k.t >= k.aim;
+      if (k.t >= R.fall) { k.dead = true; S.shake = .45; explode(k.x, S.y + 1, .22, 5, hpAt(S.q) * 3, 'boom'); if (Math.abs(k.x - S.x) < R.r + squadR() * .6) loseSoldiers(heavy(R.cost[i]), true); }
     }
     ru.rocks = ru.rocks.filter(k => !k.dead);
   }
@@ -357,9 +400,10 @@ function drawRule() {
     ctx.restore();
   }
   if (w === 'cime') for (const k of ru.rocks) {   // ombre qui grandit, puis le rocher
+    if (k.x == null) continue;
     const u = k.t / RULE.cime.fall, s = sc(S.y + 1), X = px(k.x, s), Y = py(s), r = RULE.cime.r * half * s;
     ctx.save(); ctx.globalAlpha = .25 + .45 * u; ctx.fillStyle = '#12060a'; ctx.beginPath(); ctx.ellipse(X, Y, r * (.4 + .6 * u), r * .3 * (.4 + .6 * u), 0, 0, 7); ctx.fill();
-    ctx.globalAlpha = 1; ctx.strokeStyle = '#ff6b5a'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.ellipse(X, Y, r, r * .3, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = 1; ctx.strokeStyle = '#ff6b5a'; ctx.lineWidth = k.press && k.lock ? 4 : 2; if (!k.press || !k.lock) ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.ellipse(X, Y, r, r * .3, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
     const ry = Y - (1 - u * u) * H * .75, rr = r * .55;
     ctx.fillStyle = '#5b5560'; ctx.strokeStyle = '#1a1418'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X - rr, ry); ctx.lineTo(X - rr * .4, ry - rr); ctx.lineTo(X + rr * .7, ry - rr * .7); ctx.lineTo(X + rr, ry + rr * .2); ctx.lineTo(X + rr * .2, ry + rr * .8); ctx.lineTo(X - rr * .8, ry + rr * .6); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
@@ -377,6 +421,7 @@ function newGame(route, stage) {
     w: Object.assign({}, SAVE.weapons), wt: {missile: 0, laser: 0, bomb: 0, onde: 2, eclair: 1, egide: 0}, egide: SAVE.weapons.egide, wave: null, bolt: null, laserOn: 0, crateN: 0,
     shot: 0, spawn: 0, nextGate: 5, nextCrate: 9, bossI: 0, boss: null,
     scroll: 0, shake: 0, flash: 0, banner: null, hordeOn: false, over: null};
+  pressInit(st);
   S.endless = SAVE.stage[route.id] >= STAGES && stage === STAGES - 1;   // route terminée : la dernière étape ne finit plus, un boss revient à chaque tour
   if (S.endless && bd) S.bosses = [Object.assign({dist: .8 * L}, bd, {final: false})];
   if (route.terrain === 'tempete') S.storm = {i: 0, peak: 0, t: 0, next: STORM.first, dir: 1};   // terrain tempête : voir STORM
@@ -453,6 +498,7 @@ function spawnZombie(p, cluster, force) {
   // un ennemi qui passe coûte de plus en plus cher ; dans la foule, chaque petit pèse 1/crowd (tiré au sort : 0 ou 1 de plus)
   const bt = z.bite * (1 + TUNE.bite * qCost() * qCost()) / (HEAVY[type] ? 1 : TUNE.crowd);
   z.bite = HEAVY[type] ? Math.ceil(bt) : Math.floor(bt) + (Math.random() < bt % 1 ? 1 : 0);
+  z.spd *= 1 + PRESS.speed * S.press;
   z.max = z.hp;
   S.z.push(z);
 }
@@ -559,9 +605,9 @@ function addSoldiers(k, x, d) {
   if (k > 0) { S.n += k; floater('+' + k, x, d, COL.slicker); sfx('up'); }
   else if (k < 0) loseSoldiers(-k);
 }
-function loseSoldiers(k) {
+function loseSoldiers(k, lourd) {   // lourd : rocher ou obstacle, une charge de cloche n'en arrête qu'une partie
   if (S.shield > 0 || k <= 0) return;
-  if (S.egide > 0) { S.egide--; S.use.egide++; S.up = .9; floater('Paré', S.x, S.y + 2, '#9fe8ff'); sfx('pop'); return; }
+  if (S.egide > 0) { S.egide--; S.use.egide++; S.up = .9; floater('Paré', S.x, S.y + 2, '#9fe8ff'); sfx('pop'); if (!lourd || (k -= PRESS.bell) <= 0) return; }
   if (Math.random() < .08 * SAVE.talents.endurance) { floater('Tenu bon', S.x, S.y + 2, COL.gate); return; }
   k = Math.min(k, S.n); if (k <= 0) return;
   S.n -= k; S.lost += k; S.shake = .25; S.flash = .2;
@@ -650,7 +696,7 @@ function step(dt) {
   }
   if (!clear) {
     if (S.t >= S.nextGate) { spawnGates(p); S.nextGate += 15; }
-    if (S.t >= S.nextObs) { spawnObstacle(); S.nextObs += rnd(9, 13); }
+    if (S.t >= S.nextObs) { spawnObstacle(); S.nextObs += rnd(9, 13) / (1 + PRESS.obs * S.press); }
     if (S.t >= S.nextCrate) { spawnCrate(p); S.nextCrate += rnd(8, 12); }
   }
 
@@ -668,6 +714,7 @@ function step(dt) {
     }
   }
 
+  pressTick(dt);
   stepRule(dt);
   // armes : missiles à tête chercheuse, laser, bombes
   const pow = S.n * S.dmg;
@@ -891,8 +938,8 @@ function step(dt) {
 }
 
 function obstacleHit(k) {
-  if (Math.random() < .1 * mastLevel('esquive')) { floater('Esquivé', S.x, S.y + 2, COL.gate); return; }
-  loseSoldiers(k);
+  if (Math.random() < dodgeChance(mastLevel('esquive'))) { floater('Esquivé', S.x, S.y + 2, COL.gate); return; }
+  loseSoldiers(heavy(k), true);
 }
 function end(why) {   // why : 'dead' (plus de lutins), 'lock' (verrou sans clé), 'win' (route terminée)
   if (S.over) return;
@@ -1737,7 +1784,7 @@ const TALENTS = {endurance: {n: 'Endurance', max: 3, fx: '8 % de chance par rang
 const MAST = {boule: {n: 'Boules de neige', base: 150, fx: '+3 % de force par niveau'}, missile: {n: 'Flocons guidés', base: 60, fx: '+10 % de dégâts par niveau'},
   laser: {n: 'Souffle glacé', base: 10, fx: '+10 % de dégâts par niveau'}, bomb: {n: 'Boules géantes', base: 12, fx: '+10 % de dégâts par niveau'},
   onde: {n: 'Onde de givre', base: 10, fx: '+10 % de dégâts par niveau', w: 2}, eclair: {n: 'Éclair d’étoile', base: 20, fx: '+10 % de dégâts par niveau', w: 2}, egide: {n: 'Cloche de houx', base: 8, fx: 'se recharge 5 % plus vite par niveau', w: 2}, brasier: {n: 'Brasero', base: 15, fx: '+10 % de dégâts par niveau', w: 2},
-  esquive: {n: 'Esquive', base: 5, fx: '10 % de chance par niveau d\u2019éviter un obstacle touché'}, collecte: {n: 'Collecte', base: 25, fx: 'ramasse de plus loin'}};
+  esquive: {n: 'Esquive', base: 5, fx: '10 % de chance par niveau d\u2019éviter un obstacle touché, 2 % après le niveau 5'}, collecte: {n: 'Collecte', base: 25, fx: 'ramasse de plus loin'}};
 const GADGETS = {blizzard: 'Blizzard', bouclier: 'Bouclier', renforts: 'Renforts', gel: 'Gel', aimant: 'Aimant'};
 const SAVE_KEY = 'nuit-sapins-aventure-v1';
 function freshSave() {
