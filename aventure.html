@@ -379,7 +379,12 @@ function drawRule() {
     for (const f of ru.fires) {   // feu au bord du chemin : y passer réchauffe la troupe
       const s = sc(f.d), X = px(f.x, s), Y = py(s), g = half * .34 * s * (1 + .08 * Math.sin(S.t * 13 + f.x * 9));
       ctx.drawImage(GLOW_FIRE, X - g, Y - g * 1.25, g * 2, g * 2);
-      ctx.fillStyle = '#3a2418'; ctx.fillRect(X - g * .3, Y - g * .16, g * .6, g * .18);
+      if (SKIN.id === 'noel') {   // deux bûches croisées et trois langues de feu
+        ctx.save(); ctx.translate(X, Y); ctx.lineCap = 'round';
+        for (const e of [-1, 1]) { ctx.strokeStyle = '#1b110c'; ctx.lineWidth = g * .15; ctx.beginPath(); ctx.moveTo(-e * g * .3, g * .02); ctx.lineTo(e * g * .26, -g * .12); ctx.stroke(); ctx.strokeStyle = '#4a2c1b'; ctx.lineWidth = g * .08; ctx.stroke(); }
+        for (const [dx, h, c] of [[-.12, .34, '#e2641e'], [.12, .4, '#e2641e'], [0, .56, '#f39a2e'], [0, .3, '#ffe3a0']]) { const v = h * g * (1 + .14 * Math.sin(S.t * 11 + dx * 40 + h * 9)), l = g * h * .28, x = dx * g, pen = Math.sin(S.t * 7 + h * 20) * g * .05; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - l, -g * .1); ctx.quadraticCurveTo(x - l * .9, -g * .1 - v * .5, x + pen, -g * .1 - v); ctx.quadraticCurveTo(x + l * .9, -g * .1 - v * .5, x + l, -g * .1); ctx.quadraticCurveTo(x, g * .02, x - l, -g * .1); ctx.fill(); }
+        ctx.restore();
+      } else { ctx.fillStyle = '#3a2418'; ctx.fillRect(X - g * .3, Y - g * .16, g * .6, g * .18); }
     }
     const c = S.cold || 0;
     if (c > .05) {   // givre qui gagne l'écran, et jauge
@@ -1629,7 +1634,8 @@ function draw() {
     }
     ctx.globalAlpha = 1;
     if (S.dark > .04) {
-      const k = S.dark; ctx.fillStyle = `rgba(8,3,14,${.42 * k})`; ctx.fillRect(0, 0, W, H);
+      const k = S.dark * (SKIN.id === 'noel' && S.route.world ? .5 : 1);   // décors de l'acte 2 déjà peints sombres : on garde les sapins lisibles
+      ctx.fillStyle = `rgba(8,3,14,${.42 * k})`; ctx.fillRect(0, 0, W, H);
       const g = ctx.createRadialGradient(cx, H * .66, H * (.36 - .16 * k), cx, H * .66, H * .8);
       g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(${Math.round(30 * k)},0,${Math.round(6 * k)},${.9 * k})`);
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -2060,5 +2066,6 @@ noter('visite', {niveau: SAVE.lvl, parties: SAVE.runs});
 <script src="objets-noel.js"></script>
 <script src="route-noel.js"></script>
 <script src="boules-noel.js"></script>
+<script src="acte2-noel.js"></script>
 </body>
 </html>
