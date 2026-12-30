@@ -413,7 +413,7 @@ function newGame(route, stage) {
     jumpT: JUMP + .12 * SAVE.talents.ressort, reach: .1 + .015 * mastLevel('collecte'),
     wm: {missile: ARM0 + .1 * mastLevel('missile'), laser: 1 + .1 * mastLevel('laser'), bomb: ARM0 + .1 * mastLevel('bomb'), onde: ARM0 + .1 * mastLevel('onde'), eclair: ARM0 + .1 * mastLevel('eclair'), brasier: ARM0 + .1 * mastLevel('brasier')},
     bosses: bd ? [Object.assign({dist: .8 * L}, bd)] : [],
-    t: 0, n: st.n, rate: st.rate, dmg: st.dmg, p0: st.rate * st.dmg, tier: 0, up: 0, y: 0, ty: 0, jump: 0, o: [], ep: [], seen: {}, nextObs: stage ? 12 : 30, miss: st.miss, thrown: 0, missed: 0, x: 0, tx: 0, kills: 0, lost: 0,
+    t: 0, n: st.n, rate: st.rate, dmg: st.dmg, p0: st.rate * st.dmg, tier: 0, up: 0, or: 0, y: 0, ty: 0, jump: 0, o: [], ep: [], seen: {}, nextObs: stage ? 12 : 30, miss: st.miss, thrown: 0, missed: 0, x: 0, tx: 0, kills: 0, lost: 0,
     z: [], b: [], g: [], c: [], p: [], f: [], m: [], bm: [], ex: [], dc: [],
     w: Object.assign({}, SAVE.weapons), wt: {missile: 0, laser: 0, bomb: 0, onde: 2, eclair: 1, egide: 0}, egide: SAVE.weapons.egide, wave: null, bolt: null, laserOn: 0, crateN: 0,
     shot: 0, spawn: 0, nextGate: 5, nextCrate: 9, bossI: 0, boss: null,
@@ -588,6 +588,9 @@ function spawnCrate(p) {
 /* ---------- effets ---------- */
 // L'arme de base change d'allure en cours de partie : cinq paliers selon la puissance de feu gagnée depuis le départ.
 const TIERS = [1.2, 1.5, 1.9, 2.4], TIER_COL = ['#ffffff', '#d3f1ff', '#8fdcff', '#ffe27a', '#ffad4d'];
+// Ardeur : bonus de force temporaire, le seul à donner aux tirs un tracé doré
+const ARDEUR = {mul: 1.5, dur: 8};
+const force = () => S.dmg * (S.or > 0 ? ARDEUR.mul : 1);
 function tierCheck() {
   const k = S.rate * S.dmg / S.p0; let t = 0; while (t < TIERS.length && k >= TIERS[t]) t++;
   if (t > S.tier) { S.tier = t; S.up = .9; S.banner = {text: TXT.tiers[t], sub: TXT.tierUp, t: 1.8}; sfx('up'); }
@@ -704,19 +707,19 @@ function step(dt) {
   S.shot -= dt;
   if (S.shot <= 0) {
     S.shot += 1 / (S.rate * (1 - .55 * (S.cold || 0)) * (1 - (S.hush || 0)));
-    const nb = Math.min(S.n, 9), R = squadR(), dmg = S.n * S.dmg / nb;
+    const nb = Math.min(S.n, 9), R = squadR(), dmg = S.n * force() / nb;
     for (let i = 0; i < nb; i++) {
       const u = nb === 1 ? 0 : (i / (nb - 1)) * 2 - 1;
       const miss = Math.random() < S.miss ? (Math.random() < .5 ? -1 : 1) : 0;
       S.thrown++; if (miss) S.missed++;
-      S.b.push({x: S.x + u * R * .9 + rnd(-.012, .012), d: S.y + 1.5, dmg, miss});
+      S.b.push({x: S.x + u * R * .9 + rnd(-.012, .012), d: S.y + 1.5, dmg, miss, or: S.or > 0});
     }
   }
 
   pressTick(dt);
   stepRule(dt);
   // armes : missiles à tête chercheuse, laser, bombes
-  const pow = S.n * S.dmg;
+  const pow = S.n * force();
   if (S.w.missile && (S.wt.missile -= dt) <= 0) {
     const tg = S.z.filter(z => !z.dead && z.d > S.y + 4 && z.d < 125).sort((a, b) => (b.type === 'boss') - (a.type === 'boss') || a.d - b.d);
     if (tg.length) {
@@ -789,7 +792,7 @@ function step(dt) {
   for (const e of S.ex) { e.t += dt; e.d -= ADV * dt; if (e.t > .35) e.dead = true; }
 
   // balles
-  const bs = 130 * dt, volley = S.n * S.dmg;
+  const bs = 130 * dt, volley = S.n * force();
   for (const b of S.b) {
     if (b.miss) {   // boule ratée : elle part de travers, passe au-dessus et retombe sur le côté
       b.d += bs * .8; b.x += b.miss * .85 * dt;
@@ -897,6 +900,7 @@ function step(dt) {
   if (S.shield > 0) S.shield -= dt;
   if (S.freeze > 0) S.freeze -= dt;
   if (S.magnet > 0) S.magnet -= dt;
+  if (S.or > 0) S.or -= dt;
   // verrous : sans la clé de la route, la partie s'arrête là
   if (S.wall) {
     S.wall.d -= ADV * dt;
@@ -1281,9 +1285,13 @@ function drawSquad() {
     const r2 = Math.sqrt((i + .5) / shown) * R, a = i * 2.39996;
     pts.push({x: S.x + Math.cos(a) * r2, d: S.y + Math.sin(a) * r2 * 9, i});
   }
+  if (S.or > 0) {   // lueur dorée sous la troupe ; elle clignote quand le bonus s'achève
+    const sO = sc(S.y), g = (R + .3) * half * sO, k = S.or < 2 && !reduced ? .35 + .5 * Math.abs(Math.sin(S.t * 9)) : .85;
+    ctx.save(); ctx.globalAlpha = k; ctx.drawImage(GLOW_WARM, px(S.x, sO) - g, py(sO) - g * .42, g * 2, g * .84); ctx.restore();
+  }
   if (S.tier || S.up > 0) {
     const s0 = sc(S.y), X0 = px(S.x, s0), Y0 = py(s0), rw = (R + .09) * half * s0, a = Math.max(0, S.up) / .9;
-    ctx.save(); ctx.strokeStyle = TIER_COL[S.tier]; ctx.globalAlpha = .35 + .5 * a; ctx.lineWidth = 2 + S.tier + 6 * a;
+    ctx.save(); ctx.strokeStyle = S.or > 0 ? '#ffcf4a' : TIER_COL[S.tier]; ctx.globalAlpha = .35 + .5 * a; ctx.lineWidth = 2 + S.tier + 6 * a;
     ctx.beginPath(); ctx.ellipse(X0, Y0, rw * (1 + .5 * (a ? 1 - a : 0)), rw * .3 * (1 + .5 * (a ? 1 - a : 0)), 0, 0, 7); ctx.stroke(); ctx.restore();
   }
   if (S.w.brasier) {   // lueur du brasero devant la troupe
@@ -1496,9 +1504,10 @@ function drawBullets() {
     const g = half * .5; const sL = sc(S.y + 1); ctx.drawImage(GLOW_CYAN, px(S.x, sL) - g / 2, py(sL) - lift * sL - g / 2, g, g);
   }
   if (BOULES) return BOULES.tir();
-  const lift = half * CH * .95, tr = S.tier, tcol = TIER_COL[tr];
+  const lift = half * CH * .95, palier = S.tier;
   ctx.strokeStyle = '#4d74ad';
   for (const b of S.b) {
+    const tr = b.or ? Math.max(3, palier) : palier, tcol = b.or ? '#ffc62e' : TIER_COL[tr];
     const s = sc(b.d), X = px(b.x, s), r = Math.max(2, 6 * s) * (1 + .16 * tr);
     // une boule ratée monte et passe au-dessus des sapins
     const Y = py(s) - lift * s - (b.miss ? Math.sin(Math.min(1, b.d / 100) * Math.PI) * half * .5 : 0);
@@ -1654,7 +1663,7 @@ const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(
 function hud() {
   $('vN').textContent = S.n;
   $('vR').textContent = S.rate.toFixed(1);
-  $('vD').textContent = S.dmg.toFixed(1);
+  $('vD').textContent = force().toFixed(1); $('vD').style.color = S.or > 0 ? '#ffd45e' : '';
   $('vK').textContent = S.kills;
   const pct = S.endless ? S.scroll / S.L % 1 : S.fin && S.bosses.length ? 1 : Math.min(1, S.scroll / S.L);
   $('fill').style.width = pct * 100 + '%';
@@ -1797,7 +1806,7 @@ const MAST = {boule: {n: 'Boules de neige', base: 150, fx: '+3 % de force par ni
   laser: {n: 'Souffle glacé', base: 10, fx: '+10 % de dégâts par niveau'}, bomb: {n: 'Boules géantes', base: 12, fx: '+10 % de dégâts par niveau'},
   onde: {n: 'Onde de givre', base: 10, fx: '+10 % de dégâts par niveau', w: 2}, eclair: {n: 'Éclair d’étoile', base: 20, fx: '+10 % de dégâts par niveau', w: 2}, egide: {n: 'Cloche de houx', base: 8, fx: 'se recharge 5 % plus vite par niveau', w: 2}, brasier: {n: 'Brasero', base: 15, fx: '+10 % de dégâts par niveau', w: 2},
   esquive: {n: 'Esquive', base: 5, fx: '10 % de chance par niveau d\u2019éviter un obstacle touché, 2 % après le niveau 5'}, collecte: {n: 'Collecte', base: 25, fx: 'ramasse de plus loin'}};
-const GADGETS = {blizzard: 'Blizzard', bouclier: 'Bouclier', renforts: 'Renforts', gel: 'Gel', aimant: 'Aimant'};
+const GADGETS = {blizzard: 'Blizzard', bouclier: 'Bouclier', renforts: 'Renforts', gel: 'Gel', aimant: 'Aimant', ardeur: 'Ardeur'};
 const SAVE_KEY = 'nuit-sapins-aventure-v1';
 function freshSave() {
   return {v: 1, lvl: 1, xp: 0, pts: 0, txp: 0, runs: 0, w2: 0, res: {bois: 0, cristal: 0, ruban: 0, etoile: 0, resine: 0, braise: 0, ombre: 0, plume: 0}, gear: {force: 0, cadence: 0, precision: 0, troupe: 0},
@@ -1926,6 +1935,7 @@ function useGadget(g) {
   if (g === 'renforts') addSoldiers(Math.round(5 + 8 * S.q), x, d);
   if (g === 'gel') { S.freeze = 6; floater(TXT.gel, x, d, '#9fe8ff'); }
   if (g === 'aimant') { S.magnet = 10; floater('Aimant', x, d, '#9fe8ff'); }
+  if (g === 'ardeur') { S.or = ARDEUR.dur; S.up = .9; floater('Force ×' + String(ARDEUR.mul).replace('.', ','), x, d, '#ffd45e'); }
   sfx('up');
 }
 function renderSlots() {
