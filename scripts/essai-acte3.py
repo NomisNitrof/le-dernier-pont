@@ -10,6 +10,10 @@ s = re.sub(r'<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n', '', s)
 s = s.replace('<script src="diag.js"></script>', '<script>window.ACTE3_DIRECT = true;</script>\n<script src="diag.js"></script>')
 files = set(re.findall(r'(?:src|href)="([\w./-]+\.(?:js|css))"', s)) | {'assets/elves-firs.png', 'assets/winter-village.png', 'assets/route-panoramas.png', 'assets/adventure-map.png'}
 files |= {str(p.relative_to(root)) for d in ('assets/noel', 'assets/acte1', 'assets/acte2', 'assets/acte3') for p in (root / d).glob('*.*')}
+# l'essai n'ouvre pas l'acte 2 : on n'emporte que les bordures et les sols repris par l'acte 3
+ligne = (root / 'route-noel.js').read_text(encoding='utf-8').split('const ACTE3 = [')[1].split('];')[0]
+mots = set(re.findall(r"'([a-z-]+)'", ligne)); mots |= {m + '-poteau' for m in mots}
+files = {f for f in files if not (f.startswith('assets/acte2/') and Path(f).stem not in mots) and not re.search(r'heros-acte(1|2-[0-3])\.', f)}
 for f in sorted(files):
     (out / f).parent.mkdir(parents=True, exist_ok=True); shutil.copy(root / f, out / f)
 (out / 'index.html').write_text(s, encoding='utf-8')
