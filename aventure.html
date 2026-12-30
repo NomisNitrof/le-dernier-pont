@@ -53,10 +53,6 @@ canvas{touch-action:none;position:absolute;inset:0;width:100%;height:100%;displa
 .ib{pointer-events:auto;font:700 15px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--paper);
   background:rgba(12,18,32,.72);border:1px solid rgba(244,239,226,.28);border-radius:8px;padding:8px 10px;cursor:pointer}
 .ib:focus-visible,.big:focus-visible{outline:3px solid var(--slicker);outline-offset:2px}
-#bJump{position:absolute;right:14px;bottom:20px;width:86px;height:86px;border-radius:50%;font-family:var(--display);font-size:16px;
-  color:#0c1220;background:var(--slicker);border:3px solid #0a0e16;box-shadow:0 5px 0 #a87a00;cursor:pointer;touch-action:none}
-#bJump[hidden]{display:none}
-#bJump:active{transform:translateY(3px);box-shadow:0 2px 0 #a87a00}
 #bar{position:relative;height:10px;border-radius:5px;background:rgba(12,18,32,.72);border:1px solid rgba(244,239,226,.2);flex:1}
 #fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:4px;background:var(--slicker)}
 .mk{position:absolute;top:-4px;width:3px;height:16px;background:var(--danger);border-radius:2px}
@@ -167,7 +163,6 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
     <div id="boss"><span id="bossName"></span><div id="bossBar"><div id="bossFill"></div></div></div>
   </div>
 
-  <button id="bJump" type="button" hidden>Sauter</button>
   <div id="slots" hidden></div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     <symbol id="i-bois" viewBox="0 0 24 24"><rect x="2" y="7.5" width="20" height="9.5" rx="4.7" fill="#a06a36" stroke="#0a0e16" stroke-width="1.5"/><ellipse cx="18.6" cy="12.2" rx="2" ry="3.2" fill="#e2b47a"/></symbol>
@@ -677,6 +672,8 @@ function step(dt) {
   S.ty = clamp(S.ty, 0, YMAX);
   S.y += (S.ty - S.y) * Math.min(1, dt * 14);
   if (S.jump > 0) S.jump -= dt;
+  // premières parties : rappeler le geste du saut, il n'y a pas de bouton
+  if (!S.seen.saut && SAVE.runs < 3) for (const o of S.o) if ((o.k === 'log' || o.k === 'esc') && o.d - S.y < 45 && o.d > S.y) { S.seen.saut = 1; S.banner = {text: 'Obstacle !', sub: 'Touche l’écran pour sauter', t: 2.6}; break; }
 
   // boss au programme
   if (S.bossI < S.bosses.length && S.scroll >= S.bosses[S.bossI].dist) spawnBoss(S.bosses[S.bossI++]);
@@ -825,6 +822,7 @@ function step(dt) {
         if (hit.hp <= 0) { hit.dead = true; splat(hit.x, hit.d, '#c98a3c', 8); applyBonus(hit.kind, hit.x, hit.d, p); }
       } else { const left = hit.type === 'blinde' ? 0 : b.dmg - hit.hp; hurt(hit, b.dmg, 'boule'); S.use.boule++;
         if (left > .05 && hit.dead) { b.dead = false; b.dmg = left; }   // le reste du coup traverse et touche le suivant
+        if (BOULES) BOULES.choc(b.x, hd);
         if (S.p.length < 200) S.p.push({x: hit.x + rnd(-.03, .03), d: hd, vx: rnd(-.4, .4), vy: rnd(.3, 1), h: .9, t: 0, life: .2, color: '#ffffff'}); }
     } else if (b.d > 118) b.dead = true;
   }
@@ -1489,6 +1487,7 @@ function drawCrate(c) {
   ctx.restore();
   MotionFX.spark(X + u * .35, Y - u * .9 + bob, u * .12, c.x * 4);
 }
+let BOULES = null;   // boules illustrées (boules-noel.js) ; sans elles, le dessin d'origine
 function drawBullets() {
   if (S.laserOn > 0) {
     const k = .7 + .3 * Math.sin(S.t * 60), lift = half * CH * .8;
@@ -1496,6 +1495,7 @@ function drawBullets() {
     for (const [w, col] of [[.11 * lw, `rgba(60,140,255,${.3 * k})`], [.055 * lw, `rgba(120,215,255,${.75 * k})`], [.018 * lw, '#ffffff']]) { ctx.fillStyle = col; quad(S.x - w, S.x + w, S.y + 1, FAR, lift); }
     const g = half * .5; const sL = sc(S.y + 1); ctx.drawImage(GLOW_CYAN, px(S.x, sL) - g / 2, py(sL) - lift * sL - g / 2, g, g);
   }
+  if (BOULES) return BOULES.tir();
   const lift = half * CH * .95, tr = S.tier, tcol = TIER_COL[tr];
   ctx.strokeStyle = '#4d74ad';
   for (const b of S.b) {
@@ -1529,6 +1529,7 @@ function drawWeapons() {
   for (const o of S.bm) {  // boule géante
     const u = o.t / o.T, s = sc(o.d0 + (o.d1 - o.d0) * u), X = px(o.x0 + (o.x1 - o.x0) * u, s), gy = py(s), Y = gy - Math.sin(Math.PI * u) * half * .6 - half * .1 * s, r = (5 + 14 * s) * (.7 + .3 * S.w.bomb);
     ctx.drawImage(SHADOW, X - r * 1.6, gy - r * .5, r * 3.2, r);
+    if (BOULES) { BOULES.geante(X, Y, r, u); continue; }
     disc(ctx, X, Y, r, '#ffffff', Math.max(1.5, 2.5 * s));
     ctx.fillStyle = 'rgba(120,160,215,.35)'; ctx.beginPath(); ctx.arc(X + r * .25, Y + r * .25, r * .6, 0, 7); ctx.fill();
   }
@@ -1551,6 +1552,7 @@ function drawWeapons() {
     ctx.beginPath(); ctx.ellipse(X, Y, R * 1.25, R * .42, 0, 0, 7); ctx.stroke();
     ctx.globalAlpha = 1 - a * a;
     ctx.drawImage(GLOW_SNOW, X - R * 1.3, Y - R * 1.75, R * 2.6, R * 2.6);
+    if (BOULES) BOULES.gerbe(X, Y, R, a);
   }
   ctx.globalAlpha = 1;
 }
@@ -1596,6 +1598,7 @@ function draw() {
     drawWeapons();
     for (const q of S.p) {
       const s = sc(q.d), a = 1 - q.t / q.life, X = px(q.x, s), Y = py(s) - q.h * half * .2 * s;
+      if (BOULES && BOULES.grain(q, s, a, X, Y)) continue;
       if (q.color === 'smoke') { ctx.globalAlpha = a * .35; ctx.fillStyle = '#c9d2de'; ctx.beginPath(); ctx.arc(X, Y, (3 + 9 * (1 - a)) * s, 0, 7); ctx.fill(); }
       else { ctx.globalAlpha = a; ctx.fillStyle = q.color; ctx.beginPath(); ctx.arc(X, Y, Math.max(1, 3.4 * s), 0, 7); ctx.fill(); }
     }
@@ -1668,7 +1671,7 @@ function start(routeId, stage) {
   document.querySelectorAll('.mg').forEach(e => e.remove());
   newGame(route, stage); mode = 'play';
   noter('depart', {route: route.id, etape: stage + 1, niveau: SAVE.lvl, parties: SAVE.runs}); last = 0; document.body.dataset.mode = mode; document.body.dataset.route = route.id;
-  $('menu').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = false; $('bJump').hidden = false; $('slots').hidden = false;
+  $('menu').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = false; $('slots').hidden = false;
   $('routeLabel').textContent = route.name + ' · ' + (S.endless ? TXT.endless.toLowerCase() : 'étape ' + (stage + 1));
   $('terrainLabel').textContent = TXT.terrain[route.like || route.id]; $('lK').textContent = TXT.killedShort;
   // repères de la barre : record, verrous, boss
@@ -1708,7 +1711,7 @@ cv.addEventListener('pointerdown', e => {
   // un doigt tombé juste à côté d'un objet en marge le ramasse : il ne déplace pas la troupe et ne la fait pas sauter
   for (const m of S.mg) { if (m.dead) continue; const r = m.el.getBoundingClientRect(), pad = 28;
     if (e.clientX > r.left - pad && e.clientX < r.right + pad && e.clientY > r.top - pad && e.clientY < r.bottom + pad) { m.dead = true; m.el.remove(); grab(m); return; } }
-  if (drag) return;   // un seul doigt conduit la troupe ; un second toucher ne la déplace pas
+  if (drag) { jump(); return; }   // un seul doigt conduit la troupe ; un second, posé n'importe où, la fait sauter
   drag = {id: e.pointerId, x: e.clientX, y: e.clientY, tx: S.tx, y0: py(sc(S.ty)), t: performance.now(), moved: false};
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
 });
@@ -1723,10 +1726,9 @@ cv.addEventListener('pointermove', e => {
 });
 cv.addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id) return; if (!drag.moved && performance.now() - drag.t < 260) jump(); drag = null; });
 cv.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) drag = null; });
-$('bJump').addEventListener('pointerdown', e => { e.preventDefault(); if (mode === 'play') jump(); });
 // iPad : un double toucher ouvre la loupe de sélection de texte. On l'empêche sur les zones de jeu ; les pointer events passent quand même.
 for (const ev of ['touchstart', 'touchend']) document.addEventListener(ev, e => {
-  if (e.target === cv || (e.target.closest && e.target.closest('#bJump, .mg, #slots'))) e.preventDefault();
+  if (e.target === cv || (e.target.closest && e.target.closest('.mg, #slots'))) e.preventDefault();
 }, {passive: false});
 document.addEventListener('dblclick', e => e.preventDefault());
 
@@ -1894,7 +1896,7 @@ function showEnd() {
   $('endMast').textContent = r.mast.length ? 'Maîtrise gagnée : ' + r.mast.join(', ') : '';
   $('bAgain').textContent = win ? 'Étape suivante' : 'Réessayer l\u2019étape';
   $('bAgain').style.display = (win && last) || locked ? 'none' : '';
-  $('end').hidden = false; $('hud').hidden = true; $('bJump').hidden = true; $('slots').hidden = true;
+  $('end').hidden = false; $('hud').hidden = true; $('slots').hidden = true;
 }
 
 /* ---------- objets en marge et gadgets ---------- */
@@ -1969,7 +1971,7 @@ function renderMeta() {
 function showMeta() {
   mode = 'menu'; S = null; selStage = null; document.body.dataset.mode = mode;
   document.querySelectorAll('.mg').forEach(e => e.remove());
-  $('end').hidden = true; $('hud').hidden = true; $('bJump').hidden = true; $('slots').hidden = true; $('pause').hidden = true; $('menu').hidden = false;
+  $('end').hidden = true; $('hud').hidden = true; $('slots').hidden = true; $('pause').hidden = true; $('menu').hidden = false;
   renderMeta();
 }
 let resetArmed = false;
@@ -2047,5 +2049,6 @@ noter('visite', {niveau: SAVE.lvl, parties: SAVE.runs});
 <script src="bestiaire.js"></script>
 <script src="objets-noel.js"></script>
 <script src="route-noel.js"></script>
+<script src="boules-noel.js"></script>
 </body>
 </html>
