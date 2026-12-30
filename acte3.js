@@ -84,7 +84,7 @@ function a3Setup() {   // appelé au démarrage de la page, quand les tables du 
   const d = document.createElement('div'); d.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-vestige" viewBox="0 0 24 24"><path d="M3 15 9 5 20 8 21 16 12 20Z" fill="#cdb98a" stroke="#0a0e16" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 15 12 13 21 16 12 20Z" fill="#8b6b4a"/></symbol></svg>';
   $('app').appendChild(d.firstChild);
   const sce = document.createElement('div'); sce.id = 'a3sc'; sce.hidden = true; sce.innerHTML = '<div id="a3sct" aria-live="polite"></div><div class="a3-scb"><span id="a3scn"></span><b>Touche pour continuer</b><button type="button" id="a3passe">Passer</button></div>'; $('app').appendChild(sce);
-  if (SKIN.id === 'noel') for (let k = 0; k < 6; k++) { const im = HERO_IMG['acte3-' + k] = new Image(); im.src = 'assets/heros/acte3-' + k + '.png'; }
+  if (SKIN.id === 'noel') for (let k = 0; k < 6; k++) { const im = HERO_IMG['acte3-' + k] = new Image(); im.src = 'assets/acte1/heros-acte2-4.webp'; }   // héros adulte de l'acte 2 en attendant sa version brûlée
   const say = document.createElement('div'); say.id = 'a3say'; say.hidden = true; $('app').appendChild(say);
   const p = document.createElement('div'); p.className = 'panel'; p.id = 'a3intro'; p.hidden = true; $('app').appendChild(p);
   p.addEventListener('click', e => {
@@ -241,7 +241,7 @@ function a3End() {
   $('endMast').textContent = '';
   S.over.next = 0; S.over.suite = win && A3.tr < 5;
   $('bAgain').textContent = S.over.suite ? 'Tronçon ' + (A3.tr + 2) : k === 'bascule' ? 'Rejouer' : 'Réessayer'; $('bAgain').style.display = ''; $('bMap').textContent = 'Les tronçons';
-  $('end').hidden = false; $('hud').hidden = true; $('bJump').hidden = true; $('slots').hidden = true; $('a3say').hidden = true;
+  $('end').hidden = false; $('hud').hidden = true; $('slots').hidden = true; $('a3say').hidden = true;
 }
 function a3Encore() {   // bouton principal de l'écran de fin : le tronçon suivant passe par sa fiche
   if (!S || !S.a3 || !S.over || !S.over.suite) return false;
@@ -280,8 +280,13 @@ const hexA = c => 'rgba(' + [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).
 const a3Clair = c => 'rgb(' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * 1.25 + 45))).join() + ')';
 const a3Wrap = (d, L) => ((d - (S ? S.scroll : 0)) % L + L) % L - 14;
 function a3Scene() {
-  a3Bake(); ctx.drawImage(a3Bg, 0, 0, W, H);
   const t = MotionFX.time;
+  if (typeof routeActe3 === 'function' && routeActe3(A3.tr)) {   // décor, sol et bordures peints (route-noel.js) ; sinon, le décor provisoire
+    if (A3.tr === 4) { ctx.fillStyle = vgrad(ctx, py(sc(FAR)), H, A3_DECOR[4][2], A3_DECOR[4][3]); quad(-1.1, 1.1, FAR, -14); a3Toits(t); }
+    if (S && S.a3) { a3Traces(t); a3Sol(t); }
+    return;
+  }
+  a3Bake(); ctx.drawImage(a3Bg, 0, 0, W, H);
   if (A3.tr === 4) a3Toits(t); else if (A3.tr === 3) a3Rails();
   // ornières mouillées et grain
   ctx.fillStyle = 'rgba(70,96,116,.22)'; quad(-.74, -.58, FAR, -14); quad(.58, .74, FAR, -14);

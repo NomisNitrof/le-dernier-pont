@@ -91,7 +91,7 @@ function a3Bonnets(k) {   // la troupe tombe autour du héros : il reste des bon
 }
 function a3Coupe() {   // noir avant l'impact, puis le sifflet du train
   const T = a3All().bascule, n = $('a3noir'), partie = S; S.over = {why: 'bascule', r: a3Settle()};
-  n.innerHTML = ''; n.hidden = false; $('hud').hidden = true; $('bJump').hidden = true; $('slots').hidden = true; $('a3say').hidden = true;
+  n.innerHTML = ''; n.hidden = false; $('hud').hidden = true; $('slots').hidden = true; $('a3say').hidden = true;
   const si = f => () => { if (S === partie) f(); };
   setTimeout(si(() => { sfx('whistle'); n.innerHTML = '<p>' + T.noir + '</p>'; }), 1800);
   setTimeout(si(() => sfx('whistle')), 3600);

@@ -106,7 +106,7 @@ function a3Scene1(i, fin) {
   Object.assign(S.a3, {scene: {i, n: 0, t: 0, tl: 0, k: performance.now(), d: sc0}, plants: [], guir: null, cogs: [], amis: [], mark: null, jet: 0, crac: 0});
   for (const k of ['z', 'g', 'o', 'c', 'ep', 'r', 'bm', 'm', 'f', 'b']) if (Array.isArray(S[k])) S[k] = [];
   S.dc = []; S.wave = null; S.laserOn = 0; S.bolt = null; S.ex = []; S.p = []; S.fin = null; S.shake = 0; S.flash = 0; S.banner = null; S.a3.ice = []; S.a3.mince = [];
-  $('hud').hidden = true; $('bJump').hidden = true; $('slots').hidden = true; $('a3say').hidden = true;
+  $('hud').hidden = true; $('slots').hidden = true; $('a3say').hidden = true;
   const montre = () => {
     const q = S.a3.scene, l = sc0.lignes[q.n]; q.tl = 0;
     $('a3sct').innerHTML = l[0] ? a3Bulle(l[0], l[1]) : '<p>' + l[1] + '</p>';

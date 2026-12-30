@@ -9,7 +9,7 @@ s = re.sub(r'<meta name="claude:search" content="[^"]*">', '<meta name="claude:s
 s = re.sub(r'<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n', '', s)
 s = s.replace('<script src="diag.js"></script>', '<script>window.ACTE3_DIRECT = true;</script>\n<script src="diag.js"></script>')
 files = set(re.findall(r'(?:src|href)="([\w./-]+\.(?:js|css))"', s)) | {'assets/elves-firs.png', 'assets/winter-village.png', 'assets/route-panoramas.png', 'assets/adventure-map.png'}
-files |= {str(p.relative_to(root)) for d in ('assets/noel', 'assets/heros') for p in (root / d).glob('*.*')}
+files |= {str(p.relative_to(root)) for d in ('assets/noel', 'assets/acte1', 'assets/acte2', 'assets/acte3') for p in (root / d).glob('*.*')}
 for f in sorted(files):
     (out / f).parent.mkdir(parents=True, exist_ok=True); shutil.copy(root / f, out / f)
 (out / 'index.html').write_text(s, encoding='utf-8')
