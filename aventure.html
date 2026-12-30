@@ -31,6 +31,8 @@
   --body:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   color-scheme:dark;
 }
+@font-face{font-family:"Grenze";font-weight:600;font-display:swap;src:url('assets/acte1/grenze-600.woff2') format('woff2')}
+html[data-skin=noel]{--display:"Grenze",Georgia,serif}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--night);color:var(--paper);font-family:var(--body);font-size:18px;
@@ -51,10 +53,6 @@ canvas{touch-action:none;position:absolute;inset:0;width:100%;height:100%;displa
 .ib{pointer-events:auto;font:700 15px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--paper);
   background:rgba(12,18,32,.72);border:1px solid rgba(244,239,226,.28);border-radius:8px;padding:8px 10px;cursor:pointer}
 .ib:focus-visible,.big:focus-visible{outline:3px solid var(--slicker);outline-offset:2px}
-#bJump{position:absolute;right:14px;bottom:20px;width:86px;height:86px;border-radius:50%;font-family:var(--display);font-size:16px;
-  color:#0c1220;background:var(--slicker);border:3px solid #0a0e16;box-shadow:0 5px 0 #a87a00;cursor:pointer;touch-action:none}
-#bJump[hidden]{display:none}
-#bJump:active{transform:translateY(3px);box-shadow:0 2px 0 #a87a00}
 #bar{position:relative;height:10px;border-radius:5px;background:rgba(12,18,32,.72);border:1px solid rgba(244,239,226,.2);flex:1}
 #fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:4px;background:var(--slicker)}
 .mk{position:absolute;top:-4px;width:3px;height:16px;background:var(--danger);border-radius:2px}
@@ -165,7 +163,6 @@ ul.how i{font-style:normal;font-family:var(--display);font-size:12px;min-width:7
     <div id="boss"><span id="bossName"></span><div id="bossBar"><div id="bossFill"></div></div></div>
   </div>
 
-  <button id="bJump" type="button" hidden>Sauter</button>
   <div id="slots" hidden></div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     <symbol id="i-bois" viewBox="0 0 24 24"><rect x="2" y="7.5" width="20" height="9.5" rx="4.7" fill="#a06a36" stroke="#0a0e16" stroke-width="1.5"/><ellipse cx="18.6" cy="12.2" rx="2" ry="3.2" fill="#e2b47a"/></symbol>
@@ -416,7 +413,7 @@ function newGame(route, stage) {
     jumpT: JUMP + .12 * SAVE.talents.ressort, reach: .1 + .015 * mastLevel('collecte'),
     wm: {missile: ARM0 + .1 * mastLevel('missile'), laser: 1 + .1 * mastLevel('laser'), bomb: ARM0 + .1 * mastLevel('bomb'), onde: ARM0 + .1 * mastLevel('onde'), eclair: ARM0 + .1 * mastLevel('eclair'), brasier: ARM0 + .1 * mastLevel('brasier')},
     bosses: bd ? [Object.assign({dist: .8 * L}, bd)] : [],
-    t: 0, n: st.n, rate: st.rate, dmg: st.dmg, p0: st.rate * st.dmg, tier: 0, up: 0, y: 0, ty: 0, jump: 0, o: [], ep: [], seen: {}, nextObs: stage ? 12 : 30, miss: st.miss, thrown: 0, missed: 0, x: 0, tx: 0, kills: 0, lost: 0,
+    t: 0, n: st.n, rate: st.rate, dmg: st.dmg, p0: st.rate * st.dmg, tier: 0, up: 0, or: 0, y: 0, ty: 0, jump: 0, o: [], ep: [], seen: {}, nextObs: stage ? 12 : 30, miss: st.miss, thrown: 0, missed: 0, x: 0, tx: 0, kills: 0, lost: 0,
     z: [], b: [], g: [], c: [], p: [], f: [], m: [], bm: [], ex: [], dc: [],
     w: Object.assign({}, SAVE.weapons), wt: {missile: 0, laser: 0, bomb: 0, onde: 2, eclair: 1, egide: 0}, egide: SAVE.weapons.egide, wave: null, bolt: null, laserOn: 0, crateN: 0,
     shot: 0, spawn: 0, nextGate: 5, nextCrate: 9, bossI: 0, boss: null,
@@ -591,6 +588,9 @@ function spawnCrate(p) {
 /* ---------- effets ---------- */
 // L'arme de base change d'allure en cours de partie : cinq paliers selon la puissance de feu gagnée depuis le départ.
 const TIERS = [1.2, 1.5, 1.9, 2.4], TIER_COL = ['#ffffff', '#d3f1ff', '#8fdcff', '#ffe27a', '#ffad4d'];
+// Ardeur : bonus de force temporaire, le seul à donner aux tirs un tracé doré
+const ARDEUR = {mul: 1.5, dur: 8};
+const force = () => S.dmg * (S.or > 0 ? ARDEUR.mul : 1);
 function tierCheck() {
   const k = S.rate * S.dmg / S.p0; let t = 0; while (t < TIERS.length && k >= TIERS[t]) t++;
   if (t > S.tier) { S.tier = t; S.up = .9; S.banner = {text: TXT.tiers[t], sub: TXT.tierUp, t: 1.8}; sfx('up'); }
@@ -675,6 +675,8 @@ function step(dt) {
   S.ty = clamp(S.ty, 0, YMAX);
   S.y += (S.ty - S.y) * Math.min(1, dt * 14);
   if (S.jump > 0) S.jump -= dt;
+  // premières parties : rappeler le geste du saut, il n'y a pas de bouton
+  if (!S.seen.saut && SAVE.runs < 3) for (const o of S.o) if ((o.k === 'log' || o.k === 'esc') && o.d - S.y < 45 && o.d > S.y) { S.seen.saut = 1; S.banner = {text: 'Obstacle !', sub: 'Touche l’écran pour sauter', t: 2.6}; break; }
 
   // boss au programme
   if (S.bossI < S.bosses.length && S.scroll >= S.bosses[S.bossI].dist) spawnBoss(S.bosses[S.bossI++]);
@@ -705,19 +707,19 @@ function step(dt) {
   S.shot -= dt;
   if (S.shot <= 0) {
     S.shot += 1 / (S.rate * (1 - .55 * (S.cold || 0)) * (1 - (S.hush || 0)));
-    const nb = Math.min(S.n, 9), R = squadR(), dmg = S.n * S.dmg / nb;
+    const nb = Math.min(S.n, 9), R = squadR(), dmg = S.n * force() / nb;
     for (let i = 0; i < nb; i++) {
       const u = nb === 1 ? 0 : (i / (nb - 1)) * 2 - 1;
       const miss = Math.random() < S.miss ? (Math.random() < .5 ? -1 : 1) : 0;
       S.thrown++; if (miss) S.missed++;
-      S.b.push({x: S.x + u * R * .9 + rnd(-.012, .012), d: S.y + 1.5, dmg, miss});
+      S.b.push({x: S.x + u * R * .9 + rnd(-.012, .012), d: S.y + 1.5, dmg, miss, or: S.or > 0});
     }
   }
 
   pressTick(dt);
   stepRule(dt);
   // armes : missiles à tête chercheuse, laser, bombes
-  const pow = S.n * S.dmg;
+  const pow = S.n * force();
   if (S.w.missile && (S.wt.missile -= dt) <= 0) {
     const tg = S.z.filter(z => !z.dead && z.d > S.y + 4 && z.d < 125).sort((a, b) => (b.type === 'boss') - (a.type === 'boss') || a.d - b.d);
     if (tg.length) {
@@ -790,7 +792,7 @@ function step(dt) {
   for (const e of S.ex) { e.t += dt; e.d -= ADV * dt; if (e.t > .35) e.dead = true; }
 
   // balles
-  const bs = 130 * dt, volley = S.n * S.dmg;
+  const bs = 130 * dt, volley = S.n * force();
   for (const b of S.b) {
     if (b.miss) {   // boule ratée : elle part de travers, passe au-dessus et retombe sur le côté
       b.d += bs * .8; b.x += b.miss * .85 * dt;
@@ -823,6 +825,7 @@ function step(dt) {
         if (hit.hp <= 0) { hit.dead = true; splat(hit.x, hit.d, '#c98a3c', 8); applyBonus(hit.kind, hit.x, hit.d, p); }
       } else { const left = hit.type === 'blinde' ? 0 : b.dmg - hit.hp; hurt(hit, b.dmg, 'boule'); S.use.boule++;
         if (left > .05 && hit.dead) { b.dead = false; b.dmg = left; }   // le reste du coup traverse et touche le suivant
+        if (BOULES) BOULES.choc(b.x, hd);
         if (S.p.length < 200) S.p.push({x: hit.x + rnd(-.03, .03), d: hd, vx: rnd(-.4, .4), vy: rnd(.3, 1), h: .9, t: 0, life: .2, color: '#ffffff'}); }
     } else if (b.d > 118) b.dead = true;
   }
@@ -897,6 +900,7 @@ function step(dt) {
   if (S.shield > 0) S.shield -= dt;
   if (S.freeze > 0) S.freeze -= dt;
   if (S.magnet > 0) S.magnet -= dt;
+  if (S.or > 0) S.or -= dt;
   // verrous : sans la clé de la route, la partie s'arrête là
   if (S.wall) {
     S.wall.d -= ADV * dt;
@@ -953,7 +957,7 @@ function end(why) {   // why : 'dead' (plus de lutins), 'lock' (verrou sans clé
 /* ---------- rendu ---------- */
 const CH = .27;             // taille d'un personnage, en fraction de la demi-largeur du pont
 const OUT = '#0a0e16';      // couleur des contours
-const FD = '"Bowlby One","Arial Black",Impact,sans-serif', FB = '"Barlow Condensed","Arial Narrow",sans-serif';
+const FD = SKIN.police || '"Bowlby One","Arial Black",Impact,sans-serif', FB = '"Barlow Condensed","Arial Narrow",sans-serif';
 function resize() {
   const r = $('app').getBoundingClientRect();
   DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -1281,9 +1285,13 @@ function drawSquad() {
     const r2 = Math.sqrt((i + .5) / shown) * R, a = i * 2.39996;
     pts.push({x: S.x + Math.cos(a) * r2, d: S.y + Math.sin(a) * r2 * 9, i});
   }
+  if (S.or > 0) {   // lueur dorée sous la troupe ; elle clignote quand le bonus s'achève
+    const sO = sc(S.y), g = (R + .3) * half * sO, k = S.or < 2 && !reduced ? .35 + .5 * Math.abs(Math.sin(S.t * 9)) : .85;
+    ctx.save(); ctx.globalAlpha = k; ctx.drawImage(GLOW_WARM, px(S.x, sO) - g, py(sO) - g * .42, g * 2, g * .84); ctx.restore();
+  }
   if (S.tier || S.up > 0) {
     const s0 = sc(S.y), X0 = px(S.x, s0), Y0 = py(s0), rw = (R + .09) * half * s0, a = Math.max(0, S.up) / .9;
-    ctx.save(); ctx.strokeStyle = TIER_COL[S.tier]; ctx.globalAlpha = .35 + .5 * a; ctx.lineWidth = 2 + S.tier + 6 * a;
+    ctx.save(); ctx.strokeStyle = S.or > 0 ? '#ffcf4a' : TIER_COL[S.tier]; ctx.globalAlpha = .35 + .5 * a; ctx.lineWidth = 2 + S.tier + 6 * a;
     ctx.beginPath(); ctx.ellipse(X0, Y0, rw * (1 + .5 * (a ? 1 - a : 0)), rw * .3 * (1 + .5 * (a ? 1 - a : 0)), 0, 0, 7); ctx.stroke(); ctx.restore();
   }
   if (S.w.brasier) {   // lueur du brasero devant la troupe
@@ -1453,14 +1461,22 @@ function drawGate(g) {
     if (h > 26) { ctx.font = `700 ${h * .2}px ${FB}`; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText(small.toUpperCase(), (x0 + x1) / 2, Y - h * .1); }
   }
   // portique
-  const m = ctx.createLinearGradient(0, 0, pw, 0); m.addColorStop(0, '#7c9da5'); m.addColorStop(.4, '#304957'); m.addColorStop(1, '#0e2939');
+  const m = ctx.createLinearGradient(0, 0, pw, 0); const bois = SKIN.lueur, fer = bois ? ['#8a5f3c', '#543620', '#27170e'] : ['#7c9da5', '#304957', '#0e2939']; m.addColorStop(0, fer[0]); m.addColorStop(.4, fer[1]); m.addColorStop(1, fer[2]);
   for (const x of [-1, 0, 1]) {
     const X = px(x, s) - pw / 2;
     ctx.save(); ctx.translate(X, 0); ctx.fillStyle = m; ctx.fillRect(0, Y - h - pw, pw, h + pw); ctx.restore();
     ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, 2 * s); ctx.strokeRect(X, Y - h - pw, pw, h + pw);
   }
-  ctx.fillStyle = '#2b3549'; ctx.fillRect(px(-1, s) - pw / 2, Y - h - pw * 1.6, px(1, s) - px(-1, s) + pw, pw * 1.1);
+  ctx.fillStyle = bois ? '#4a301d' : '#2b3549'; ctx.fillRect(px(-1, s) - pw / 2, Y - h - pw * 1.6, px(1, s) - px(-1, s) + pw, pw * 1.1);
   ctx.strokeRect(px(-1, s) - pw / 2, Y - h - pw * 1.6, px(1, s) - px(-1, s) + pw, pw * 1.1);
+  if (bois) {   // poutre de bois : veines, puis bourrelet de neige
+    const xa = px(-1, s) - pw / 2, wb = px(1, s) - px(-1, s) + pw, yb = Y - h - pw * 1.6;
+    ctx.fillStyle = 'rgba(226,170,112,.28)'; ctx.fillRect(xa, yb + pw * .3, wb, Math.max(.6, pw * .12)); ctx.fillStyle = 'rgba(18,9,4,.4)'; ctx.fillRect(xa, yb + pw * .7, wb, Math.max(.6, pw * .14));
+    ctx.beginPath(); ctx.moveTo(xa - pw * .3, yb + pw * .16);
+    for (let i = 0; i <= 14; i++) ctx.lineTo(xa - pw * .3 + (wb + pw * .6) * i / 14, yb - pw * (.32 + .3 * winterNoise(i + 3)));
+    for (let i = 14; i >= 0; i--) ctx.lineTo(xa - pw * .3 + (wb + pw * .6) * i / 14, yb + pw * (.1 + .34 * winterNoise(i + 40)));
+    ctx.closePath(); ctx.fillStyle = '#e9f3ff'; ctx.fill();
+  }
 }
 const CRATE = {rate: 'CAD', dmg: 'FOR', sol: '+LUT', napalm: 'GEL', acc: 'VIS', missile: 'FLO', laser: 'SOU', bomb: 'BOU', onde: 'OND', eclair: 'ÉCL', egide: 'CLO', brasier: 'BRA'};
 function drawCrate(c) {
@@ -1479,6 +1495,7 @@ function drawCrate(c) {
   ctx.restore();
   MotionFX.spark(X + u * .35, Y - u * .9 + bob, u * .12, c.x * 4);
 }
+let BOULES = null;   // boules illustrées (boules-noel.js) ; sans elles, le dessin d'origine
 function drawBullets() {
   if (S.laserOn > 0) {
     const k = .7 + .3 * Math.sin(S.t * 60), lift = half * CH * .8;
@@ -1486,9 +1503,11 @@ function drawBullets() {
     for (const [w, col] of [[.11 * lw, `rgba(60,140,255,${.3 * k})`], [.055 * lw, `rgba(120,215,255,${.75 * k})`], [.018 * lw, '#ffffff']]) { ctx.fillStyle = col; quad(S.x - w, S.x + w, S.y + 1, FAR, lift); }
     const g = half * .5; const sL = sc(S.y + 1); ctx.drawImage(GLOW_CYAN, px(S.x, sL) - g / 2, py(sL) - lift * sL - g / 2, g, g);
   }
-  const lift = half * CH * .95, tr = S.tier, tcol = TIER_COL[tr];
+  if (BOULES) return BOULES.tir();
+  const lift = half * CH * .95, palier = S.tier;
   ctx.strokeStyle = '#4d74ad';
   for (const b of S.b) {
+    const tr = b.or ? Math.max(3, palier) : palier, tcol = b.or ? '#ffc62e' : TIER_COL[tr];
     const s = sc(b.d), X = px(b.x, s), r = Math.max(2, 6 * s) * (1 + .16 * tr);
     // une boule ratée monte et passe au-dessus des sapins
     const Y = py(s) - lift * s - (b.miss ? Math.sin(Math.min(1, b.d / 100) * Math.PI) * half * .5 : 0);
@@ -1519,6 +1538,7 @@ function drawWeapons() {
   for (const o of S.bm) {  // boule géante
     const u = o.t / o.T, s = sc(o.d0 + (o.d1 - o.d0) * u), X = px(o.x0 + (o.x1 - o.x0) * u, s), gy = py(s), Y = gy - Math.sin(Math.PI * u) * half * .6 - half * .1 * s, r = (5 + 14 * s) * (.7 + .3 * S.w.bomb);
     ctx.drawImage(SHADOW, X - r * 1.6, gy - r * .5, r * 3.2, r);
+    if (BOULES) { BOULES.geante(X, Y, r, u); continue; }
     disc(ctx, X, Y, r, '#ffffff', Math.max(1.5, 2.5 * s));
     ctx.fillStyle = 'rgba(120,160,215,.35)'; ctx.beginPath(); ctx.arc(X + r * .25, Y + r * .25, r * .6, 0, 7); ctx.fill();
   }
@@ -1541,6 +1561,7 @@ function drawWeapons() {
     ctx.beginPath(); ctx.ellipse(X, Y, R * 1.25, R * .42, 0, 0, 7); ctx.stroke();
     ctx.globalAlpha = 1 - a * a;
     ctx.drawImage(GLOW_SNOW, X - R * 1.3, Y - R * 1.75, R * 2.6, R * 2.6);
+    if (BOULES) BOULES.gerbe(X, Y, R, a);
   }
   ctx.globalAlpha = 1;
 }
@@ -1586,6 +1607,7 @@ function draw() {
     drawWeapons();
     for (const q of S.p) {
       const s = sc(q.d), a = 1 - q.t / q.life, X = px(q.x, s), Y = py(s) - q.h * half * .2 * s;
+      if (BOULES && BOULES.grain(q, s, a, X, Y)) continue;
       if (q.color === 'smoke') { ctx.globalAlpha = a * .35; ctx.fillStyle = '#c9d2de'; ctx.beginPath(); ctx.arc(X, Y, (3 + 9 * (1 - a)) * s, 0, 7); ctx.fill(); }
       else { ctx.globalAlpha = a; ctx.fillStyle = q.color; ctx.beginPath(); ctx.arc(X, Y, Math.max(1, 3.4 * s), 0, 7); ctx.fill(); }
     }
@@ -1617,7 +1639,7 @@ function draw() {
     }
     if (S.banner) {
       ctx.globalAlpha = Math.min(1, S.banner.t * 2.5);
-      ctx.font = `${Math.min(42, W * .09)}px ${FD}`; ctx.lineWidth = 7; ctx.strokeStyle = OUT;
+      ctx.font = `${Math.min(42, W * .09)}px ${FD}`; ctx.lineWidth = SKIN.police ? 4 : 7; ctx.strokeStyle = OUT;
       const bannerWidth=ctx.measureText(S.banner.text).width;
       if(bannerWidth>W*.88)ctx.font=`${Math.min(42,W*.09)*W*.88/bannerWidth}px ${FD}`;
       ctx.strokeText(S.banner.text, cx, H * .4); ctx.fillStyle = COL.danger; ctx.fillText(S.banner.text, cx, H * .4);
@@ -1641,7 +1663,7 @@ const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(
 function hud() {
   $('vN').textContent = S.n;
   $('vR').textContent = S.rate.toFixed(1);
-  $('vD').textContent = S.dmg.toFixed(1);
+  $('vD').textContent = force().toFixed(1); $('vD').style.color = S.or > 0 ? '#ffd45e' : '';
   $('vK').textContent = S.kills;
   const pct = S.endless ? S.scroll / S.L % 1 : S.fin && S.bosses.length ? 1 : Math.min(1, S.scroll / S.L);
   $('fill').style.width = pct * 100 + '%';
@@ -1658,7 +1680,7 @@ function start(routeId, stage) {
   document.querySelectorAll('.mg').forEach(e => e.remove());
   newGame(route, stage); mode = 'play';
   noter('depart', {route: route.id, etape: stage + 1, niveau: SAVE.lvl, parties: SAVE.runs}); last = 0; document.body.dataset.mode = mode; document.body.dataset.route = route.id;
-  $('menu').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = false; $('bJump').hidden = false; $('slots').hidden = false;
+  $('menu').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('hud').hidden = false; $('slots').hidden = false;
   $('routeLabel').textContent = route.name + ' · ' + (S.endless ? TXT.endless.toLowerCase() : 'étape ' + (stage + 1));
   $('terrainLabel').textContent = TXT.terrain[route.like || route.id]; $('lK').textContent = TXT.killedShort;
   // repères de la barre : record, verrous, boss
@@ -1698,7 +1720,7 @@ cv.addEventListener('pointerdown', e => {
   // un doigt tombé juste à côté d'un objet en marge le ramasse : il ne déplace pas la troupe et ne la fait pas sauter
   for (const m of S.mg) { if (m.dead) continue; const r = m.el.getBoundingClientRect(), pad = 28;
     if (e.clientX > r.left - pad && e.clientX < r.right + pad && e.clientY > r.top - pad && e.clientY < r.bottom + pad) { m.dead = true; m.el.remove(); grab(m); return; } }
-  if (drag) return;   // un seul doigt conduit la troupe ; un second toucher ne la déplace pas
+  if (drag) { jump(); return; }   // un seul doigt conduit la troupe ; un second, posé n'importe où, la fait sauter
   drag = {id: e.pointerId, x: e.clientX, y: e.clientY, tx: S.tx, y0: py(sc(S.ty)), t: performance.now(), moved: false};
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
 });
@@ -1713,10 +1735,9 @@ cv.addEventListener('pointermove', e => {
 });
 cv.addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id) return; if (!drag.moved && performance.now() - drag.t < 260) jump(); drag = null; });
 cv.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) drag = null; });
-$('bJump').addEventListener('pointerdown', e => { e.preventDefault(); if (mode === 'play') jump(); });
 // iPad : un double toucher ouvre la loupe de sélection de texte. On l'empêche sur les zones de jeu ; les pointer events passent quand même.
 for (const ev of ['touchstart', 'touchend']) document.addEventListener(ev, e => {
-  if (e.target === cv || (e.target.closest && e.target.closest('#bJump, .mg, #slots'))) e.preventDefault();
+  if (e.target === cv || (e.target.closest && e.target.closest('.mg, #slots'))) e.preventDefault();
 }, {passive: false});
 document.addEventListener('dblclick', e => e.preventDefault());
 
@@ -1785,7 +1806,7 @@ const MAST = {boule: {n: 'Boules de neige', base: 150, fx: '+3 % de force par ni
   laser: {n: 'Souffle glacé', base: 10, fx: '+10 % de dégâts par niveau'}, bomb: {n: 'Boules géantes', base: 12, fx: '+10 % de dégâts par niveau'},
   onde: {n: 'Onde de givre', base: 10, fx: '+10 % de dégâts par niveau', w: 2}, eclair: {n: 'Éclair d’étoile', base: 20, fx: '+10 % de dégâts par niveau', w: 2}, egide: {n: 'Cloche de houx', base: 8, fx: 'se recharge 5 % plus vite par niveau', w: 2}, brasier: {n: 'Brasero', base: 15, fx: '+10 % de dégâts par niveau', w: 2},
   esquive: {n: 'Esquive', base: 5, fx: '10 % de chance par niveau d\u2019éviter un obstacle touché, 2 % après le niveau 5'}, collecte: {n: 'Collecte', base: 25, fx: 'ramasse de plus loin'}};
-const GADGETS = {blizzard: 'Blizzard', bouclier: 'Bouclier', renforts: 'Renforts', gel: 'Gel', aimant: 'Aimant'};
+const GADGETS = {blizzard: 'Blizzard', bouclier: 'Bouclier', renforts: 'Renforts', gel: 'Gel', aimant: 'Aimant', ardeur: 'Ardeur'};
 const SAVE_KEY = 'nuit-sapins-aventure-v1';
 function freshSave() {
   return {v: 1, lvl: 1, xp: 0, pts: 0, txp: 0, runs: 0, w2: 0, res: {bois: 0, cristal: 0, ruban: 0, etoile: 0, resine: 0, braise: 0, ombre: 0, plume: 0}, gear: {force: 0, cadence: 0, precision: 0, troupe: 0},
@@ -1884,7 +1905,7 @@ function showEnd() {
   $('endMast').textContent = r.mast.length ? 'Maîtrise gagnée : ' + r.mast.join(', ') : '';
   $('bAgain').textContent = win ? 'Étape suivante' : 'Réessayer l\u2019étape';
   $('bAgain').style.display = (win && last) || locked ? 'none' : '';
-  $('end').hidden = false; $('hud').hidden = true; $('bJump').hidden = true; $('slots').hidden = true;
+  $('end').hidden = false; $('hud').hidden = true; $('slots').hidden = true;
 }
 
 /* ---------- objets en marge et gadgets ---------- */
@@ -1914,6 +1935,7 @@ function useGadget(g) {
   if (g === 'renforts') addSoldiers(Math.round(5 + 8 * S.q), x, d);
   if (g === 'gel') { S.freeze = 6; floater(TXT.gel, x, d, '#9fe8ff'); }
   if (g === 'aimant') { S.magnet = 10; floater('Aimant', x, d, '#9fe8ff'); }
+  if (g === 'ardeur') { S.or = ARDEUR.dur; S.up = .9; floater('Force ×' + String(ARDEUR.mul).replace('.', ','), x, d, '#ffd45e'); }
   sfx('up');
 }
 function renderSlots() {
@@ -1959,7 +1981,7 @@ function renderMeta() {
 function showMeta() {
   mode = 'menu'; S = null; selStage = null; document.body.dataset.mode = mode;
   document.querySelectorAll('.mg').forEach(e => e.remove());
-  $('end').hidden = true; $('hud').hidden = true; $('bJump').hidden = true; $('slots').hidden = true; $('pause').hidden = true; $('menu').hidden = false;
+  $('end').hidden = true; $('hud').hidden = true; $('slots').hidden = true; $('pause').hidden = true; $('menu').hidden = false;
   renderMeta();
 }
 let resetArmed = false;
@@ -2036,5 +2058,7 @@ noter('visite', {niveau: SAVE.lvl, parties: SAVE.runs});
 </script>
 <script src="bestiaire.js"></script>
 <script src="objets-noel.js"></script>
+<script src="route-noel.js"></script>
+<script src="boules-noel.js"></script>
 </body>
 </html>

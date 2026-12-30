@@ -5,7 +5,7 @@ const HERO_GAP = .09;     // ouverture derrière lui, en demi-largeurs de route 
 const HERO_STEP = 1.5;    // recul du rang arrière, en unités de route
 const HERO_KEYS = ['lanterne', 'bottes', 'pioche', 'corde'];   // un objet de plus par nouveau monde ouvert
 const HERO_IMG = {};
-if (SKIN.id === 'noel') for (const k of ['acte1', 'acte2-0', 'acte2-1', 'acte2-2', 'acte2-3', 'acte2-4']) { HERO_IMG[k] = new Image(); HERO_IMG[k].src = 'assets/heros/' + k + '.png'; }
+if (SKIN.id === 'noel') for (const k of ['acte1', 'acte2-0', 'acte2-1', 'acte2-2', 'acte2-3', 'acte2-4']) { HERO_IMG[k] = new Image(); HERO_IMG[k].src = 'assets/acte1/heros-' + k + '.webp'; }
 // acte 1 : pompon allumé ; acte 2, dès que les nouveaux mondes s'ouvrent : cape bleue et outils
 function heroLook() { return w2Open() ? 'acte2-' + HERO_KEYS.filter(k => SAVE.keys[k]).length : 'acte1'; }
 function heroImage() { const img = HERO_IMG[heroLook()]; return img && img.complete && img.naturalWidth ? img : null; }
