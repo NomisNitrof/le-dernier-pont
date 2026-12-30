@@ -311,7 +311,9 @@ const PRESS = {
   obs: .4,        // obstacles plus rapprochés, par cran
   cost: 1,        // coût d'un rocher ou d'un obstacle, par cran
   share: .25,     // mais jamais plus que cette part de la troupe
-  bell: 4,        // lutins qu'une charge de cloche peut sauver sur un rocher ou un obstacle
+  bell: .5,       // part des pertes qu'une charge de cloche évite sur un rocher ou un obstacle : elle amortit, elle n'annule plus
+  least: .15,     // un rocher ou un obstacle coûte au moins cette part de la troupe, même sans pression
+  deep: 3,        // profondeur touchée par un rocher : avancer ou reculer permet d'en sortir
   dodge: .2,      // part de la maîtrise Esquive perdue par cran
 };
 function pressInit(st) {
@@ -326,9 +328,9 @@ function pressTick(dt) {
   if ((S.calm += dt) < PRESS.every || S.press >= S.pmax) return;
   S.calm = 0; S.press++;
 }
-const heavy = k => Math.max(k, Math.min(Math.round(k * (1 + PRESS.cost * S.press)), Math.floor(S.n * PRESS.share)));   // coût d'un rocher ou d'un obstacle
-// maîtrise Esquive : 10 % par niveau jusqu'à 5, puis 2 % ; à 10 % jusqu'au bout, plus aucun obstacle ne comptait
-const dodgeChance = l => (.1 * Math.min(l, 5) + .02 * Math.max(0, l - 5)) * (1 - PRESS.dodge * S.press);
+const heavy = k => Math.max(k, S.route.world ? Math.ceil(S.n * PRESS.least) : 0, Math.min(Math.round(k * (1 + PRESS.cost * S.press)), Math.floor(S.n * PRESS.share)));   // coût d'un rocher ou d'un obstacle
+// maîtrise Esquive : 5 % par niveau jusqu'à 5, puis 1 % (30 % au plus) : sauter doit rester le vrai moyen de passer
+const dodgeChance = l => (.05 * Math.min(l, 5) + .01 * Math.max(0, l - 5)) * (1 - PRESS.dodge * S.press);
 function ruleHint(text, sub) { if (!S.seen['rule']) { S.seen['rule'] = 1; S.banner = {text, sub, t: 2.8}; } }
 function stepRule(dt) {
   const w = S.route.world; if (!w || S.over || S.fin) return;
@@ -366,12 +368,13 @@ function stepRule(dt) {
       k.t += dt; if (k.t < 0) continue;
       if (k.x == null) {   // le premier et le troisième visent la troupe, le deuxième l'endroit où elle s'enfuit
         const dir = Math.abs(S.tx - S.x) > .04 ? Math.sign(S.tx - S.x) : S.x > 0 ? -1 : 1;
+        k.d = S.y + 1;   // la profondeur est fixée dès que l'ombre apparaît : la pierre ne suit pas une troupe qui avance ou recule
         k.x = clamp(S.x + (k.k === 1 ? dir * .45 : rnd(-.1, .1)), -.85, .85);
         k.aim = k.k === 1 ? 0 : PRESS.aim * S.press; k.press = S.press;   // fixés ici : si la pression change en cours de chute, une ombre figée le reste ; celle qui coupe la fuite ne suit pas
       }
       if (k.t < k.aim) k.x = clamp(k.x + clamp(S.x - k.x, -PRESS.aimV * dt, PRESS.aimV * dt), -.85, .85);   // puis l'ombre se fige : c'est le moment de s'écarter
       k.lock = k.t >= k.aim;
-      if (k.t >= R.fall) { k.dead = true; S.shake = .45; explode(k.x, S.y + 1, .22, 5, hpAt(S.q) * 3, 'boom'); if (Math.abs(k.x - S.x) < R.r + squadR() * .6) loseSoldiers(heavy(R.cost[i]), true); }
+      if (k.t >= R.fall) { k.dead = true; S.shake = .45; explode(k.x, k.d, .22, 5, hpAt(S.q) * 3, 'boom'); if (Math.abs(k.x - S.x) < R.r + squadR() * .6 && Math.abs(k.d - 1 - S.y) < PRESS.deep + squadR() * 5) loseSoldiers(heavy(R.cost[i]), true); }
     }
     ru.rocks = ru.rocks.filter(k => !k.dead);
   }
@@ -410,9 +413,9 @@ function drawRule() {
   }
   if (w === 'cime') for (const k of ru.rocks) {   // ombre qui grandit, puis le rocher
     if (k.x == null) continue;
-    const u = k.t / RULE.cime.fall, s = sc(S.y + 1), X = px(k.x, s), Y = py(s), r = RULE.cime.r * half * s;
-    ctx.save(); ctx.globalAlpha = .25 + .45 * u; ctx.fillStyle = '#12060a'; ctx.beginPath(); ctx.ellipse(X, Y, r * (.4 + .6 * u), r * .3 * (.4 + .6 * u), 0, 0, 7); ctx.fill();
-    ctx.globalAlpha = 1; ctx.strokeStyle = '#ff6b5a'; ctx.lineWidth = k.press && k.lock ? 4 : 2; if (!k.press || !k.lock) ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.ellipse(X, Y, r, r * .3, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    const u = k.t / RULE.cime.fall, s = sc(k.d), X = px(k.x, s), Y = py(s), r = RULE.cime.r * half * s, rh = (py(sc(k.d - PRESS.deep)) - py(sc(k.d + PRESS.deep))) / 2;
+    ctx.save(); ctx.globalAlpha = .25 + .45 * u; ctx.fillStyle = '#12060a'; ctx.beginPath(); ctx.ellipse(X, Y, r * (.4 + .6 * u), rh * (.4 + .6 * u), 0, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1; ctx.strokeStyle = '#ff6b5a'; ctx.lineWidth = k.press && k.lock ? 4 : 2; if (!k.press || !k.lock) ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.ellipse(X, Y, r, rh, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
     const ry = Y - (1 - u * u) * H * .75, rr = r * .55;
     ctx.fillStyle = '#5b5560'; ctx.strokeStyle = '#1a1418'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X - rr, ry); ctx.lineTo(X - rr * .4, ry - rr); ctx.lineTo(X + rr * .7, ry - rr * .7); ctx.lineTo(X + rr, ry + rr * .2); ctx.lineTo(X + rr * .2, ry + rr * .8); ctx.lineTo(X - rr * .8, ry + rr * .6); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
@@ -618,10 +621,10 @@ function addSoldiers(k, x, d) {
   if (k > 0) { S.n += k; floater('+' + k, x, d, COL.slicker); sfx('up'); }
   else if (k < 0) loseSoldiers(-k);
 }
-function loseSoldiers(k, lourd) {   // lourd : rocher ou obstacle, une charge de cloche n'en arrête qu'une partie
+function loseSoldiers(k, lourd) {   // lourd : rocher ou obstacle, une charge de cloche n'en amortit que la moitié
   if (S.a3 && S.a3.bas) return;   // pendant la bascule, seuls les souffles comptent
   if (S.shield > 0 || k <= 0) return;
-  if (S.egide > 0) { S.egide--; S.use.egide++; S.up = .9; floater('Paré', S.x, S.y + 2, '#9fe8ff'); sfx('pop'); if (!lourd || (k -= PRESS.bell) <= 0) return; }
+  if (S.egide > 0) { S.egide--; S.use.egide++; S.up = .9; floater(lourd ? 'Amorti' : 'Paré', S.x, S.y + 4, '#9fe8ff'); sfx('pop'); if (!lourd) return; k = Math.max(1, Math.ceil(k * (1 - PRESS.bell))); }
   if (Math.random() < .08 * SAVE.talents.endurance) { floater('Tenu bon', S.x, S.y + 2, COL.gate); return; }
   k = Math.min(k, S.n); if (k <= 0) return;
   S.n -= k; S.lost += k; S.shake = .25; S.flash = .2;
@@ -1830,7 +1833,7 @@ const TALENTS = {endurance: {n: 'Endurance', max: 3, fx: '8 % de chance par rang
 const MAST = {boule: {n: 'Boules de neige', base: 150, fx: '+3 % de force par niveau'}, missile: {n: 'Flocons guidés', base: 60, fx: '+10 % de dégâts par niveau'},
   laser: {n: 'Souffle glacé', base: 10, fx: '+10 % de dégâts par niveau'}, bomb: {n: 'Boules géantes', base: 12, fx: '+10 % de dégâts par niveau'},
   onde: {n: 'Onde de givre', base: 10, fx: '+10 % de dégâts par niveau', w: 2}, eclair: {n: 'Éclair d’étoile', base: 20, fx: '+10 % de dégâts par niveau', w: 2}, egide: {n: 'Cloche de houx', base: 8, fx: 'se recharge 5 % plus vite par niveau', w: 2}, brasier: {n: 'Brasero', base: 15, fx: '+10 % de dégâts par niveau', w: 2},
-  esquive: {n: 'Esquive', base: 5, fx: '10 % de chance par niveau d\u2019éviter un obstacle touché, 2 % après le niveau 5'}, collecte: {n: 'Collecte', base: 25, fx: 'ramasse de plus loin'}};
+  esquive: {n: 'Esquive', base: 5, fx: '5 % de chance par niveau d\u2019éviter un obstacle touché, 1 % après le niveau 5'}, collecte: {n: 'Collecte', base: 25, fx: 'ramasse de plus loin'}};
 const GADGETS = {blizzard: 'Blizzard', bouclier: 'Bouclier', renforts: 'Renforts', gel: 'Gel', aimant: 'Aimant', ardeur: 'Ardeur'};
 const SAVE_KEY = 'nuit-sapins-aventure-v1';
 function freshSave() {
