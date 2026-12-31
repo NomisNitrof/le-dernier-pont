@@ -7,6 +7,16 @@ const A3W = {   // n : niveau de l'allié, de 1 à 5
   vapeur: {delai: n => 8 - .8 * n, porte: n => 22 + 4 * n, demi: .5, seuil: 3, patience: 3.5, pousse: n => 20 + 6 * n, coup: n => 7.5 + 3 * n, revele: 4},
   rallumage: {delai: n => (8 - n) / n, cible: 5, portee: 62, max: n => n, vie: n => 5 + n, feu: .9},
 };
+/* Ce que l'écran de choix dit de chaque arme. Les chiffres sortent des formules ci-dessus : changer un réglage change l'écran.
+   Une salve : un tir de toute la troupe. « % du tir » : comparé au tir continu de toute la troupe. */
+const a3Nb = (v, u = '') => String(Math.round(v * 10) / 10).replace('.', ',') + (u && '\u00a0' + u), a3Fois = v => a3Nb(v, 'salves'), a3Tir = v => Math.round(v * 100) + '\u00a0% du tir';
+const A3_POUVOIR = {
+  cognee: {effet: 'Traverse les rangs et frappe à l’aller, puis au retour.', chiffres: [['Dégâts par passage', n => a3Fois(A3W.cognee.coup(n))], ['Un lancer toutes les', n => a3Nb(A3W.cognee.delai(n), 's')]]},
+  pigne: {effet: 'Attire les ennemis au même endroit, puis éclate.', chiffres: [['Explosion', n => a3Fois(A3W.pigne.eclat(n))], ['Attire pendant', n => a3Nb(A3W.pigne.tient(n), 's')], ['Prête toutes les', n => a3Nb(A3W.pigne.delai(n), 's')]]},
+  guirlande: {effet: 'Barre la piste, retient et brûle les ennemis. Montre les fantômes.', chiffres: [['Brûlure', n => a3Tir(A3W.guirlande.brule(n))], ['Tient', n => a3Nb(A3W.guirlande.tient(n), 's')], ['Repos entre deux', n => a3Nb(A3W.guirlande.delai(n) - 2, 's')]]},
+  vapeur: {effet: 'Repousse les ennemis proches, révèle les fantômes, fait reculer le vide.', chiffres: [['Dégâts', n => a3Fois(A3W.vapeur.coup(n))], ['Portée', n => a3Nb(A3W.vapeur.porte(n), 'm')], ['Prête toutes les', n => a3Nb(A3W.vapeur.delai(n), 's')]]},
+  rallumage: {effet: 'L’ennemi cerclé d’or, une fois vaincu, combat pour toi.', chiffres: [['Ennemis ralliés', n => A3W.rallumage.max(n) + ' à la fois'], ['Durée', n => a3Nb(A3W.rallumage.vie(n), 's')], ['Force de chacun', () => a3Tir(A3W.rallumage.feu)]]},
+};
 const a3F = () => S.n * S.dmg * S.a3.force;
 const a3Vivants = f => S.z.filter(z => !z.dead && z.mode !== 'hidden' && f(z));
 const a3Hud = () => A3_ARMES.map((k, i) => S.a3.arm[k] ? '   ' + a3Nom(i) + ' ' + '\u25cf'.repeat(S.a3.arm[k]) + '\u25cb'.repeat(5 - S.a3.arm[k]) : '').join('');

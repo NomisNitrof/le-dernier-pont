@@ -94,7 +94,8 @@ function a3Setup() {   // appelé au démarrage de la page, quand les tables du 
     else if (b.dataset.al) { A3P.choix = +b.dataset.al; A3.parle = 1; a3Ecrire(); sfx('pick'); }
     else if (b.dataset.niv) { const i = a3Al(), n = a3Niv(i), p = A3.allies.prix(n); if (n < a3Meilleur() && A3P.vest >= p) { A3P.vest -= p; A3P.niv[i] = n + 1; A3.parle = 2; a3Ecrire(); sfx('up'); } }
     else { start('ecroule', 0); return; }
-    a3Intro();
+    const al = b.dataset.al, y = b.getBoundingClientRect().top; a3Intro();
+    if (al) p.scrollTop += p.querySelector('[data-al="' + al + '"]').getBoundingClientRect().top - y;   // la fiche ouverte plus haut se referme : l'allié touché reste sous le doigt
   });
 }
 function a3Bulle(who, text) {
@@ -108,15 +109,21 @@ const A3_REGLES = [
   ['<b>Tu marches sur les toits des wagons.</b> Saute chaque vide entre deux toits.', '<b>Le vide monte plus souvent.</b>'],
   ['<b>Tous les dangers reviennent,</b> et le vide n’attend plus.', '<b>Ce qui dort au bout souffle par couloirs :</b> quitte ceux qui s’éclairent.'],
 ];
+// un allié à comparer : pouvoir et aide à la troupe pour tous ; geste, chiffres et niveau suivant pour celui qu'on touche
+function a3Carte(k, on, points, prix) {
+  const T = a3All().secs[k], n = a3Niv(k), P = A3_POUVOIR[A3_ARMES[k]], plus = Math.min(A3.allies.max, n + 1), troupe = m => '+' + Math.round(A3.allies.appui[k] * m * 100) + ' %';
+  const ligne = (nom, f) => '<tr><th scope="row">' + nom + '</th><td>' + f(n) + '</td>' + (plus > n ? '<td>' + f(plus) + '</td>' : '') + '</tr>';
+  return '<div class="a3-carte' + (on ? ' on' : '') + '"><button type="button" data-al="' + k + '" aria-pressed="' + on + '"><svg viewBox="0 0 96 96" aria-hidden="true">' + a3Face(T.allie) + '</svg><span><strong>' + T.allie + points(n) + '</strong><span><b>' + T.arme + '.</b> ' + P.effet + '</span><small>Force de la troupe : ' + troupe(n) + '</small></span></button>'
+    + (on ? '<div class="a3-detail"><p><b>À toi de jouer :</b> ' + T.geste.charAt(0).toLowerCase() + T.geste.slice(1) + '.</p><table><tr><td></td><th scope="col">Niveau ' + n + '</th>' + (plus > n ? '<th scope="col">Niveau ' + plus + '</th>' : '') + '</tr>' + P.chiffres.map(c => ligne(c[0], c[1])).join('') + ligne('Force de la troupe', troupe) + '</table>' + (/salves/.test(P.chiffres[0][1](n)) ? '<small>Une salve = un tir de toute ta troupe.</small>' : '')
+      + (n < a3Meilleur() ? '<button type="button" class="a3-plus" data-niv="1"' + (A3P.vest < prix ? ' disabled' : '') + '>Niveau ' + plus + ' : ' + prix + ' Vestiges (tu en as ' + A3P.vest + ')</button>' : '') + '</div>' : '') + '</div>';
+}
 function a3Intro() {
   const T = a3T(), N = A3.vide.niveaux, i = A3.tr, u = a3Sec(), al = a3Al(), L = al < 0 ? null : a3L(), nv = al < 0 ? 0 : a3Niv(al), prix = A3.allies.prix(nv);
   const points = n => '<i aria-label="niveau ' + n + '">' + '\u25cf'.repeat(n) + '\u25cb'.repeat(A3.allies.max - n) + '</i>';
   const dit = !A3.parle || !L ? T.depart : [L.allie, a3Dit(al)[A3.parle === 2 ? 'niveau' : 'choisi']];
   $('a3intro').innerHTML = '<div class="a3-trs" role="group" aria-label="Tronçon">' + A3.secs.map((_, k) => '<button type="button" data-tr="' + k + '" aria-pressed="' + (k === i) + '"' + (k < A3P.fait ? ' class="fait"' : '') + ' aria-label="Tronçon ' + (k + 1) + (k < A3P.fait ? ', franchi' : '') + '">' + (k + 1) + '</button>').join('') + '</div>'
     + '<h2>' + T.titre + '</h2>' + a3Bulle(dit[0], dit[1])
-    + (L ? '<div class="a3-choix"><b>' + (i > 1 ? 'Qui marche avec toi ?' : 'Aubin marche avec toi'.replace('Aubin', L.allie)) + '</b><div role="group" aria-label="Allié">' + A3_ARMES.slice(0, i).map((_, k) => '<button type="button" data-al="' + k + '" aria-pressed="' + (k === al) + '"><svg viewBox="0 0 96 96" aria-hidden="true">' + a3Face(a3All().secs[k].allie) + '</svg><span>' + a3All().secs[k].allie.replace('La ', '') + '</span>' + points(a3Niv(k)) + '</button>').join('') + '</div>'
-      + '<p><b>' + L.arme + ', niveau ' + nv + '.</b> ' + a3Dit(al).role + '.</p>'
-      + (nv < a3Meilleur() ? '<button type="button" class="a3-plus" data-niv="1"' + (A3P.vest < prix ? ' disabled' : '') + '>Niveau ' + (nv + 1) + ' pour ' + prix + ' Vestiges (tu en as ' + A3P.vest + ')</button>' : '') + '</div>' : '')
+    + (L ? '<div class="a3-choix"><b>' + (i > 1 ? 'Qui marche avec toi ? Un seul allié.' : L.allie + ' marche avec toi') + '</b>' + A3_ARMES.slice(0, i).map((_, k) => a3Carte(k, k === al, points, prix)).join('') + '</div>' : '')
     + '<ul class="a3-how">' + A3_REGLES[i].map(x => '<li>' + x + '</li>').join('') + '<li><b>Tes anciennes armes sont à ' + Math.round(u.usure * 100) + ' %.</b></li></ul>'
     + '<div class="a3-niv" role="group" aria-label="Force du vide"><span>Le vide</span>' + Object.keys(N).map(k => '<button type="button" data-vide="' + k + '" aria-pressed="' + (k === A3.niveau) + '">' + N[k].n + '</button>').join('') + '</div>'
     + '<button type="button" class="big" id="a3go">Partir' + (L ? ' avec ' + L.allie.replace('La ', 'la ') : '') + '</button>';

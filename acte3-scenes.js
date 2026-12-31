@@ -80,21 +80,21 @@ const A3_SCENES = {
       ['Alma', 'Choisis bien lequel. Il se souviendra à quoi servent ses mains.']]},
   ],
 };
-/* Ce que dit un allié quand on le choisit, quand il monte de niveau, et quand le premier souffle l'emporte. aide : tronçon, danger qu'il facilite. */
+/* Ce que dit un allié quand on le choisit, quand il monte de niveau, et quand le premier souffle l'emporte. */
 const A3_ALLIES = {
   noel: [
-    {choisi: 'Bon. Le traîneau se passera de mes bras. Han.', niveau: 'Je l’ai affûtée pendant que tu dormais. Elle coupe le vent, maintenant.', projete: 'Ta moufle. Serre. SERRE !', role: 'Traverse les rangs, puis revient vers toi'},
-    {choisi: 'C’est moi ? C’est vraiment moi ? Je prends mes pignes !', niveau: 'J’ai grandi d’un doigt. Mesure. Si, si, mesure.', projete: 'Me lâche pas, je suis légère !', role: 'Attire les ennemis à elle, puis éclate'},
-    {choisi: 'Enfin. Le traîneau, ça ne se rallume pas.', niveau: 'Deux ampoules de plus. Je les gardais pour une occasion. C’en est une.', projete: 'La guirlande ! Attrape la guirlande !', role: 'Barre la piste, retient et brûle'},
-    {choisi: 'Qui garde la chaudière ? Barnabé ? BARNABÉ, TOUCHE À RIEN !', niveau: 'J’ai monté la pression ! Beaucoup ! Recule un peu !', projete: 'Je reviens avec le train ! JE REVIENS !', role: 'Repousse, révèle les fantômes, écarte le vide'},
-    {choisi: 'Je marche lentement. Tu verras, on s’y fait.', niveau: 'J’ai retrouvé un geste que j’avais oublié. Ça en rallumera un de plus.', projete: 'Pas encore. Pas lui.', role: 'Un ennemi vaincu combat avec toi'},
+    {choisi: 'Bon. Le traîneau se passera de mes bras. Han.', niveau: 'Je l’ai affûtée pendant que tu dormais. Elle coupe le vent, maintenant.', projete: 'Ta moufle. Serre. SERRE !'},
+    {choisi: 'C’est moi ? C’est vraiment moi ? Je prends mes pignes !', niveau: 'J’ai grandi d’un doigt. Mesure. Si, si, mesure.', projete: 'Me lâche pas, je suis légère !'},
+    {choisi: 'Enfin. Le traîneau, ça ne se rallume pas.', niveau: 'Deux ampoules de plus. Je les gardais pour une occasion. C’en est une.', projete: 'La guirlande ! Attrape la guirlande !'},
+    {choisi: 'Qui garde la chaudière ? Barnabé ? BARNABÉ, TOUCHE À RIEN !', niveau: 'J’ai monté la pression ! Beaucoup ! Recule un peu !', projete: 'Je reviens avec le train ! JE REVIENS !'},
+    {choisi: 'Je marche lentement. Tu verras, on s’y fait.', niveau: 'J’ai retrouvé un geste que j’avais oublié. Ça en rallumera un de plus.', projete: 'Pas encore. Pas lui.'},
   ],
   zombies: [
-    {choisi: 'La remorque roulera sans moi. On y va.', niveau: 'J’ai refait les dents de la lame. Écoute-la tourner.', projete: 'Ta main ! Serre ! SERRE !', role: 'Traverse les rangs, puis revient vers toi'},
-    {choisi: 'Moi ? Pour de vrai ? Je prends la balise !', niveau: 'J’ai trouvé une plus grosse pile. Ils vont l’entendre de loin.', projete: 'Me lâche pas, je suis légère !', role: 'Attire les ennemis à elle, puis éclate'},
-    {choisi: 'Bien. J’en avais assez de regarder des bidons.', niveau: 'J’ai doublé la section du câble. Il tiendra plus longtemps.', projete: 'Le câble ! Attrape le câble !', role: 'Barre la piste, retient et brûle'},
-    {choisi: 'Je laisse la rame à l’arrêt. Personne ne touche au tableau.', niveau: 'Pression au maximum autorisé. Un peu au-dessus, même.', projete: 'Je reviens avec la rame ! Reste à quai !', role: 'Repousse, révèle les fantômes, écarte le vide'},
-    {choisi: 'Je marche lentement. Mais je marche.', niveau: 'J’ai allongé les doses. J’en soignerai un de plus.', projete: 'Pas encore. Pas lui.', role: 'Un ennemi vaincu combat avec toi'},
+    {choisi: 'La remorque roulera sans moi. On y va.', niveau: 'J’ai refait les dents de la lame. Écoute-la tourner.', projete: 'Ta main ! Serre ! SERRE !'},
+    {choisi: 'Moi ? Pour de vrai ? Je prends la balise !', niveau: 'J’ai trouvé une plus grosse pile. Ils vont l’entendre de loin.', projete: 'Me lâche pas, je suis légère !'},
+    {choisi: 'Bien. J’en avais assez de regarder des bidons.', niveau: 'J’ai doublé la section du câble. Il tiendra plus longtemps.', projete: 'Le câble ! Attrape le câble !'},
+    {choisi: 'Je laisse la rame à l’arrêt. Personne ne touche au tableau.', niveau: 'Pression au maximum autorisé. Un peu au-dessus, même.', projete: 'Je reviens avec la rame ! Reste à quai !'},
+    {choisi: 'Je marche lentement. Mais je marche.', niveau: 'J’ai allongé les doses. J’en soignerai un de plus.', projete: 'Pas encore. Pas lui.'},
   ],
 };
 const a3Al = () => A3.tr ? clamp(A3P.choix, 0, A3.tr - 1) : -1;                    // l'allié choisi pour ce tronçon, ou aucun
