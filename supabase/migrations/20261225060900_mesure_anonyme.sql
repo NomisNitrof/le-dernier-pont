@@ -1,4 +1,4 @@
--- Appliquée au projet Supabase « le-dernier-pont » (ca-central-1) le 2026-12-25.
+-- Appliquée au projet Supabase « le-dernier-pont » (ca-central-1) le 2026-12-25. Remplacée le 2026-12-31 : voir 20261231000000.
 -- Mesure anonyme du jeu : la page n'a aucun accès direct à la table ; elle appelle noter(), qui vérifie chaque valeur.
 -- Voir mesure.js pour le côté navigateur.
 create table if not exists public.evenement (
